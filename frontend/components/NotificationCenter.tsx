@@ -71,15 +71,15 @@ export function NotificationCenter() {
   const getEventIcon = (type: LiveEvent['type']) => {
     switch (type) {
       case 'github_activity':
-        return <GitPullRequest className="w-3 h-3 text-purple-400" />;
+        return <GitPullRequest className="w-3 h-3 text-zinc-400" />;
       case 'issue_updated':
         return <CheckCircle2 className="w-3 h-3 text-emerald-400" />;
       case 'webhook_dispatched':
-        return <Webhook className="w-3 h-3 text-sky-400" />;
+        return <Webhook className="w-3 h-3 text-zinc-400" />;
       case 'comment_added':
         return <MessageSquare className="w-3 h-3 text-amber-400" />;
       case 'issue_created':
-        return <Sparkles className="w-3 h-3 text-indigo-400" />;
+        return <Sparkles className="w-3 h-3 text-zinc-400" />;
       default:
         return <AlertCircle className="w-3 h-3 text-zinc-400" />;
     }
@@ -105,20 +105,20 @@ export function NotificationCenter() {
           setIsOpen(!isOpen);
           if (!isOpen) setUnreadCount(0);
         }}
-        className="relative p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] transition-all cursor-pointer flex items-center justify-center"
+        className="relative p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         aria-label="Notifications"
         title="Notifications"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-sky-400" />
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white" />
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-[380px] bg-[#0e1015]/98 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150 text-left select-text overflow-hidden">
+        <div className="absolute right-0 mt-2 w-[min(380px,calc(100vw-2rem))] bg-[#101012] border border-white/[0.08] rounded-xl z-50 duration-150 text-left select-text overflow-hidden">
           {/* Fixed Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] bg-[#0e1015]/60 backdrop-blur-sm sticky top-0 z-10">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] bg-[#101012] sticky top-0 z-10">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-white tracking-tight">
                 Notifications
@@ -131,18 +131,18 @@ export function NotificationCenter() {
             <div className="relative">
               <button
                 onClick={() => setOptionsOpen(!optionsOpen)}
-                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 aria-label="Options"
               >
                 <MoreVertical className="w-3.5 h-3.5" />
               </button>
 
               {optionsOpen && (
-                <div className="absolute right-0 top-full mt-1 w-32 p-1 rounded-lg bg-[#0a0b0f] border border-white/[0.08] shadow-xl z-20 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-1 w-32 p-1 rounded-lg bg-[#101012] border border-white/[0.08] z-20">
                   <button
                     onClick={handleClearAll}
                     disabled={notifications.length === 0}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   >
                     Clear all
                   </button>

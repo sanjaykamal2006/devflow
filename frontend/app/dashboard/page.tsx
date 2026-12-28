@@ -26,9 +26,6 @@ import {
   Search,
   ChevronDown,
   ChevronRight,
-  CheckCircle2,
-  Clock,
-  GitBranch,
   ArrowRight,
   Check,
   X,
@@ -167,7 +164,7 @@ export default function DashboardPage() {
           {
             id: `act-${Date.now()}`,
             user: event.issue?.reporter?.fullName || user?.fullName || 'Teammate',
-            avatarColor: 'from-sky-400 to-blue-600',
+            avatarColor: '',
             action: 'created issue',
             target: `${event.issue?.issueKey || 'NEW'} ${event.issue?.title}`,
             time: 'now',
@@ -183,7 +180,7 @@ export default function DashboardPage() {
           {
             id: `act-${Date.now()}`,
             user: user?.fullName || 'Teammate',
-            avatarColor: 'from-purple-400 to-indigo-600',
+            avatarColor: '',
             action: 'updated issue',
             target: `${event.issue?.issueKey} status to ${event.issue?.status}`,
             time: 'now',
@@ -321,34 +318,24 @@ export default function DashboardPage() {
   const userDisplayName = user?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || (user ? 'Developer' : 'Guest');
 
   return (
-    <div className="min-h-screen w-full bg-[#000000] text-zinc-100 flex overflow-hidden">
-      {/* Subtle ambient background */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-20 z-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px)',
-          backgroundSize: '32px 32px',
-        }}
-      />
+    <div className="min-h-screen w-full bg-[#09090b] text-zinc-100 flex overflow-x-hidden">
 
       {/* ----------------- Left Navigation Sidebar ----------------- */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-[#07080b] border-r border-white/[0.06] flex flex-col justify-between transition-transform duration-200 ease-in-out ${
+        className={`fixed md:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] shrink-0 bg-[#09090b] border-r border-white/[0.08] flex flex-col justify-between transition-transform duration-200 ease-in-out ${
           mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
         {/* Sidebar Top: Logo & Main Navigation */}
         <div className="flex flex-col h-full overflow-y-auto">
           {/* Logo & Brand Header */}
-          <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
+          <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.08]">
             <Link href="/" className="flex items-center gap-2.5 group">
               <NeonGlassLogo size="sm" />
               <div className="flex flex-col">
-                <span className="font-heading font-bold text-base text-white tracking-tight">
+                <span className="font-heading font-semibold text-base text-white tracking-tight">
                   DevFlow
                 </span>
-                <span className="text-[10px] font-mono text-zinc-500">v2.4</span>
               </div>
             </Link>
             <button
@@ -365,7 +352,7 @@ export default function DashboardPage() {
             <div className="space-y-1">
               <Link
                 href="/dashboard"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white/[0.06] text-white transition-all"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white/[0.06] text-white transition-colors motion-reduce:transition-none"
               >
                 <Home className="w-4 h-4 shrink-0" />
                 <span>Dashboard</span>
@@ -374,7 +361,7 @@ export default function DashboardPage() {
 
             {/* Section: WORK */}
             <div className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-semibold font-mono tracking-wider text-zinc-500 uppercase">
+              <div className="px-3 pb-1.5 text-[11px] text-zinc-500">
                 Work
               </div>
               <button
@@ -383,7 +370,7 @@ export default function DashboardPage() {
                   const el = document.getElementById('my-issues-section');
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors motion-reduce:transition-none ${
                   activeTab === 'assigned'
                     ? 'text-white bg-white/[0.06]'
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
@@ -404,7 +391,7 @@ export default function DashboardPage() {
                   const el = document.getElementById('my-issues-section');
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors motion-reduce:transition-none ${
                   activeTab === 'all'
                     ? 'text-white bg-white/[0.06]'
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
@@ -422,7 +409,7 @@ export default function DashboardPage() {
               {firstProject ? (
                 <Link
                   href={`/projects/${firstProject.id}/issues`}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                  className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
                   <div className="flex items-center gap-2.5">
                     <FolderGit2 className="w-4 h-4" />
@@ -435,7 +422,7 @@ export default function DashboardPage() {
               ) : (
                 <button
                   onClick={() => setCreateProjectOpen(true)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
                   <div className="flex items-center gap-2.5">
                     <FolderGit2 className="w-4 h-4" />
@@ -450,7 +437,7 @@ export default function DashboardPage() {
 
             {/* Section: TEAM */}
             <div className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-semibold font-mono tracking-wider text-zinc-500 uppercase">
+              <div className="px-3 pb-1.5 text-[11px] text-zinc-500">
                 Team
               </div>
               <button
@@ -458,7 +445,7 @@ export default function DashboardPage() {
                   const el = document.getElementById('team-section');
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
                 <div className="flex items-center gap-2.5">
                   <Users className="w-4 h-4" />
@@ -474,7 +461,7 @@ export default function DashboardPage() {
                   const el = document.getElementById('activity-section');
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
                 <div className="flex items-center gap-2.5">
                   <Activity className="w-4 h-4" />
@@ -485,19 +472,19 @@ export default function DashboardPage() {
 
             {/* Section: WORKSPACE */}
             <div className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-semibold font-mono tracking-wider text-zinc-500 uppercase">
+              <div className="px-3 pb-1.5 text-[11px] text-zinc-500">
                 Workspace
               </div>
               <Link
                 href="/settings"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
                 <Settings className="w-4 h-4" />
                 <span>Settings</span>
               </Link>
               <button
                 onClick={() => setWebhookModalOpen(true)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-all"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
                 <div className="flex items-center gap-2.5">
                   <Puzzle className="w-4 h-4" />
@@ -509,7 +496,7 @@ export default function DashboardPage() {
                   <CreditCard className="w-4 h-4" />
                   <span>Billing</span>
                 </div>
-                <span className="text-[10px] font-mono text-emerald-400">
+                <span className="text-[10px] text-zinc-500">
                   Free
                 </span>
               </div>
@@ -518,10 +505,10 @@ export default function DashboardPage() {
         </div>
 
         {/* Sidebar Bottom: Active Workspace Compact Footer */}
-        <div className="p-3 border-t border-white/[0.06]">
+        <div className="p-3 border-t border-white/[0.08]">
           {selectedWorkspace ? (
-            <div className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center gap-2 overflow-hidden">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-sky-500/20 to-purple-600/20 border border-sky-400/20 flex items-center justify-center font-bold text-xs text-sky-300 shrink-0">
+            <div className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.08] flex items-center gap-2 overflow-hidden">
+              <div className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-xs text-zinc-200 shrink-0">
                 {selectedWorkspace.name?.charAt(0) || 'W'}
               </div>
               <div className="flex flex-col min-w-0 flex-1">
@@ -534,7 +521,7 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.06] text-center">
+            <div className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.08] text-center">
               <span className="text-xs text-zinc-500">No workspace</span>
             </div>
           )}
@@ -545,14 +532,14 @@ export default function DashboardPage() {
       {mobileSidebarOpen && (
         <div
           onClick={() => setMobileSidebarOpen(false)}
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-black/70 z-40 md:hidden"
         />
       )}
 
       {/* ----------------- Main Content Stage ----------------- */}
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto relative z-10">
         {/* Unified Top Navigation Bar */}
-        <header className="h-16 border-b border-white/[0.06] px-4 sm:px-6 flex items-center justify-between bg-[#08090d]/95 backdrop-blur-xl sticky top-0 z-30">
+        <header className="h-16 border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between bg-[#09090b] sticky top-0 z-30">
           {/* Left: Mobile Toggle & Workspace Switcher */}
           <div className="flex items-center gap-3">
             <button
@@ -565,7 +552,7 @@ export default function DashboardPage() {
             <div className="relative">
               <button
                 onClick={() => setWsDropdownOpen(!wsDropdownOpen)}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.06] text-xs font-semibold text-zinc-200 transition-all cursor-pointer"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-xs font-semibold text-zinc-200 transition-colors motion-reduce:transition-none cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-zinc-400" />
                 <span className="truncate max-w-[140px] hidden sm:inline">
@@ -576,8 +563,8 @@ export default function DashboardPage() {
 
               {/* Workspace Switcher Dropdown */}
               {wsDropdownOpen && (
-                <div className="absolute left-0 top-full mt-2 w-64 p-2 rounded-xl bg-[#0e0f14] border border-white/[0.08] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-2 py-1.5 text-[10px] font-mono font-semibold text-zinc-500 uppercase">
+                <div className="absolute left-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] p-2 rounded-xl bg-[#101012] border border-white/[0.08] z-50">
+                  <div className="px-2 py-1.5 text-[11px] text-zinc-500">
                     Switch Workspace
                   </div>
                   {workspaces.map((ws) => (
@@ -587,7 +574,7 @@ export default function DashboardPage() {
                         setSelectedWorkspace(ws);
                         setWsDropdownOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-all ${
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors motion-reduce:transition-none ${
                         selectedWorkspace?.id === ws.id
                           ? 'bg-white/[0.08] text-white font-semibold'
                           : 'text-zinc-300 hover:bg-white/[0.04]'
@@ -599,14 +586,14 @@ export default function DashboardPage() {
                       )}
                     </button>
                   ))}
-                  <div className="my-1 border-t border-white/[0.06]" />
+                  <div className="my-1 border-t border-white/[0.08]" />
                   <Link
                     href="/dashboard"
                     onClick={() => {
                       setWsDropdownOpen(false);
                       setCreateProjectOpen(true);
                     }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-sky-400 hover:bg-sky-500/10 font-medium transition"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.06] font-medium transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Create new project</span>
@@ -622,7 +609,7 @@ export default function DashboardPage() {
               onClick={() =>
                 window.dispatchEvent(new CustomEvent('devflow:open-command-palette'))
               }
-              className="w-full h-8 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.06] text-xs text-zinc-500 flex items-center justify-between transition-all group cursor-pointer"
+              className="w-full h-8 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-xs text-zinc-500 flex items-center justify-between transition-colors motion-reduce:transition-none group cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <Search className="w-3.5 h-3.5 text-zinc-500" />
@@ -630,28 +617,27 @@ export default function DashboardPage() {
                   Search issues...
                 </span>
               </div>
-              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-500 border border-white/[0.06]">
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-500 border border-white/[0.08]">
                 ⌘K
               </kbd>
             </button>
           </div>
 
-          {/* Right: New Issue, Live Sync, Notifications, User Menu */}
+          {/* Right: New Issue, demo/sync state, Notifications, User Menu */}
           <div className="flex items-center gap-2">
-            {/* Subtle Live Sync Indicator */}
-            <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono text-zinc-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>Synced</span>
+            <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 text-[11px] text-zinc-500">
+              <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-zinc-500' : 'bg-emerald-400'}`} />
+              <span>{isDemo ? 'Demo · local' : 'Synced'}</span>
             </div>
 
             {/* New Issue Primary Button */}
             <button
               onClick={() => setCreateIssueOpen(true)}
-              className="h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Issue</span>
-              <kbd className="hidden sm:inline ml-0.5 px-1 rounded bg-black/10 text-[9px] font-mono font-bold text-zinc-700">
+              <kbd className="hidden sm:inline ml-0.5 px-1 rounded bg-black/10 text-[9px] font-mono font-semibold text-zinc-700">
                 C
               </kbd>
             </button>
@@ -665,15 +651,15 @@ export default function DashboardPage() {
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                 className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-white/[0.05] transition cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-sky-400 to-indigo-600 border border-white/10 flex items-center justify-center font-bold text-xs text-white">
+                <div className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-xs text-white">
                   {user?.fullName?.charAt(0) || user?.email?.charAt(0) || 'U'}
                 </div>
                 <ChevronDown className="w-3 h-3 text-zinc-500 hidden sm:block" />
               </button>
 
               {userDropdownOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 p-2 rounded-xl bg-[#0e0f14] border border-white/[0.08] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
+                <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 rounded-xl bg-[#101012] border border-white/[0.08] z-50">
+                  <div className="px-3 py-2 border-b border-white/[0.08] mb-1">
                     <div className="text-xs font-semibold text-white">
                       {user?.fullName || 'Authenticated User'}
                     </div>
@@ -695,19 +681,19 @@ export default function DashboardPage() {
                       enterDemoSandbox();
                       toast.success('Switched to Demo Sandbox');
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-amber-300 hover:bg-amber-500/10 transition"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.06] transition"
                   >
-                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                    <Zap className="w-3.5 h-3.5 text-zinc-400" />
                     <span>Switch to Sandbox</span>
                   </button>
-                  <div className="my-1 border-t border-white/[0.06]" />
+                  <div className="my-1 border-t border-white/[0.08]" />
                   <button
                     onClick={() => {
                       setUserDropdownOpen(false);
                       logout();
                       router.push('/login');
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.06] transition"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>
@@ -719,11 +705,11 @@ export default function DashboardPage() {
         </header>
 
         {/* ----------------- Workspace Content Body ----------------- */}
-        <main className="flex-1 p-6 sm:p-10 max-w-[1600px] w-full mx-auto space-y-10">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 max-w-[1600px] w-full mx-auto space-y-8">
           {/* Greeting & Date Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl font-semibold font-heading tracking-tight text-white">
                 {greetingTime()}, {userDisplayName}
               </h1>
               <p className="text-sm text-zinc-400 mt-1">
@@ -732,13 +718,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs font-mono text-zinc-400">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-400">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{todayFormatted}</span>
               </div>
               <button
                 onClick={() => setWebhookModalOpen(true)}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.06] text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer"
               >
                 <Puzzle className="w-3.5 h-3.5" />
                 <span>Webhooks</span>
@@ -749,16 +735,13 @@ export default function DashboardPage() {
           {/* ----------------- 4 Clean Metric KPI Cards ----------------- */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: Open Issues */}
-            <div className="p-5 rounded-xl bg-[#0c0d12] border border-white/[0.08] hover:border-white/[0.12] transition-all">
+            <div className="p-5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
+                <span className="text-xs text-zinc-500">
                   Open Issues
                 </span>
-                <div className="w-8 h-8 rounded-lg bg-white/[0.04] text-zinc-400 flex items-center justify-center">
-                  <Layers className="w-4 h-4" />
-                </div>
               </div>
-              <div className="text-3xl font-bold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {openIssuesCount}
               </div>
               <div className="text-xs text-zinc-500 mt-1">
@@ -767,16 +750,13 @@ export default function DashboardPage() {
             </div>
 
             {/* Card 2: In Progress */}
-            <div className="p-5 rounded-xl bg-[#0c0d12] border border-white/[0.08] hover:border-white/[0.12] transition-all">
+            <div className="p-5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
+                <span className="text-xs text-zinc-500">
                   In Progress
                 </span>
-                <div className="w-8 h-8 rounded-lg bg-white/[0.04] text-zinc-400 flex items-center justify-center">
-                  <GitBranch className="w-4 h-4" />
-                </div>
               </div>
-              <div className="text-3xl font-bold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {inProgressCount}
               </div>
               <div className="text-xs text-zinc-500 mt-1">
@@ -784,17 +764,14 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Card 3: Due Soon */}
-            <div className="p-5 rounded-xl bg-[#0c0d12] border border-white/[0.08] hover:border-white/[0.12] transition-all">
+            {/* Card 3: High priority */}
+            <div className="p-5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
-                  Due Soon
+                <span className="text-xs text-zinc-500">
+                  High priority
                 </span>
-                <div className="w-8 h-8 rounded-lg bg-white/[0.04] text-zinc-400 flex items-center justify-center">
-                  <Clock className="w-4 h-4" />
-                </div>
               </div>
-              <div className="text-3xl font-bold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {dueSoonCount}
               </div>
               <div className="text-xs text-zinc-500 mt-1">
@@ -803,19 +780,16 @@ export default function DashboardPage() {
             </div>
 
             {/* Card 4: Completed */}
-            <div className="p-5 rounded-xl bg-[#0c0d12] border border-white/[0.08] hover:border-white/[0.12] transition-all">
+            <div className="p-5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
+                <span className="text-xs text-zinc-500">
                   Completed
                 </span>
-                <div className="w-8 h-8 rounded-lg bg-white/[0.04] text-zinc-400 flex items-center justify-center">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
               </div>
-              <div className="text-3xl font-bold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {completedCount}
               </div>
-              <div className="text-xs text-emerald-400 mt-1">
+              <div className="text-xs text-zinc-300 mt-1">
                 {completedCount === 0 ? '0 completed' : `${completedCount} issues closed`}
               </div>
             </div>
@@ -826,22 +800,22 @@ export default function DashboardPage() {
             {/* Left 8 Cols: "My Issues" Table */}
             <div
               id="my-issues-section"
-              className="lg:col-span-8 p-6 rounded-xl bg-[#0c0d12] border border-white/[0.08]"
+              className="lg:col-span-8 p-4 sm:p-6 rounded-xl bg-[#101012] border border-white/[0.08]"
             >
               {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
                 <div>
-                  <h2 className="text-base font-bold text-white">My Issues</h2>
+                  <h2 className="text-base font-semibold text-white">My Issues</h2>
                   <p className="text-xs text-zinc-500 mt-0.5">
                     {activeTab === 'assigned' ? 'Active assigned work' : 'All issues in workspace'}
                   </p>
                 </div>
 
                 {/* Filter Pills */}
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-white/[0.04] border border-white/[0.06]">
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-white/[0.04] border border-white/[0.08]">
                   <button
                     onClick={() => setActiveTab('assigned')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none ${
                       activeTab === 'assigned'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -851,7 +825,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     onClick={() => setActiveTab('created')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none ${
                       activeTab === 'created'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -861,7 +835,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     onClick={() => setActiveTab('all')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none ${
                       activeTab === 'all'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -876,7 +850,7 @@ export default function DashboardPage() {
               <div className="overflow-x-auto mt-5">
                 {loading ? (
                   <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-500">
-                    <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
+                    <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-zinc-300" />
                     <span className="text-xs font-mono">Loading issues...</span>
                   </div>
                 ) : filteredIssues.length === 0 ? (
@@ -886,7 +860,7 @@ export default function DashboardPage() {
                     </p>
                     <button
                       onClick={() => setCreateIssueOpen(true)}
-                      className="text-xs font-semibold text-sky-400 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-zinc-300 hover:underline cursor-pointer"
                     >
                       + Create an issue
                     </button>
@@ -894,17 +868,17 @@ export default function DashboardPage() {
                 ) : (
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="text-[11px] font-semibold text-zinc-500 border-b border-white/[0.06]">
+                      <tr className="text-[11px] font-semibold text-zinc-500 border-b border-white/[0.08]">
                         <th className="pb-3 pl-2 w-8"></th>
                         <th className="pb-3 pr-4 min-w-[80px]">ID</th>
-                        <th className="pb-3 pr-4 min-w-[280px]">Title</th>
+                        <th className="pb-3 pr-4 min-w-[200px] sm:min-w-[280px]">Title</th>
                         <th className="pb-3 pr-4">Project</th>
                         <th className="pb-3 pr-4">Priority</th>
                         <th className="pb-3 pr-4">Status</th>
                         <th className="pb-3 text-right pr-2">Updated</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.04]">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredIssues.slice(0, 8).map((issue) => (
                         <tr
                           key={issue.id}
@@ -913,9 +887,9 @@ export default function DashboardPage() {
                           <td className="py-3 pl-2">
                             <button
                               onClick={() => handleToggleIssueStatus(issue)}
-                              className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
+                              className={`w-4 h-4 rounded border flex items-center justify-center transition-colors motion-reduce:transition-none ${
                                 issue.status === 'DONE'
-                                  ? 'bg-emerald-500 border-emerald-400 text-black'
+                                  ? 'bg-white border-white text-zinc-950'
                                   : 'border-zinc-600 hover:border-zinc-400 bg-black/40'
                               }`}
                             >
@@ -929,7 +903,7 @@ export default function DashboardPage() {
                                   ? `/projects/${firstProject.id}/issues`
                                   : '/dashboard'
                               }
-                              className="hover:text-sky-400 transition"
+                              className="hover:text-zinc-300 transition"
                             >
                               {issue.issueKey}
                             </Link>
@@ -953,40 +927,24 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4">
                             {issue.priority === 'CRITICAL' ? (
-                              <span className="text-[11px] text-rose-400">
-                                ● Critical
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-rose-400" />Critical</span>
                             ) : issue.priority === 'HIGH' ? (
-                              <span className="text-[11px] text-amber-400">
-                                ● High
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />High</span>
                             ) : issue.priority === 'MEDIUM' ? (
-                              <span className="text-[11px] text-zinc-400">
-                                ● Medium
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Medium</span>
                             ) : (
-                              <span className="text-[11px] text-zinc-500">
-                                ● Low
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />Low</span>
                             )}
                           </td>
                           <td className="py-3 pr-4">
                             {issue.status === 'DONE' ? (
-                              <span className="text-[11px] text-emerald-400">
-                                ● Done
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Done</span>
                             ) : issue.status === 'IN_PROGRESS' ? (
-                              <span className="text-[11px] text-sky-400">
-                                ● In Progress
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />In Progress</span>
                             ) : issue.status === 'IN_REVIEW' ? (
-                              <span className="text-[11px] text-purple-400">
-                                ● Review
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-violet-400" />Review</span>
                             ) : (
-                              <span className="text-[11px] text-zinc-400">
-                                ● Todo
-                              </span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Todo</span>
                             )}
                           </td>
                           <td className="py-3 text-right pr-2 font-mono text-zinc-500 text-[11px]">
@@ -1001,13 +959,13 @@ export default function DashboardPage() {
 
               {/* Table Footer */}
               {firstProject && filteredIssues.length > 0 && (
-                <div className="pt-4 mt-4 border-t border-white/[0.06] flex items-center justify-between text-xs">
+                <div className="pt-4 mt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
                   <span className="text-zinc-500">
                     Showing {Math.min(filteredIssues.length, 8)} of {filteredIssues.length}
                   </span>
                   <Link
                     href={`/projects/${firstProject.id}/issues`}
-                    className="text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-1 group transition"
+                    className="text-zinc-300 hover:text-zinc-200 font-semibold flex items-center gap-1 group transition"
                   >
                     <span>View all</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -1019,12 +977,12 @@ export default function DashboardPage() {
             {/* Right 4 Cols: "Recent Activity" Timeline */}
             <div
               id="activity-section"
-              className="lg:col-span-4 p-6 rounded-xl bg-[#0c0d12] border border-white/[0.08]"
+              className="lg:col-span-4 p-4 sm:p-6 rounded-xl bg-[#101012] border border-white/[0.08]"
             >
-              <div className="flex items-center justify-between pb-5 border-b border-white/[0.06]">
+              <div className="flex items-center justify-between pb-5 border-b border-white/[0.08]">
                 <div>
-                  <h2 className="text-base font-bold text-white">Activity</h2>
-                  <p className="text-xs text-zinc-500 mt-0.5">Live workspace events</p>
+                  <h2 className="text-base font-semibold text-white">Activity</h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">{isDemo ? 'Demo activity · local only' : 'Workspace events'}</p>
                 </div>
               </div>
 
@@ -1039,7 +997,7 @@ export default function DashboardPage() {
                     <div key={act.id} className="relative">
                       {/* Avatar Node */}
                       <div
-                        className={`absolute -left-5 top-0.5 w-4 h-4 rounded-full bg-gradient-to-tr ${act.avatarColor} border-2 border-[#0c0d12] flex items-center justify-center font-bold text-[8px] text-white`}
+                        className="absolute -left-5 top-0.5 w-4 h-4 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-medium text-[8px] text-zinc-300"
                       >
                         {act.user.charAt(0)}
                       </div>
@@ -1059,10 +1017,10 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              <div className="pt-5 mt-5 border-t border-white/[0.06]">
+              <div className="pt-5 mt-5 border-t border-white/[0.08]">
                 <button
                   onClick={() => setWebhookModalOpen(true)}
-                  className="w-full py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.06] text-xs font-medium text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-1.5"
+                  className="w-full py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-xs font-medium text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-1.5"
                 >
                   <Puzzle className="w-3.5 h-3.5" />
                   <span>Configure Webhooks</span>
@@ -1074,15 +1032,15 @@ export default function DashboardPage() {
           {/* ----------------- Bottom Row: Active Projects & Team Members ----------------- */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="team-section">
             {/* Left 7 Cols: Active Projects Grid */}
-            <div className="lg:col-span-7 p-6 rounded-xl bg-[#0c0d12] border border-white/[0.08] space-y-4">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+            <div className="lg:col-span-7 p-4 sm:p-6 rounded-xl bg-[#101012] border border-white/[0.08] space-y-4">
+              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
                 <div>
-                  <h2 className="text-base font-bold text-white">Projects</h2>
+                  <h2 className="text-base font-semibold text-white">Projects</h2>
                   <p className="text-xs text-zinc-500 mt-0.5">Active engineering modules</p>
                 </div>
                 <button
                   onClick={() => setCreateProjectOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.06] text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>New</span>
@@ -1094,7 +1052,7 @@ export default function DashboardPage() {
                   No projects in this workspace.{' '}
                   <button
                     onClick={() => setCreateProjectOpen(true)}
-                    className="text-sky-400 hover:underline"
+                    className="text-zinc-300 hover:underline"
                   >
                     Create one
                   </button>
@@ -1111,13 +1069,13 @@ export default function DashboardPage() {
                       <Link
                         key={prj.id}
                         href={`/projects/${prj.id}/issues`}
-                        className="p-4 rounded-lg bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] hover:border-white/[0.10] transition-all space-y-3 group block"
+                        className="p-4 rounded-lg bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none space-y-3 group block"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-sky-400">
+                          <span className="font-mono text-xs font-semibold text-zinc-300">
                             {prj.key}
                           </span>
-                          <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-0.5 transition-all" />
+                          <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-0.5 transition-colors motion-reduce:transition-none" />
                         </div>
                         <div>
                           <div className="text-sm font-semibold text-white">
@@ -1132,9 +1090,9 @@ export default function DashboardPage() {
                             <span>{doneCount} of {total}</span>
                             <span>{percent}%</span>
                           </div>
-                          <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className="w-full h-1 rounded bg-white/[0.08] overflow-hidden">
                             <div
-                              className="h-full bg-sky-400 rounded-full transition-all duration-300"
+                              className="h-full bg-zinc-200 rounded transition-colors motion-reduce:transition-none duration-300"
                               style={{ width: `${percent}%` }}
                             />
                           </div>
@@ -1147,10 +1105,10 @@ export default function DashboardPage() {
             </div>
 
             {/* Right 5 Cols: Team Members */}
-            <div className="lg:col-span-5 p-6 rounded-xl bg-[#0c0d12] border border-white/[0.08] space-y-4">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+            <div className="lg:col-span-5 p-4 sm:p-6 rounded-xl bg-[#101012] border border-white/[0.08] space-y-4">
+              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
                 <div>
-                  <h2 className="text-base font-bold text-white">Team</h2>
+                  <h2 className="text-base font-semibold text-white">Team</h2>
                   <p className="text-xs text-zinc-500 mt-0.5">{members.length} members</p>
                 </div>
               </div>
@@ -1164,14 +1122,13 @@ export default function DashboardPage() {
                   {members.map((mem) => (
                     <div
                       key={mem.id}
-                      className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.05] flex items-center justify-between"
+                      className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.08] flex items-center justify-between"
                     >
                       <div className="flex items-center gap-3">
                         <div className="relative">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-400 to-purple-600 border border-white/10 flex items-center justify-center font-bold text-xs text-white">
+                          <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-xs text-white">
                             {mem.user?.fullName?.charAt(0) || mem.user?.email?.charAt(0) || 'U'}
                           </div>
-                          <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border-2 border-[#0c0d12]" />
                         </div>
                         <div>
                           <div className="text-xs font-semibold text-white">
@@ -1184,11 +1141,7 @@ export default function DashboardPage() {
                       </div>
                       <span
                         className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                          mem.role === 'OWNER'
-                            ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-                            : mem.role === 'ADMIN'
-                            ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                            : 'bg-white/[0.04] text-zinc-400 border-white/[0.06]'
+                          'bg-white/[0.04] text-zinc-400 border-white/[0.08]'
                         }`}
                       >
                         {mem.role}

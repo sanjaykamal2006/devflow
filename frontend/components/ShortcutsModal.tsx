@@ -53,7 +53,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -62,17 +62,17 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-title"
-        className="bg-[#0c0c0e]/95 border border-white/[0.12] rounded-2xl max-w-lg w-full p-5 shadow-2xl backdrop-blur-2xl relative text-zinc-100 max-h-[85vh] overflow-y-auto"
+        className="bg-[#101012] border border-white/10 rounded-xl max-w-lg w-full p-5 relative text-zinc-100 max-h-[85vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.06] mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <Keyboard className="w-4 h-4 text-cyan-400" />
+              <Keyboard className="w-4 h-4 text-zinc-400" />
             </div>
             <div>
               <h2 id="shortcuts-title" className="text-sm font-semibold text-white">Keyboard Shortcuts</h2>
-              <p className="text-[11px] text-zinc-400 font-mono">Linear-caliber Vim power navigation</p>
+              <p className="text-[11px] text-zinc-400 font-mono">Works anywhere in the app, except while typing</p>
             </div>
           </div>
           <button
@@ -94,7 +94,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
                 <div className="text-[10px] font-mono uppercase text-zinc-400 tracking-wider px-1">
                   {cat}
                 </div>
-                <div className="bg-zinc-950/60 border border-white/[0.06] rounded-xl divide-y divide-white/[0.04] overflow-hidden">
+                <div className="bg-[#09090b] border border-white/[0.06] rounded-xl divide-y divide-white/[0.04] overflow-hidden">
                   {items.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between px-3 py-2 text-xs">
                       <span className="text-zinc-300">{item.description}</span>
@@ -102,7 +102,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
                         {item.keys.map((k, kidx) => (
                           <kbd
                             key={kidx}
-                            className="min-w-[20px] h-5 px-1.5 flex items-center justify-center font-mono text-[11px] font-medium bg-zinc-900 text-zinc-200 border border-white/[0.1] rounded shadow-inner"
+                            className="min-w-[20px] h-5 px-1.5 flex items-center justify-center font-mono text-[11px] font-medium bg-zinc-900 text-zinc-200 border border-white/[0.1] rounded"
                           >
                             {k}
                           </kbd>

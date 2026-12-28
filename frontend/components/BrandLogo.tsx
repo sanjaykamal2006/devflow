@@ -40,7 +40,7 @@ export function BrandLogo({ size = 'md', showText = true, className = '' }: Bran
 
   return (
     <div className={`inline-flex items-center gap-2.5 select-none group ${className}`}>
-      {/* Official DevFlow Liquid-Glass Layered Logo */}
+      {/* DevFlow logo mark */}
       <div className="relative flex items-center justify-center shrink-0">
         <Image
           src="/logo.png"
@@ -48,7 +48,7 @@ export function BrandLogo({ size = 'md', showText = true, className = '' }: Bran
           width={current.width}
           height={current.height}
           priority
-          className={`${current.imgClass} object-contain transition-transform duration-200 group-hover:scale-105 filter drop-shadow-[0_2px_12px_rgba(56,189,248,0.2)]`}
+          className={`${current.imgClass} object-contain`}
         />
       </div>
 

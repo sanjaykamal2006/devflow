@@ -315,8 +315,8 @@ export default function IssueDetailPage({
           id: 'evt-created',
           timestamp: issue.createdAt,
           type: 'create',
-          icon: <CircleDot className="w-3 h-3 text-emerald-400" />,
-          badgeClass: 'bg-emerald-950/80 border-emerald-700/60',
+          icon: <CircleDot className="w-3 h-3 text-zinc-400" />,
+          badgeClass: 'bg-[#101012] border-white/[0.08]',
           title: 'Issue opened',
           actor: issue.reporter.fullName,
           description: `Created issue ${issue.issueKey} (${issue.issueType}) with priority ${issue.priority}.`,
@@ -327,11 +327,11 @@ export default function IssueDetailPage({
           type: 'github',
           icon:
             act.activityType === 'COMMIT' ? (
-              <GitCommit className="w-3 h-3 text-sky-400" />
+              <GitCommit className="w-3 h-3 text-zinc-400" />
             ) : (
-              <GitPullRequest className="w-3 h-3 text-emerald-400" />
+              <GitPullRequest className="w-3 h-3 text-zinc-400" />
             ),
-          badgeClass: 'bg-sky-950/80 border-sky-700/60',
+          badgeClass: 'bg-[#101012] border-white/[0.08]',
           title: act.activityType === 'COMMIT' ? 'Git commit referenced' : 'Pull request referenced',
           actor: act.authorName || 'GitHub',
           description: act.title,
@@ -342,8 +342,8 @@ export default function IssueDetailPage({
           id: `evt-comment-${comm.id}`,
           timestamp: comm.createdAt,
           type: 'comment',
-          icon: <MessageSquare className="w-3 h-3 text-indigo-400" />,
-          badgeClass: 'bg-indigo-950/80 border-indigo-700/60',
+          icon: <MessageSquare className="w-3 h-3 text-zinc-400" />,
+          badgeClass: 'bg-[#101012] border-white/[0.08]',
           title: 'Comment added',
           actor: comm.author.fullName,
           description: comm.content,
@@ -356,8 +356,8 @@ export default function IssueDetailPage({
                 id: 'evt-updated',
                 timestamp: issue.updatedAt,
                 type: 'update',
-                icon: <CheckCircle2 className="w-3 h-3 text-purple-400" />,
-                badgeClass: 'bg-purple-950/80 border-purple-700/60',
+                icon: <CheckCircle2 className="w-3 h-3 text-zinc-400" />,
+                badgeClass: 'bg-[#101012] border-white/[0.08]',
                 title: `Status at ${issue.status.replace('_', ' ')}`,
                 actor: issue.assignee ? `Assigned: ${issue.assignee.fullName}` : 'Unassigned',
                 description: `Current priority: ${issue.priority} • Type: ${issue.issueType}${
@@ -371,19 +371,19 @@ export default function IssueDetailPage({
 
   if (loading && !issue) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 space-y-6 animate-pulse">
-        <div className="flex justify-between items-center pb-4 border-b border-white/[0.06]">
-          <div className="h-5 bg-zinc-900 rounded w-40" />
-          <div className="h-9 bg-zinc-900 rounded-lg w-24" />
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="flex justify-between items-center pb-4 border-b border-white/[0.08]">
+          <div className="h-5 bg-white/[0.06] rounded w-40" />
+          <div className="h-9 bg-white/[0.06] rounded-lg w-24" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="h-10 bg-zinc-900/80 rounded-xl w-3/4" />
-            <div className="h-32 bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4" />
-            <div className="h-48 bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4" />
+            <div className="h-10 bg-white/[0.04] rounded-xl w-3/4" />
+            <div className="h-32 bg-[#101012] border border-white/[0.08] rounded-xl p-4" />
+            <div className="h-48 bg-[#101012] border border-white/[0.08] rounded-xl p-4" />
           </div>
           <div className="space-y-4">
-            <div className="h-72 bg-zinc-900/50 border border-white/[0.06] rounded-2xl p-5" />
+            <div className="h-72 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
           </div>
         </div>
       </div>
@@ -394,7 +394,7 @@ export default function IssueDetailPage({
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
         <p className="text-sm text-zinc-400">Issue not found.</p>
-        <Link href="/dashboard" className="mt-4 inline-block text-xs font-mono text-zinc-300 underline">
+        <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
       </div>
@@ -402,10 +402,10 @@ export default function IssueDetailPage({
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Top Header: Breadcrumbs & Actions */}
-      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-2 text-xs font-mono text-zinc-500">
+      <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2 text-sm text-zinc-500 min-w-0">
           <Link
             href={`/projects/${issue.projectId}/issues`}
             className="hover:text-zinc-200 flex items-center gap-1.5 transition-colors"
@@ -414,7 +414,7 @@ export default function IssueDetailPage({
             <span>{issue.projectName || 'Issues'}</span>
           </Link>
           <span>/</span>
-          <span className="font-semibold text-zinc-200 bg-zinc-900 px-2 py-0.5 rounded-md border border-white/[0.08]">
+          <span className="font-mono text-xs font-medium text-zinc-200 bg-white/[0.04] px-2 py-0.5 rounded-md border border-white/[0.08]">
             {issue.issueKey}
           </span>
         </div>
@@ -423,7 +423,7 @@ export default function IssueDetailPage({
           type="button"
           onClick={handleDeleteIssue}
           aria-label="Delete issue"
-          className="text-zinc-500 hover:text-rose-400 p-2 rounded-lg hover:bg-zinc-900 border border-transparent hover:border-white/[0.06] transition-colors cursor-pointer"
+          className="text-zinc-500 hover:text-zinc-100 p-2 rounded-lg hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           title="Delete issue"
         >
           <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -431,8 +431,9 @@ export default function IssueDetailPage({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-lg bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-mono">
-          {error}
+        <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -441,7 +442,7 @@ export default function IssueDetailPage({
         {/* Left Column (2 cols): Title, Description, Tabs */}
         <div className="lg:col-span-2 space-y-6">
           {/* Title Area */}
-          <div className="linear-card rounded-2xl p-5">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
             {editingTitle ? (
               <div className="flex items-center gap-2">
                 <input
@@ -450,13 +451,13 @@ export default function IssueDetailPage({
                   aria-label="Edit issue title"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/[0.12] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-base font-semibold text-white focus:outline-none transition-colors"
+                  className="w-full bg-[#09090b] border border-white/[0.12] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-base font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
                 />
                 <button
                   type="button"
                   onClick={handleSaveTitle}
                   aria-label="Save title"
-                  className="p-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer shrink-0"
+                  className="p-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Check className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -467,7 +468,7 @@ export default function IssueDetailPage({
                     setEditingTitle(false);
                   }}
                   aria-label="Cancel title editing"
-                  className="p-2 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white border border-white/[0.08] transition-colors cursor-pointer shrink-0"
+                  className="p-2 rounded-lg bg-white/[0.06] text-zinc-400 hover:text-white border border-white/[0.08] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -481,7 +482,7 @@ export default function IssueDetailPage({
                   type="button"
                   onClick={() => setEditingTitle(true)}
                   aria-label="Edit title"
-                  className="opacity-0 group-hover:opacity-100 p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 border border-transparent hover:border-white/[0.08] transition-all cursor-pointer shrink-0"
+                  className="sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   title="Edit title"
                 >
                   <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -491,15 +492,15 @@ export default function IssueDetailPage({
           </div>
 
           {/* Description */}
-          <div className="linear-card rounded-2xl p-5">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06] text-xs font-mono uppercase text-zinc-400 tracking-wider">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08] text-sm font-medium text-zinc-300">
               <span>Description</span>
               {!editingDesc && (
                 <button
                   type="button"
                   onClick={() => setEditingDesc(true)}
                   aria-label="Edit description"
-                  className="text-zinc-400 hover:text-zinc-200 text-xs font-sans normal-case flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-zinc-900 transition-colors cursor-pointer"
+                  className="text-zinc-400 hover:text-zinc-200 text-xs font-sans normal-case flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Edit2 className="w-3 h-3" aria-hidden="true" />
                   <span>Edit</span>
@@ -525,14 +526,14 @@ export default function IssueDetailPage({
                       setDescInput(issue.description || '');
                       setEditingDesc(false);
                     }}
-                    className="px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-zinc-900 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveDesc}
-                    className="px-4 py-1.5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all shadow-[0_0_12px_rgba(255,255,255,0.1)] cursor-pointer"
+                    className="px-4 py-1.5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     Save Description
                   </button>
@@ -546,14 +547,14 @@ export default function IssueDetailPage({
           </div>
 
           {/* Tabs: Comments vs GitHub Activity */}
-          <div className="linear-card rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-6 border-b border-white/[0.06] text-xs font-medium pb-3" role="tablist" aria-label="Issue discussion tabs">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 space-y-4">
+            <div className="flex items-center gap-5 overflow-x-auto border-b border-white/[0.08] text-sm font-medium pb-3" role="tablist" aria-label="Issue discussion tabs">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mainTab === 'comments'}
                 onClick={() => setMainTab('comments')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-all cursor-pointer ${
+                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'comments'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
@@ -568,13 +569,13 @@ export default function IssueDetailPage({
                 role="tab"
                 aria-selected={mainTab === 'github'}
                 onClick={() => setMainTab('github')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-all cursor-pointer ${
+                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'github'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <GitCommit className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                <GitCommit className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>GitHub Activity (<span className="tabular-nums">{activities.length}</span>)</span>
               </button>
 
@@ -583,13 +584,13 @@ export default function IssueDetailPage({
                 role="tab"
                 aria-selected={mainTab === 'timeline'}
                 onClick={() => setMainTab('timeline')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-all cursor-pointer ${
+                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'timeline'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <History className="w-3.5 h-3.5 text-purple-400" aria-hidden="true" />
+                <History className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Audit Timeline (<span className="tabular-nums">{timelineEvents.length}</span>)</span>
               </button>
             </div>
@@ -598,7 +599,7 @@ export default function IssueDetailPage({
             {mainTab === 'comments' && (
               <div className="space-y-4 pt-1">
                 {comments.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-zinc-500 font-mono border border-dashed border-white/[0.06] rounded-xl bg-zinc-950/40">
+                  <div className="py-8 text-center text-sm text-zinc-500 border border-dashed border-white/[0.08] rounded-lg">
                     No comments yet. Start the conversation below.
                   </div>
                 ) : (
@@ -606,11 +607,11 @@ export default function IssueDetailPage({
                     {comments.map((comment) => (
                       <div
                         key={comment.id}
-                        className="rounded-xl border border-white/[0.06] bg-zinc-950/70 p-4 space-y-2 group"
+                        className="rounded-lg border border-white/[0.08] bg-[#09090b] p-4 space-y-2 group"
                       >
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-zinc-800 to-zinc-700 border border-white/[0.1] flex items-center justify-center font-mono text-[10px] text-zinc-200 font-medium tabular-nums shadow-inner">
+                            <div className="w-6 h-6 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-[10px] text-zinc-200 font-medium">
                               {comment.author.fullName.charAt(0).toUpperCase()}
                             </div>
                             <span className="font-medium text-zinc-200">{comment.author.fullName}</span>
@@ -621,7 +622,7 @@ export default function IssueDetailPage({
 
                           {/* Comment actions */}
                           {user?.id === comment.author.id && (
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -629,7 +630,7 @@ export default function IssueDetailPage({
                                   setEditingCommentText(comment.content);
                                 }}
                                 aria-label="Edit comment"
-                                className="p-1 text-zinc-500 hover:text-zinc-300 rounded hover:bg-zinc-900 transition-colors"
+                                className="p-1 text-zinc-500 hover:text-zinc-300 rounded hover:bg-white/[0.06] transition-colors"
                                 title="Edit comment"
                               >
                                 <Edit2 className="w-3 h-3" aria-hidden="true" />
@@ -638,7 +639,7 @@ export default function IssueDetailPage({
                                 type="button"
                                 onClick={() => handleDeleteComment(comment.id)}
                                 aria-label="Delete comment"
-                                className="p-1 text-zinc-500 hover:text-rose-400 rounded hover:bg-zinc-900 transition-colors"
+                                className="p-1 text-zinc-500 hover:text-zinc-100 rounded hover:bg-white/[0.06] transition-colors"
                                 title="Delete comment"
                               >
                                 <Trash2 className="w-3 h-3" aria-hidden="true" />
@@ -658,14 +659,14 @@ export default function IssueDetailPage({
                               <button
                                 type="button"
                                 onClick={() => setEditingCommentId(null)}
-                                className="px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors"
+                                className="px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-white/[0.06] transition-colors"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleUpdateComment(comment.id)}
-                                className="px-3.5 py-1 bg-white text-zinc-950 rounded-lg text-xs font-semibold hover:bg-zinc-200 transition-all shadow-sm"
+                                className="px-3.5 py-1 bg-white text-zinc-950 rounded-lg text-xs font-semibold hover:bg-zinc-200 transition-all"
                               >
                                 Save
                               </button>
@@ -693,7 +694,7 @@ export default function IssueDetailPage({
                     <button
                       type="submit"
                       disabled={postingComment || !newComment.trim()}
-                      className="px-4 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50 shadow-[0_0_12px_rgba(255,255,255,0.1)] cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       {postingComment ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -711,7 +712,7 @@ export default function IssueDetailPage({
             {mainTab === 'github' && (
               <div className="space-y-3 pt-1">
                 {activities.length === 0 ? (
-                  <div className="border border-dashed border-white/[0.08] rounded-xl p-8 text-center text-xs text-zinc-400 bg-zinc-950/40">
+                  <div className="border border-dashed border-white/[0.08] rounded-lg p-8 text-center text-sm text-zinc-400">
                     <GitCommit className="w-6 h-6 text-zinc-600 mx-auto mb-2" />
                     <p>No GitHub activity linked to this issue yet.</p>
                     <p className="text-[11px] text-zinc-500 mt-1">
@@ -724,13 +725,13 @@ export default function IssueDetailPage({
                     {activities.map((act) => (
                       <div
                         key={act.id}
-                        className="rounded-xl border border-white/[0.06] bg-zinc-950/70 p-3.5 flex items-start justify-between gap-3 text-xs"
+                        className="rounded-lg border border-white/[0.08] bg-[#09090b] p-3.5 flex items-start justify-between gap-3 text-xs"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           {act.activityType === 'COMMIT' ? (
-                            <GitCommit className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                            <GitCommit className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
                           ) : (
-                            <GitPullRequest className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                            <GitPullRequest className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0">
                             <a
@@ -764,7 +765,7 @@ export default function IssueDetailPage({
             {mainTab === 'timeline' && (
               <div className="space-y-4 pt-1">
                 {timelineEvents.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-zinc-500 font-mono border border-dashed border-white/[0.06] rounded-xl bg-zinc-950/40">
+                  <div className="py-8 text-center text-sm text-zinc-500 border border-dashed border-white/[0.08] rounded-lg">
                     No timeline events recorded yet.
                   </div>
                 ) : (
@@ -773,13 +774,13 @@ export default function IssueDetailPage({
                       <div key={evt.id} className="relative flex items-start gap-3 group">
                         {/* Node point */}
                         <div
-                          className={`absolute -left-6 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center border shadow-sm ${evt.badgeClass}`}
+                          className={`absolute -left-6 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center border ${evt.badgeClass}`}
                         >
                           {evt.icon}
                         </div>
 
                         {/* Event content */}
-                        <div className="w-full bg-zinc-950/70 border border-white/[0.06] rounded-xl p-3.5 space-y-1.5 transition-colors hover:border-white/[0.12]">
+                        <div className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-3.5 space-y-1.5 transition-colors hover:border-white/[0.12]">
                           <div className="flex items-center justify-between gap-2 text-xs">
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-white">{evt.title}</span>
@@ -806,13 +807,13 @@ export default function IssueDetailPage({
                                 href={evt.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-sky-400 hover:underline flex items-center gap-1 font-mono text-xs"
+                                className="text-zinc-100 underline underline-offset-4 hover:text-white flex items-center gap-1 text-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                               >
                                 <span>{evt.description}</span>
-                                <ExternalLink className="w-3 h-3 text-sky-400" />
+                                <ExternalLink className="w-3 h-3 text-zinc-500" />
                               </a>
                               {evt.ref && (
-                                <span className="font-mono text-[10px] text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded border border-white/[0.06]">
+                                <span className="font-mono text-[10px] text-zinc-500 bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/[0.08]">
                                   {evt.ref}
                                 </span>
                               )}
@@ -832,21 +833,21 @@ export default function IssueDetailPage({
 
         {/* Right Column (1 col): Metadata Sidebar */}
         <div className="space-y-4">
-          <div className="linear-card rounded-2xl p-5 space-y-4">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 pb-3 border-b border-white/[0.06] font-semibold">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-zinc-100 pb-3 border-b border-white/[0.08]">
               Issue Properties
             </h3>
 
             {/* Status Select */}
             <div>
-              <label htmlFor="issue-prop-status" className="block text-[11px] font-mono text-zinc-400 mb-1.5">
+              <label htmlFor="issue-prop-status" className="block text-xs font-medium text-zinc-400 mb-1.5">
                 Status
               </label>
               <select
                 id="issue-prop-status"
                 value={issue.status}
                 onChange={(e) => handleUpdateStatus(e.target.value as IssueStatus)}
-                className="w-full bg-zinc-950 border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="TODO">To Do</option>
                 <option value="IN_PROGRESS">In Progress</option>
@@ -858,7 +859,7 @@ export default function IssueDetailPage({
             {/* Priority Select */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="issue-prop-priority" className="block text-[11px] font-mono text-zinc-400">
+                <label htmlFor="issue-prop-priority" className="block text-xs font-medium text-zinc-400">
                   Priority
                 </label>
                 <PriorityBadge priority={issue.priority} size="sm" showIcon={false} />
@@ -867,7 +868,7 @@ export default function IssueDetailPage({
                 id="issue-prop-priority"
                 value={issue.priority}
                 onChange={(e) => handleUpdatePriority(e.target.value as IssuePriority)}
-                className="w-full bg-zinc-950 border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -879,7 +880,7 @@ export default function IssueDetailPage({
             {/* Type Select */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="issue-prop-type" className="block text-[11px] font-mono text-zinc-400">
+                <label htmlFor="issue-prop-type" className="block text-xs font-medium text-zinc-400">
                   Type
                 </label>
                 <TypeBadge type={issue.issueType} size="sm" />
@@ -888,7 +889,7 @@ export default function IssueDetailPage({
                 id="issue-prop-type"
                 value={issue.issueType}
                 onChange={(e) => handleUpdateType(e.target.value as IssueType)}
-                className="w-full bg-zinc-950 border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="TASK">Task</option>
                 <option value="BUG">Bug</option>
@@ -898,14 +899,14 @@ export default function IssueDetailPage({
 
             {/* Assignee Select */}
             <div>
-              <label htmlFor="issue-prop-assignee" className="block text-[11px] font-mono text-zinc-400 mb-1.5">
+              <label htmlFor="issue-prop-assignee" className="block text-xs font-medium text-zinc-400 mb-1.5">
                 Assignee
               </label>
               <select
                 id="issue-prop-assignee"
                 value={issue.assignee?.id || ''}
                 onChange={(e) => handleAssign(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="">Unassigned</option>
                 {members.map((m) => (
@@ -919,7 +920,7 @@ export default function IssueDetailPage({
             {/* Labels */}
             {availableLabels.length > 0 && (
               <div>
-                <span className="block text-[11px] font-mono text-zinc-400 mb-2 flex items-center gap-1.5">
+                <span className="text-xs font-medium text-zinc-400 mb-2 flex items-center gap-1.5">
                   <Tag className="w-3 h-3 text-zinc-500" aria-hidden="true" />
                   <span>Labels</span>
                 </span>
@@ -934,8 +935,8 @@ export default function IssueDetailPage({
                         aria-pressed={isAttached}
                         className={`text-[10px] font-mono px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
                           isAttached
-                            ? 'bg-zinc-800 text-white border-white/[0.2]'
-                            : 'bg-zinc-950 text-zinc-400 border-white/[0.08] hover:border-white/[0.16]'
+                            ? 'bg-white/[0.08] text-white border-white/[0.2]'
+                            : 'bg-[#09090b] text-zinc-400 border-white/[0.08] hover:border-white/[0.16]'
                         }`}
                       >
                         {lbl.name}
@@ -947,7 +948,7 @@ export default function IssueDetailPage({
             )}
 
             {/* Metadata Timestamps */}
-            <div className="pt-3 border-t border-white/[0.06] text-[11px] text-zinc-500 space-y-2 font-mono">
+            <div className="pt-3 border-t border-white/[0.08] text-[11px] text-zinc-500 space-y-2 font-mono">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <UserIcon className="w-3 h-3 text-zinc-500" />
@@ -967,8 +968,8 @@ export default function IssueDetailPage({
                 <span className="tabular-nums">{new Date(issue.updatedAt).toLocaleDateString()}</span>
               </div>
               {issue.dueDate && (
-                <div className="flex items-center justify-between text-amber-400">
-                  <span>Due Date:</span>
+                <div className="flex items-center justify-between text-zinc-300">
+                  <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />Due date:</span>
                   <span className="tabular-nums">{new Date(issue.dueDate).toLocaleDateString()}</span>
                 </div>
               )}

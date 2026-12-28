@@ -13,8 +13,8 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
     { bg: string; text: string; border: string; label: string; icon: React.ReactNode }
   > = {
     TODO: {
-      bg: 'bg-zinc-900/80',
-      border: 'border-zinc-700/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       text: 'text-zinc-300',
       label: 'Todo',
       icon: (
@@ -24,8 +24,8 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
       ),
     },
     IN_PROGRESS: {
-      bg: 'bg-sky-950/40',
-      border: 'border-sky-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       text: 'text-sky-300',
       label: 'In Progress',
       icon: (
@@ -36,8 +36,8 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
       ),
     },
     IN_REVIEW: {
-      bg: 'bg-amber-950/40',
-      border: 'border-amber-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       text: 'text-amber-300',
       label: 'In Review',
       icon: (
@@ -48,8 +48,8 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
       ),
     },
     DONE: {
-      bg: 'bg-emerald-950/40',
-      border: 'border-emerald-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       text: 'text-emerald-300',
       label: 'Done',
       icon: (
@@ -66,7 +66,7 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-medium border font-sans select-none backdrop-blur-sm shadow-sm ${padding} ${current.bg} ${current.border} ${current.text} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-medium border font-sans select-none ${padding} ${current.bg} ${current.border} ${current.text} ${className}`}
     >
       {current.icon}
       <span>{current.label}</span>
