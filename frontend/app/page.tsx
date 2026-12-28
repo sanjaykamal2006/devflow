@@ -5,251 +5,336 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { BrandLogo } from '@/components/BrandLogo';
-import { OrbGallery } from '@/components/OrbGallery';
-import { PredictiveArcBackground } from '@/components/PredictiveArcBackground';
 import { DocsModal } from '@/components/DocsModal';
-import {
-  Zap,
-  Keyboard,
-  BookOpen,
-  ArrowRight,
-  X,
-  CheckCircle2,
-} from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 
-function GitHubIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-      />
-    </svg>
-  );
+/*
+  DevFlow landing v3 — Dec 2026. Minimal.
+
+  v1/v2 read as AI slop: sidebar chrome, yellow marker headline, pill
+  cloud, feature card grid, FAQ — jellykit devices copied, taste absent.
+  v3 subtracts. One column, typography carries it, flat neutral black,
+  hairlines, white primary, colour only in 6px status dots.
+  The one memorable thing is the voice: first person, the real reason
+  this exists. The product surface is a short list, like the tool itself.
+*/
+
+type Status = 'todo' | 'doing' | 'review' | 'done';
+
+interface DemoIssue {
+  id: string;
+  key: string;
+  title: string;
+  label: string;
+  status: Status;
 }
+
+const STATUS: Record<Status, { name: string; dot: string }> = {
+  todo: { name: 'To do', dot: 'bg-zinc-500' },
+  doing: { name: 'In progress', dot: 'bg-amber-400' },
+  review: { name: 'In review', dot: 'bg-sky-400' },
+  done: { name: 'Done', dot: 'bg-emerald-400' },
+};
+
+const NEXT_STATUS: Record<Status, Status | null> = {
+  todo: 'doing',
+  doing: 'review',
+  review: 'done',
+  done: null,
+};
+
+/* Real bugs from shipping Loop alone — the list that started this. */
+const INITIAL_ISSUES: DemoIssue[] = [
+  { id: '1', key: 'LOOP-21', title: 'Chat push shows the sender name on the lock screen', label: 'notifications', status: 'todo' },
+  { id: '2', key: 'LOOP-14', title: 'Phone numbers still visible after a ride is cancelled', label: 'privacy', status: 'doing' },
+  { id: '3', key: 'LOOP-9', title: 'Waitlist offer never expires, seat stays blocked', label: 'rides', status: 'review' },
+  { id: '4', key: 'LOOP-3', title: 'Delete account fails and rolls back silently', label: 'account', status: 'done' },
+];
+
+const FEATURES: [string, string][] = [
+  [
+    'Board and list',
+    'The same issues as a Kanban board or a plain list, with filters and saved views for the slices you check every day.',
+  ],
+  [
+    'Keyboard first',
+    'J and K to move, C to create, X to close, command menu to jump. Capturing a bug takes seconds, in the moment you find it.',
+  ],
+  [
+    'Workspaces with roles',
+    'Projects sit inside workspaces, and the backend checks access on every request. One workspace never leaks into another.',
+  ],
+];
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]';
 
 export default function LandingPage() {
   const router = useRouter();
   const { enterDemoSandbox } = useAuth();
-  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showDocsModal, setShowDocsModal] = useState(false);
+  const [issues, setIssues] = useState<DemoIssue[]>(INITIAL_ISSUES);
+  const [announcement, setAnnouncement] = useState('');
 
   const handleLaunchSandbox = () => {
-    toast.success('⚡ Launching instant sandbox session...', {
-      description: 'Zero-login sandbox activated with HyperScale Core.',
+    toast.success('Opening the sandbox…', {
+      description: 'No login needed. Demo data stays in your browser.',
     });
     enterDemoSandbox();
     router.push('/dashboard');
   };
 
+  const advanceIssue = (issue: DemoIssue) => {
+    const next = NEXT_STATUS[issue.status];
+    if (!next) return;
+    setIssues((prev) =>
+      prev.map((item) => (item.id === issue.id ? { ...item, status: next } : item)),
+    );
+    setAnnouncement(`${issue.key} moved to ${STATUS[next].name}.`);
+  };
+
+  const resetBoard = () => {
+    setIssues(INITIAL_ISSUES);
+    setAnnouncement('List reset to how it started.');
+  };
+
+  const doneCount = issues.filter((issue) => issue.status === 'done').length;
+
   return (
-    <main className="fixed inset-0 w-screen h-[100dvh] bg-[#000000] text-white selection:bg-white/20 selection:text-white overflow-hidden flex flex-col justify-between select-none">
-      {/* ThreeUI Signal Particles Ambient Background (Layer 0) */}
-      <div className="absolute inset-0 pointer-events-none z-0">
-        <PredictiveArcBackground opacity={0.65} />
-      </div>
+    <div className="min-h-screen bg-[#09090b] font-sans text-zinc-100 antialiased selection:bg-white selection:text-black">
+      <a
+        href="#main"
+        className={`sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-black ${focusRing}`}
+      >
+        Skip to content
+      </a>
 
-      {/* Floating Top Navigation (Clean, High-Utility & AMOLED Sharp) */}
-      <header className="orb-nav relative z-40">
-        <Link href="/" className="orb-logo">
-          <BrandLogo size="sm" showText={false} />
-          <span className="font-heading font-bold tracking-tight text-xl text-white">DevFlow</span>
-        </Link>
-
-        <nav className="orb-links">
+      <div className="mx-auto max-w-5xl px-5 sm:px-8">
+        {/* Nav */}
+        <header className="flex h-16 items-center gap-6">
           <Link
-            href="/dashboard"
-            className="text-sm font-medium text-zinc-400 hover:text-white transition"
+            href="/"
+            className={`flex items-center gap-2.5 rounded-md ${focusRing}`}
+            aria-label="DevFlow home"
           >
-            Workspace
+            <BrandLogo size="sm" showText={false} />
+            <span className="text-[15px] font-semibold tracking-tight text-white">DevFlow</span>
           </Link>
-          <button
-            onClick={() => setShowDocsModal(true)}
-            className="flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-white transition cursor-pointer"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-zinc-500" />
-            <span>Docs</span>
-          </button>
-          <button
-            onClick={() => setShowShortcutsModal(true)}
-            className="flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-white transition cursor-pointer"
-          >
-            <Keyboard className="w-3.5 h-3.5 text-zinc-500" />
-            <span>Shortcuts</span>
-          </button>
-          <a
-            href="https://github.com/sanjaykamal2006/devflow"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-white transition"
-          >
-            <GitHubIcon className="w-3.5 h-3.5" />
-            <span>GitHub</span>
-          </a>
-        </nav>
-
-        <div className="orb-navend">
-          <Link href="/login" className="sign font-medium text-sm text-zinc-400 hover:text-white transition">
-            Sign in
-          </Link>
-          <button
-            onClick={handleLaunchSandbox}
-            className="btn-orb sm solid flex items-center gap-1.5 font-semibold cursor-pointer"
-          >
-            <Zap className="w-3.5 h-3.5 fill-current text-amber-500" />
-            <span>Try Live Sandbox</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Two-Column Master Stage */}
-      <div className="relative z-20 flex-1 w-full max-w-[1400px] mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-12 items-center gap-8 min-h-0 pointer-events-none">
-        {/* Left Column: Hero Content & CTAs */}
-        <div className="md:col-span-6 lg:col-span-5 flex flex-col justify-center space-y-6 pointer-events-auto py-6">
-          {/* Velocity Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-xs font-medium text-zinc-300 backdrop-blur-md w-fit">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Linear-Grade Developer Workspace</span>
-          </div>
-
-          {/* Headline */}
-          <h1 className="font-heading text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-tight text-white leading-[1.06]">
-            Every issue <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-300 to-emerald-400">
-              worth solving.
-            </span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-lg">
-            High-velocity project tracking built for software teams. Sub-millisecond navigation, Vim keybindings, real-time Kanban boards, and zero-login sandboxing.
-          </p>
-
-          {/* Action CTAs */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main">
             <button
-              onClick={handleLaunchSandbox}
-              className="btn-orb lg solid flex items-center gap-2 text-sm font-bold shadow-xl shadow-white/10 cursor-pointer"
+              type="button"
+              onClick={() => setShowDocsModal(true)}
+              className={`hidden rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
             >
-              <Zap className="w-4 h-4 fill-current text-amber-500" />
-              <span>Launch Instant Sandbox</span>
+              Docs
             </button>
+            <a
+              href="https://github.com/sanjaykamal2006/devflow"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`hidden rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
+            >
+              GitHub
+            </a>
             <Link
               href="/login"
-              className="btn-orb lg ghost flex items-center gap-2 text-sm font-semibold text-zinc-300 hover:text-white cursor-pointer"
+              className={`whitespace-nowrap rounded-md px-3 py-2 text-sm text-zinc-300 transition-colors hover:text-white ${focusRing}`}
             >
-              <span>Sign in to Workspace</span>
-              <ArrowRight className="w-3.5 h-3.5 text-zinc-400" />
+              Sign in
             </Link>
-          </div>
+            <button
+              type="button"
+              onClick={handleLaunchSandbox}
+              className={`whitespace-nowrap rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+            >
+              Try the sandbox
+            </button>
+          </nav>
+        </header>
 
-          {/* Proof Bar */}
-          <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono pt-2">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Next.js 15 &middot; Spring Boot 3.3 &middot; Neon Serverless Postgres</span>
-          </div>
-        </div>
-
-        {/* Right Column: Dedicated 3D Globe Container with Perfectly Centered Drag Hint */}
-        <div className="md:col-span-6 lg:col-span-7 relative h-full min-h-[380px] md:min-h-full flex items-center justify-center pointer-events-auto">
-          {/* Centered Drag Hint Pill */}
-          <div className="absolute top-2 inset-x-0 mx-auto w-fit z-30 pointer-events-none">
-            <div className="hint" id="hint" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-3.5 h-3.5 text-zinc-400"
+        <main id="main">
+          {/* Hero */}
+          <section className="pb-16 pt-16 sm:pb-20 sm:pt-24">
+            <p className="flex items-center gap-2 text-sm text-zinc-500">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+              Issue tracking for solo developers and small teams
+            </p>
+            <h1 className="mt-6 max-w-2xl text-balance text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl">
+              I kept losing track of my own bugs.
+            </h1>
+            <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
+              DevFlow is the small issue tracker I built while shipping Loop alone. Write the
+              bug down, move it along, close it, forget it.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleLaunchSandbox}
+                className={`rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
               >
-                <path d="M7.2 2.9 L16.4 10.6 L11.6 11.2 L13.9 15.5 L11.6 16.7 L9.3 12.4 L6.6 15.3 Z" />
-                <path d="M12 17.3 v2.2" />
-                <ellipse cx="12" cy="20.5" rx="5.4" ry="1.7" />
-              </svg>
-              <span className="text-zinc-400">Drag to spin 3D globe</span>
+                Try the sandbox
+              </button>
+              <Link
+                href="/register"
+                className={`rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/35 hover:text-white ${focusRing}`}
+              >
+                Create an account
+              </Link>
             </div>
-          </div>
+            <p className="mt-4 text-sm text-zinc-500">
+              No account needed for the sandbox. Its demo data stays in your browser.
+            </p>
+          </section>
 
-          {/* 3D WebGL Canvas */}
-          <div className="w-full h-full relative flex items-center justify-center">
-            <OrbGallery className="w-full h-full" />
-          </div>
-        </div>
+          {/* Product surface: the list itself */}
+          <section aria-labelledby="board-heading" className="pb-20 sm:pb-24">
+            <div className="overflow-hidden rounded-xl border border-white/[0.08]">
+              <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-5">
+                <h2 id="board-heading" className="whitespace-nowrap text-sm font-medium text-zinc-200">
+                  Loop — bug list
+                </h2>
+                <span className="hidden text-xs text-zinc-500 sm:block">demo</span>
+                <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-zinc-500">
+                  {doneCount} of {issues.length} done
+                </span>
+                <button
+                  type="button"
+                  onClick={resetBoard}
+                  className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white ${focusRing}`}
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset
+                </button>
+              </div>
+              <p className="sr-only" aria-live="polite">
+                {announcement}
+              </p>
+              <ul className="divide-y divide-white/[0.06]">
+                {issues.map((issue) => {
+                  const next = NEXT_STATUS[issue.status];
+                  return (
+                    <li
+                      key={`${issue.id}-${issue.status}`}
+                      className="landing-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-5"
+                    >
+                      <span className="order-2 flex shrink-0 items-center gap-2 text-[13px] text-zinc-400 sm:order-none sm:w-28">
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS[issue.status].dot}`}
+                          aria-hidden="true"
+                        />
+                        {STATUS[issue.status].name}
+                      </span>
+                      <span
+                        className="order-3 shrink-0 font-mono text-xs text-zinc-500 sm:order-none sm:w-16"
+                        translate="no"
+                      >
+                        {issue.key}
+                      </span>
+                      <span
+                        className={`order-1 min-w-0 flex-1 basis-full text-[15px] leading-snug sm:order-none sm:basis-auto ${
+                          issue.status === 'done' ? 'text-zinc-500' : 'text-zinc-100'
+                        }`}
+                      >
+                        {issue.title}
+                      </span>
+                      <span className="hidden shrink-0 text-[13px] text-zinc-500 md:block">
+                        {issue.label}
+                      </span>
+                      {next ? (
+                        <button
+                          type="button"
+                          onClick={() => advanceIssue(issue)}
+                          aria-label={`Move ${issue.key} to ${STATUS[next].name}`}
+                          className={`order-4 ml-auto shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white sm:order-none sm:ml-0 ${focusRing}`}
+                        >
+                          {STATUS[next].name}
+                        </button>
+                      ) : (
+                        <span className="order-4 ml-auto flex shrink-0 items-center gap-1 px-2.5 py-1 text-xs text-emerald-400 sm:order-none sm:ml-0">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          Shipped
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <p className="mt-4 text-sm text-zinc-500">
+              This list works. Move an issue and it stays moved — in the real workspace, that
+              state is saved and shared with your team.
+            </p>
+          </section>
+
+          {/* Features: text only */}
+          <section aria-label="Features" className="border-t border-white/[0.08] py-14 sm:py-16">
+            <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+              {FEATURES.map(([title, body]) => (
+                <div key={title}>
+                  <h2 className="text-[15px] font-semibold tracking-tight text-white">{title}</h2>
+                  <p className="mt-2 text-pretty text-sm leading-relaxed text-zinc-400">{body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Story */}
+          <section aria-label="Why DevFlow exists" className="border-t border-white/[0.08] py-14 sm:py-16">
+            <p className="max-w-2xl text-pretty text-lg leading-relaxed text-zinc-300">
+              Loop, a ride-sharing app for students, had real users and therefore real bugs —
+              scattered across chats, screenshots and memory. DevFlow is the tool that problem
+              produced: one place for every issue, small enough that keeping it updated is
+              never the hard part.
+            </p>
+            <p className="mt-6 text-sm text-zinc-500">
+              Built with Next.js, Spring Boot and PostgreSQL.{' '}
+              <a
+                href="https://github.com/sanjaykamal2006/devflow"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}
+              >
+                Read the code on GitHub
+              </a>
+              .
+            </p>
+          </section>
+        </main>
+
+        <footer className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/[0.08] py-8">
+          <span className="flex items-center gap-2.5">
+            <BrandLogo size="sm" showText={false} />
+            <span className="text-sm font-semibold tracking-tight text-white">DevFlow</span>
+          </span>
+          <nav className="ml-auto flex items-center gap-5 text-sm text-zinc-400" aria-label="Footer">
+            <button
+              type="button"
+              onClick={() => setShowDocsModal(true)}
+              className={`rounded-md transition-colors hover:text-white ${focusRing}`}
+            >
+              Docs
+            </button>
+            <a
+              href="https://github.com/sanjaykamal2006/devflow"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`rounded-md transition-colors hover:text-white ${focusRing}`}
+            >
+              GitHub
+            </a>
+            <Link href="/login" className={`rounded-md transition-colors hover:text-white ${focusRing}`}>
+              Sign in
+            </Link>
+          </nav>
+        </footer>
       </div>
 
-      {/* Ambient bottom transition mask */}
-      <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-[#000000] via-[#000000]/60 to-transparent pointer-events-none z-15" />
-
-      {/* Vim & Keyboard Shortcuts Modal */}
-      {showShortcutsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md p-6 rounded-2xl bg-[#0e0f13] border border-white/10 shadow-2xl text-left select-text">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <Keyboard className="w-5 h-5 text-sky-400" />
-                <h3 className="text-lg font-heading font-bold text-white">Vim & Global Shortcuts</h3>
-              </div>
-              <button
-                onClick={() => setShowShortcutsModal(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="py-4 space-y-3 font-sans text-xs">
-              <p className="text-zinc-400">
-                DevFlow is engineered for high-cadence keyboard navigation across your entire workspace:
-              </p>
-              <div className="grid grid-cols-2 gap-2 font-mono">
-                <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-between">
-                  <span className="text-zinc-400">Next / Prev</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-sky-400 font-bold">J / K</kbd>
-                </div>
-                <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-between">
-                  <span className="text-zinc-400">Create Issue</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-bold">C</kbd>
-                </div>
-                <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-between">
-                  <span className="text-zinc-400">Command Menu</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-purple-400 font-bold">⌘K</kbd>
-                </div>
-                <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-between">
-                  <span className="text-zinc-400">Toggle Done</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-amber-400 font-bold">X</kbd>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-              <span className="text-xs text-zinc-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                Active globally
-              </span>
-              <button
-                onClick={() => setShowShortcutsModal(false)}
-                className="btn-orb sm solid text-xs font-semibold cursor-pointer"
-              >
-                <span>Got it</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Interactive In-App Documentation Modal */}
       <DocsModal
         isOpen={showDocsModal}
         onClose={() => setShowDocsModal(false)}
         onLaunchDemo={handleLaunchSandbox}
       />
-    </main>
+    </div>
   );
 }
