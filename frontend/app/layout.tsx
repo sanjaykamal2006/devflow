@@ -11,7 +11,7 @@ const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' }
 
 export const metadata: Metadata = {
   title: 'DevFlow - Developer Workspace',
-  description: 'A fast, lightweight issue tracking and engineering workspace for software teams.',
+  description: 'A small issue tracker for solo developers and small teams.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -29,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${inter.variable} ${jetbrains.variable} font-sans bg-[#000000] text-zinc-100 antialiased min-h-screen flex flex-col selection:bg-white/20 selection:text-white`}>
+      <body className={`${inter.variable} ${jetbrains.variable} font-sans bg-[#09090b] text-zinc-100 antialiased min-h-screen flex flex-col selection:bg-white/20 selection:text-white`}>
         <AuthProvider>
           <Navbar />
           <CommandPalette />
@@ -37,7 +37,7 @@ export default function RootLayout({
             theme="dark"
             position="top-right"
             toastOptions={{
-              className: 'bg-[#121318] border border-white/[0.08] text-zinc-100 shadow-xl rounded-xl text-xs',
+              className: 'bg-[#101012] border border-white/[0.08] text-zinc-100 rounded-lg text-xs',
             }}
             closeButton
           />

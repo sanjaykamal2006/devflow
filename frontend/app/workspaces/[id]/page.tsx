@@ -122,16 +122,16 @@ export default function WorkspaceDetailPage({
 
   if (loading && !workspace) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 animate-pulse space-y-6">
-        <div className="h-10 bg-zinc-900 rounded-lg w-64" />
-        <div className="flex gap-4 border-b border-white/[0.06] pb-3">
-          <div className="h-5 bg-zinc-900 rounded w-24" />
-          <div className="h-5 bg-zinc-900 rounded w-24" />
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="h-10 bg-white/[0.06] rounded-lg w-64" />
+        <div className="flex gap-4 border-b border-white/[0.08] pb-3">
+          <div className="h-5 bg-white/[0.06] rounded w-24" />
+          <div className="h-5 bg-white/[0.06] rounded w-24" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="h-44 bg-zinc-900/60 border border-white/[0.06] rounded-2xl p-5" />
-          <div className="h-44 bg-zinc-900/60 border border-white/[0.06] rounded-2xl p-5" />
-          <div className="h-44 bg-zinc-900/60 border border-white/[0.06] rounded-2xl p-5" />
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
         </div>
       </div>
     );
@@ -141,7 +141,7 @@ export default function WorkspaceDetailPage({
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
         <p className="text-sm text-zinc-400">Workspace not found.</p>
-        <Link href="/dashboard" className="mt-4 inline-block text-xs font-mono text-zinc-300 underline">
+        <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
       </div>
@@ -149,13 +149,13 @@ export default function WorkspaceDetailPage({
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-white">{workspace.name}</h1>
-            <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-white/[0.05] border border-white/[0.08] text-zinc-300 shadow-sm">
+            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-300">
               <Shield className="w-3 h-3 text-zinc-400" aria-hidden="true" />
               <span>{workspace.currentUserRole}</span>
             </span>
@@ -169,7 +169,7 @@ export default function WorkspaceDetailPage({
           <button
             type="button"
             onClick={() => setCreateProjectOpen(true)}
-            className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-full text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 active:scale-95 transition-all duration-150 shadow-[0_0_16px_rgba(255,255,255,0.15)] flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+            className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-all duration-150 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>New Project</span>
@@ -178,27 +178,29 @@ export default function WorkspaceDetailPage({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-2xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-xs font-mono">
-          {error}
+        <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div role="status" className="p-3.5 rounded-2xl bg-emerald-950/50 border border-emerald-800/80 text-emerald-300 text-xs font-mono">
-          {success}
+        <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+          <span>{success}</span>
         </div>
       )}
 
       {/* Tactile Segmented Tabs */}
-      <div className="flex items-center gap-2 p-1 bg-white/[0.03] border border-white/[0.06] rounded-full max-w-fit text-xs font-medium" role="tablist" aria-label="Workspace tabs">
+      <div className="flex items-center gap-1 p-1 bg-[#101012] border border-white/[0.08] rounded-lg max-w-fit text-sm font-medium" role="tablist" aria-label="Workspace tabs">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'projects'}
           onClick={() => setActiveTab('projects')}
-          className={`px-4 py-1.5 rounded-full flex items-center gap-2 transition-all duration-150 cursor-pointer ${
+          className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-colors cursor-pointer ${
             activeTab === 'projects'
-              ? 'bg-white/[0.12] text-white font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.15)]'
+              ? 'bg-white/[0.08] text-white'
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
           }`}
         >
@@ -211,9 +213,9 @@ export default function WorkspaceDetailPage({
           role="tab"
           aria-selected={activeTab === 'members'}
           onClick={() => setActiveTab('members')}
-          className={`px-4 py-1.5 rounded-full flex items-center gap-2 transition-all duration-150 cursor-pointer ${
+          className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-colors cursor-pointer ${
             activeTab === 'members'
-              ? 'bg-white/[0.12] text-white font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.15)]'
+              ? 'bg-white/[0.08] text-white'
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
           }`}
         >
@@ -226,7 +228,7 @@ export default function WorkspaceDetailPage({
       {activeTab === 'projects' && (
         <div className="pt-2">
           {projects.length === 0 ? (
-            <div className="border border-dashed border-white/[0.08] rounded-2xl p-12 text-center bg-zinc-950/40">
+            <div className="border border-dashed border-white/[0.08] rounded-xl p-8 sm:p-12 text-center">
               <FolderGit2 className="w-8 h-8 text-zinc-600 mx-auto mb-3" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-zinc-200">No projects yet</h3>
               <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -237,7 +239,7 @@ export default function WorkspaceDetailPage({
                 <button
                   type="button"
                   onClick={() => setCreateProjectOpen(true)}
-                  className="mt-4 px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_0_16px_rgba(255,255,255,0.15)] active:scale-95 transition-all duration-150 cursor-pointer"
+                  className="mt-4 px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Create Project</span>
@@ -252,12 +254,12 @@ export default function WorkspaceDetailPage({
                   <Link
                     key={proj.id}
                     href={`/projects/${proj.id}/issues`}
-                    className="pinterest-card p-5 flex flex-col justify-between group cursor-pointer active:scale-98"
+                    className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 hover:border-white/[0.16] transition-colors flex flex-col justify-between group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/20 mb-2 inline-block">
+                          <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-md bg-white/[0.04] text-zinc-300 border border-white/[0.08] mb-2 inline-block">
                             {proj.key}
                           </span>
                           <h3 className="text-base font-semibold text-zinc-100 group-hover:text-white truncate">
@@ -265,7 +267,8 @@ export default function WorkspaceDetailPage({
                           </h3>
                         </div>
                         {proj.githubConnected && (
-                          <span className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-emerald-800/60" title="Connected to GitHub">
+                          <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded-md border border-white/[0.08]" title="Connected to GitHub">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                             <GitBranch className="w-3 h-3" aria-hidden="true" />
                             <span>GitHub</span>
                           </span>
@@ -277,22 +280,22 @@ export default function WorkspaceDetailPage({
                       </p>
 
                       {/* Mini Completion Progress Track */}
-                      <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden mb-3 border border-white/[0.04]">
+                      <div className="w-full h-1 bg-white/[0.08] rounded-full overflow-hidden mb-3">
                         <div
-                          className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300"
+                          className="h-full bg-zinc-200 transition-[width] duration-300"
                           style={{ width: `${percentDone}%` }}
                         />
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400 font-mono">
+                    <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-zinc-400">
                       <div className="flex items-center gap-3 tabular-nums">
                         <span>{proj.totalIssues} issues</span>
                         <span aria-hidden="true" className="text-zinc-700">•</span>
-                        <span className="text-emerald-400">{percentDone}% done</span>
+                        <span className="text-zinc-300">{percentDone}% done</span>
                       </div>
 
-                      <span className="text-zinc-500 group-hover:text-zinc-200 group-hover:translate-x-0.5 transition-all duration-150 flex items-center gap-1 text-xs">
+                      <span className="text-zinc-500 group-hover:text-zinc-200 transition-colors flex items-center gap-1 text-xs">
                         <span>Board</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </span>
@@ -310,10 +313,10 @@ export default function WorkspaceDetailPage({
         <div className="pt-2 space-y-6">
           {/* Invite Form */}
           {canManage && (
-            <div className="pinterest-card !p-5">
-              <h3 className="text-xs font-semibold text-white font-mono uppercase tracking-wider mb-3 flex items-center gap-2">
+            <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
                 <UserPlus className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
-                <span>Invite Workspace Member</span>
+                <span>Invite a member</span>
               </h3>
               <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -326,14 +329,14 @@ export default function WorkspaceDetailPage({
                   placeholder="colleague@company.com"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  className="flex-1 h-9 bg-zinc-950 border border-white/[0.08] focus:border-sky-500/50 rounded-lg px-3 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
+                  className="flex-1 h-9 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
                 />
 
                 <select
                   aria-label="Member role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)}
-                  className="h-9 bg-zinc-950 border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 focus:outline-none focus:border-sky-500/50 font-mono transition-colors"
+                  className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] font-mono transition-colors"
                 >
                   <option value="MEMBER">Role: MEMBER</option>
                   <option value="ADMIN">Role: ADMIN</option>
@@ -342,7 +345,7 @@ export default function WorkspaceDetailPage({
                 <button
                   type="submit"
                   disabled={inviting || !inviteEmail.trim()}
-                  className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-[0_0_12px_rgba(255,255,255,0.1)] active:scale-95"
+                  className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   {inviting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                   <span>Add Member</span>
@@ -352,22 +355,22 @@ export default function WorkspaceDetailPage({
           )}
 
           {/* Members Table */}
-          <div className="border border-white/[0.08] rounded-2xl overflow-hidden bg-[#0c0d10]/95 backdrop-blur-xl">
+          <div className="border border-white/[0.08] rounded-xl overflow-x-auto bg-[#101012]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-white/[0.06] bg-zinc-950/60 text-zinc-400 font-mono uppercase text-[11px] tracking-wider">
+                <tr className="border-b border-white/[0.08] text-zinc-500 text-[11px]">
                   <th className="py-3 px-4 font-semibold">Member</th>
                   <th className="py-3 px-4 font-semibold">Role</th>
                   <th className="py-3 px-4 font-semibold">Joined</th>
                   {canManage && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-white/[0.08]">
                 {members.map((m) => (
-                  <tr key={m.id} className="hover:bg-zinc-900/30 transition-colors duration-150">
+                  <tr key={m.id} className="hover:bg-white/[0.03] transition-colors duration-150">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500/25 via-zinc-800 to-indigo-500/25 border border-white/[0.1] flex items-center justify-center font-mono font-semibold text-xs text-zinc-200 tabular-nums shadow-inner">
+                        <div className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-medium text-xs text-zinc-200">
                           {m.user.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -383,19 +386,19 @@ export default function WorkspaceDetailPage({
                           aria-label={`Change role for ${m.user.fullName}`}
                           value={m.role}
                           onChange={(e) => handleRoleChange(m.user.id, e.target.value as WorkspaceRole)}
-                          className="h-7 bg-zinc-900 border border-white/[0.08] rounded-md px-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-white/[0.25] transition-colors"
+                          className="h-7 bg-white/[0.06] border border-white/[0.08] rounded-md px-2 text-xs text-zinc-200 font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors"
                         >
                           <option value="MEMBER">MEMBER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
                       ) : (
-                        <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-zinc-300 font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-zinc-300 font-medium">
                           {m.role}
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-zinc-400 font-mono text-xs tabular-nums">
+                    <td className="py-3 px-4 text-zinc-400 text-xs tabular-nums whitespace-nowrap">
                       {new Date(m.joinedAt).toLocaleDateString()}
                     </td>
 
@@ -406,7 +409,7 @@ export default function WorkspaceDetailPage({
                             type="button"
                             onClick={() => handleRemoveMember(m.user.id)}
                             aria-label={`Remove ${m.user.fullName} from workspace`}
-                            className="p-1.5 rounded-md text-zinc-500 hover:text-rose-400 hover:bg-zinc-900 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                             title="Remove member"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -422,10 +425,10 @@ export default function WorkspaceDetailPage({
 
           {/* Danger Zone */}
           {isOwner && (
-            <div className="pt-6 border-t border-white/[0.06]">
-              <div className="border border-rose-950/60 bg-rose-950/10 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="pt-6 border-t border-white/[0.08]">
+              <div className="border border-white/[0.08] bg-[#101012] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h4 className="text-xs font-semibold text-rose-300 uppercase tracking-wider font-mono">Danger Zone</h4>
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />Danger zone</h4>
                   <p className="text-xs text-zinc-400 mt-1">
                     Permanently delete this workspace and all associated projects, issues, and comments.
                   </p>
@@ -433,7 +436,7 @@ export default function WorkspaceDetailPage({
                 <button
                   type="button"
                   onClick={handleDeleteWorkspace}
-                  className="h-9 px-4 bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 rounded-lg text-xs font-semibold transition-colors self-start sm:self-auto cursor-pointer"
+                  className="h-9 px-4 bg-transparent hover:bg-white/[0.04] text-rose-300 border border-rose-900/60 rounded-lg text-sm font-medium transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   Delete Workspace
                 </button>

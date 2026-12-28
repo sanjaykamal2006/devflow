@@ -15,8 +15,8 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
   > = {
     LOW: {
       color: 'text-zinc-400',
-      bg: 'bg-zinc-900/60',
-      border: 'border-zinc-800',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Low',
       icon: (
         <svg className="w-3 h-3 text-zinc-400" viewBox="0 0 16 16" fill="none">
@@ -26,8 +26,8 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
     },
     MEDIUM: {
       color: 'text-sky-300',
-      bg: 'bg-sky-950/40',
-      border: 'border-sky-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Medium',
       icon: (
         <svg className="w-3 h-3 text-sky-400" viewBox="0 0 16 16" fill="none">
@@ -37,8 +37,8 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
     },
     HIGH: {
       color: 'text-amber-300',
-      bg: 'bg-amber-950/40',
-      border: 'border-amber-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'High',
       icon: (
         <svg className="w-3 h-3 text-amber-400" viewBox="0 0 16 16" fill="none">
@@ -48,8 +48,8 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
     },
     CRITICAL: {
       color: 'text-rose-300',
-      bg: 'bg-rose-950/40',
-      border: 'border-rose-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Critical',
       icon: (
         <svg className="w-3 h-3 text-rose-400" viewBox="0 0 16 16" fill="none">
@@ -66,7 +66,7 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-mono font-medium border select-none backdrop-blur-sm shadow-sm ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-mono font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
     >
       {showIcon && current.icon}
       <span>{current.label}</span>

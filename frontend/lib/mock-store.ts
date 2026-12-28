@@ -883,7 +883,7 @@ class MockStore {
 
     const userElena: User = {
       id: 'usr-elena',
-      email: 'elena.r@hyperscale.io',
+      email: 'elena.r@example.com',
       fullName: 'Elena Rostova',
       avatarUrl: null,
       createdAt: new Date().toISOString(),
@@ -891,7 +891,7 @@ class MockStore {
 
     const ws: Workspace = {
       id: 'ws-hyperscale',
-      name: 'HyperScale Core',
+      name: 'Demo workspace',
       slug: 'hyperscale-core',
       description: 'Sample workspace for trying DevFlow boards, issues, and comments.',
       owner: demoUser,
@@ -969,7 +969,7 @@ class MockStore {
     ];
 
     const issues: Issue[] = [
-      // Quantum Engine (Backend)
+      // DevFlow API (backend)
       {
         id: 'iss-qe-1',
         projectId: pQe.id,

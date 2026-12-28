@@ -102,13 +102,13 @@ export function GitHubPanel({
 
   if (!repository) {
     return (
-      <div className="linear-card rounded-2xl p-6 bg-[#0c0c0e]/95">
+      <div className="rounded-xl border border-white/10 bg-[#101012] p-6">
         <div className="flex items-center gap-2 mb-2 text-zinc-100 font-semibold text-xs">
-          <GitBranch className="w-4 h-4 text-sky-400" aria-hidden="true" />
+          <GitBranch className="w-4 h-4 text-zinc-400" aria-hidden="true" />
           <span>Connect GitHub Repository</span>
         </div>
         <p className="text-xs text-zinc-400 mb-4 leading-relaxed">
-          Link a GitHub repository to automatically associate commit messages and pull requests referencing issue keys (e.g., <code className="font-mono text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded border border-white/[0.08]">#API-37</code> or <code className="font-mono text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded border border-white/[0.08]">API-37 Fix bug</code>).
+          Link a GitHub repository to automatically associate commit messages and pull requests referencing issue keys (e.g., <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">#API-37</code> or <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">API-37 Fix bug</code>).
         </p>
 
         {error && (
@@ -131,7 +131,7 @@ export function GitHubPanel({
                   placeholder="e.g. vercel"
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  className="w-full h-9 bg-zinc-950 border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] font-mono transition-colors"
+                  className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
                 />
               </div>
               <div>
@@ -145,7 +145,7 @@ export function GitHubPanel({
                   placeholder="e.g. next.js"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-9 bg-zinc-950 border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] font-mono transition-colors"
+                  className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
                 />
               </div>
             </div>
@@ -161,14 +161,14 @@ export function GitHubPanel({
                 placeholder="Optional HMAC webhook secret"
                 value={webhookSecret}
                 onChange={(e) => setWebhookSecret(e.target.value)}
-                className="w-full h-9 bg-zinc-950 border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] font-mono transition-colors"
+                className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={connecting}
-              className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-[0_0_12px_rgba(255,255,255,0.1)]"
+              className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {connecting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
               <span>Connect Repository</span>
@@ -184,7 +184,7 @@ export function GitHubPanel({
   }
 
   return (
-    <div className="linear-card rounded-2xl p-6 bg-[#0c0c0e]/95 space-y-4">
+    <div className="rounded-xl border border-white/10 bg-[#101012] p-6 space-y-4">
       {/* Header & Repo Info */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
         <div>
@@ -199,7 +199,7 @@ export function GitHubPanel({
               <span>{repository.repoOwner}/{repository.repoName}</span>
               <ExternalLink className="w-3 h-3 text-zinc-500" aria-hidden="true" />
             </a>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-400">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.08] text-zinc-400">
               branch: {repository.defaultBranch}
             </span>
           </div>
@@ -230,7 +230,7 @@ export function GitHubPanel({
             type="button"
             onClick={handleSync}
             disabled={syncing}
-            className="px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-white/[0.16] text-xs text-zinc-200 flex items-center gap-1.5 font-medium transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-white/20 text-xs text-zinc-200 flex items-center gap-1.5 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Sync Commits</span>
@@ -241,7 +241,7 @@ export function GitHubPanel({
               type="button"
               onClick={handleDisconnect}
               aria-label="Disconnect repository"
-              className="p-2 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-rose-800/80 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-rose-800/80 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Disconnect repository"
             >
               <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -273,11 +273,11 @@ export function GitHubPanel({
             {activities.map((act) => (
               <div
                 key={act.id}
-                className="flex items-start justify-between gap-2 p-3 rounded-xl bg-zinc-950/60 border border-white/[0.06] text-xs"
+                className="flex items-start justify-between gap-2 p-3 rounded-xl bg-[#09090b] border border-white/[0.06] text-xs"
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   {act.activityType === 'COMMIT' ? (
-                    <GitCommit className="w-3.5 h-3.5 text-sky-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <GitCommit className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   ) : (
                     <GitPullRequest className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   )}

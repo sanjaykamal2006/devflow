@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   GitBranch,
@@ -25,6 +25,15 @@ export function GitHubWebhookModal({
 }: GitHubWebhookModalProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const webhookUrl = 'https://devflow-api-zz68.onrender.com/api/webhooks/github';
@@ -38,26 +47,27 @@ export function GitHubWebhookModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-150 select-text">
-      <div className="bg-[#0c0d10] border border-white/[0.14] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 text-zinc-100 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 duration-150 select-text">
+      <div role="dialog" aria-modal="true" aria-label="GitHub webhook setup" className="bg-[#101012] border border-white/10 rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 text-zinc-100 relative">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400">
               <GitBranch className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-heading font-bold text-white">
-                GitHub Inbound Webhook Setup
+              <h2 className="text-base font-heading font-semibold text-white">
+                GitHub webhook setup
               </h2>
               <p className="text-xs text-zinc-400">
-                Connect {projectName} ({projectKey}) with real-time Git commits &amp; PRs
+                Link commits and pull requests to {projectName} ({projectKey}) issues
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            aria-label="Close webhook setup"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -66,11 +76,11 @@ export function GitHubWebhookModal({
         {/* Payload URL */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-zinc-300">Payload URL</label>
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/60 border border-white/[0.08] font-mono text-xs">
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs">
             <span className="text-zinc-300 truncate mr-2">{webhookUrl}</span>
             <button
               onClick={() => handleCopy(webhookUrl, 'url')}
-              className="flex items-center gap-1 text-sky-400 hover:text-sky-300 shrink-0 cursor-pointer"
+              className="flex items-center gap-1 text-zinc-400 hover:text-zinc-300 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {copiedField === 'url' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span className="text-[11px]">{copiedField === 'url' ? 'Copied' : 'Copy'}</span>
@@ -82,17 +92,17 @@ export function GitHubWebhookModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-300">Content Type</label>
-            <div className="p-2.5 rounded-xl bg-black/60 border border-white/[0.08] font-mono text-xs text-emerald-400">
+            <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs text-zinc-300">
               application/json
             </div>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-300">Secret (X-Hub-Signature-256)</label>
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/60 border border-white/[0.08] font-mono text-xs">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs">
               <span className="text-zinc-300 truncate mr-2">{secretKey}</span>
               <button
                 onClick={() => handleCopy(secretKey, 'secret')}
-                className="text-sky-400 hover:text-sky-300 shrink-0 cursor-pointer"
+                className="text-zinc-400 hover:text-zinc-300 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 {copiedField === 'secret' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
@@ -100,15 +110,15 @@ export function GitHubWebhookModal({
           </div>
         </div>
 
-        {/* Automation Triggers Guide */}
+        {/* Keyword guide */}
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2 text-xs">
           <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Automatic Issue Keyword Linking:</span>
+            <span>Linking issues from commits:</span>
           </span>
           <ul className="text-zinc-400 space-y-1 list-disc list-inside font-mono text-[11px]">
-            <li>Include issue key in commit: <code className="text-sky-300">git commit -m &quot;[{projectKey}-101] Add auth filter&quot;</code></li>
-            <li>Auto-close issue: <code className="text-emerald-300">&quot;Fixes {projectKey}-101&quot;</code> or <code className="text-emerald-300">&quot;Closes {projectKey}-101&quot;</code></li>
+            <li>Include issue key in commit: <code className="text-zinc-300">git commit -m &quot;[{projectKey}-101] Add auth&quot;</code></li>
+            <li>Auto-close issue: <code className="text-zinc-300">&quot;Fixes {projectKey}-101&quot;</code> or <code className="text-zinc-300">&quot;Closes {projectKey}-101&quot;</code></li>
           </ul>
         </div>
 
@@ -117,7 +127,7 @@ export function GitHubWebhookModal({
           <span className="text-xs text-zinc-500">Events: push, pull_request, commit_comment</span>
           <button
             onClick={onClose}
-            className="btn-orb sm solid text-xs font-semibold cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
             Done
           </button>

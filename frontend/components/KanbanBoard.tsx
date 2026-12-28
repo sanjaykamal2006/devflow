@@ -43,34 +43,34 @@ const COLUMNS: {
   {
     id: 'TODO',
     title: 'To Do',
-    dotColor: 'bg-zinc-400 shadow-[0_0_8px_rgba(161,161,170,0.4)]',
-    headerBorder: 'border-zinc-800',
-    defaultBorder: 'border-white/[0.06]',
-    activeBorder: 'border-zinc-500 bg-zinc-900/60 shadow-[0_0_24px_rgba(255,255,255,0.04)]',
+    dotColor: 'bg-zinc-400',
+    headerBorder: 'border-white/[0.08]',
+    defaultBorder: 'border-white/[0.08]',
+    activeBorder: 'border-white/25 bg-white/[0.04]',
   },
   {
     id: 'IN_PROGRESS',
     title: 'In Progress',
-    dotColor: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.6)] animate-pulse',
-    headerBorder: 'border-sky-900/40',
-    defaultBorder: 'border-sky-950/40',
-    activeBorder: 'border-sky-500/60 bg-sky-950/20 shadow-[0_0_24px_rgba(56,189,248,0.08)]',
+    dotColor: 'bg-sky-400',
+    headerBorder: 'border-white/[0.08]',
+    defaultBorder: 'border-white/[0.08]',
+    activeBorder: 'border-white/25 bg-white/[0.04]',
   },
   {
     id: 'IN_REVIEW',
     title: 'In Review',
-    dotColor: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]',
-    headerBorder: 'border-amber-900/40',
-    defaultBorder: 'border-amber-950/40',
-    activeBorder: 'border-amber-500/60 bg-amber-950/20 shadow-[0_0_24px_rgba(251,191,36,0.08)]',
+    dotColor: 'bg-amber-400',
+    headerBorder: 'border-white/[0.08]',
+    defaultBorder: 'border-white/[0.08]',
+    activeBorder: 'border-white/25 bg-white/[0.04]',
   },
   {
     id: 'DONE',
     title: 'Done',
-    dotColor: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]',
-    headerBorder: 'border-emerald-900/40',
-    defaultBorder: 'border-emerald-950/40',
-    activeBorder: 'border-emerald-500/60 bg-emerald-950/20 shadow-[0_0_24px_rgba(52,211,153,0.08)]',
+    dotColor: 'bg-emerald-400',
+    headerBorder: 'border-white/[0.08]',
+    defaultBorder: 'border-white/[0.08]',
+    activeBorder: 'border-white/25 bg-white/[0.04]',
   },
 ];
 
@@ -126,8 +126,8 @@ function SortableIssueCard({
     <div
       ref={setNodeRef}
       style={style}
-      className={`pinterest-card !p-3.5 !rounded-2xl transition-all duration-200 group relative ${
-        isDragging ? 'opacity-20 border-dashed border-sky-400/80 scale-[0.98]' : 'hover:border-white/[0.2]'
+      className={`bg-[#101012] border border-white/[0.08] p-3.5 rounded-xl transition-colors motion-reduce:transition-none duration-200 group relative ${
+        isDragging ? 'opacity-20 border-dashed border-white/40' : 'hover:border-white/[0.2]'
       }`}
     >
       {/* Drag handle & top row */}
@@ -136,7 +136,7 @@ function SortableIssueCard({
           <div
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 -ml-1 text-zinc-500 hover:text-zinc-200 rounded-full transition-colors touch-none"
+            className="cursor-grab active:cursor-grabbing p-1 -ml-1 text-zinc-500 hover:text-zinc-200 rounded-md transition-colors touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             title="Drag to reposition"
             aria-label="Drag handle"
           >
@@ -144,7 +144,7 @@ function SortableIssueCard({
           </div>
           <Link
             href={`/issues/${issue.id}`}
-            className="font-mono text-xs font-semibold text-zinc-400 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400 rounded shrink-0"
+            className="font-mono text-xs font-semibold text-zinc-400 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded shrink-0"
           >
             {issue.issueKey}
           </Link>
@@ -159,7 +159,7 @@ function SortableIssueCard({
       {/* Title */}
       <Link
         href={`/issues/${issue.id}`}
-        className="text-xs font-medium text-zinc-100 hover:text-white line-clamp-2 mb-2.5 block leading-snug focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400 rounded"
+        className="text-xs font-medium text-zinc-100 hover:text-white line-clamp-2 mb-2.5 block leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded"
       >
         {issue.title}
       </Link>
@@ -170,8 +170,7 @@ function SortableIssueCard({
           {issue.labels.map((lbl) => (
             <span
               key={lbl.id}
-              className="text-[10px] px-2 py-0.5 rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-300 font-mono shadow-sm"
-              style={{ borderColor: lbl.color ? `${lbl.color}50` : undefined }}
+              className="text-[10px] px-2 py-0.5 rounded-md border border-white/[0.08] bg-white/[0.03] text-zinc-400"
             >
               {lbl.name}
             </span>
@@ -180,11 +179,11 @@ function SortableIssueCard({
       )}
 
       {/* Footer: Assignee + Counts + Quick Step Buttons */}
-      <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.06] text-xs text-zinc-500">
+      <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.08] text-xs text-zinc-500">
         <div className="flex items-center gap-2 min-w-0">
           {issue.assignee ? (
             <div
-              className="w-5 h-5 rounded-full bg-gradient-to-tr from-zinc-800 to-zinc-700 border border-white/[0.14] flex items-center justify-center text-[10px] text-zinc-200 font-mono font-medium tabular-nums shrink-0 shadow-inner"
+              className="w-5 h-5 rounded-full bg-white/[0.06] border border-white/[0.16] flex items-center justify-center text-[10px] text-zinc-200 font-mono font-medium tabular-nums shrink-0"
               title={`Assignee: ${issue.assignee.fullName}`}
             >
               {issue.assignee.fullName.charAt(0).toUpperCase()}
@@ -202,7 +201,7 @@ function SortableIssueCard({
 
           {issue.githubActivityCount > 0 && (
             <span
-              className="flex items-center gap-1 text-sky-400 font-mono text-[11px] tabular-nums"
+              className="flex items-center gap-1 text-zinc-300 font-mono text-[11px] tabular-nums"
               title="Linked GitHub commits/PRs"
             >
               <GitCommit className="w-3 h-3" aria-hidden="true" />
@@ -217,7 +216,7 @@ function SortableIssueCard({
             <button
               type="button"
               onClick={() => onStatusChange(issue.id, prevStatus)}
-              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-full transition-colors cursor-pointer"
+              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               title={`Move back to ${COLUMN_NAMES[prevStatus]}`}
               aria-label={`Move ${issue.issueKey} to ${COLUMN_NAMES[prevStatus]}`}
             >
@@ -231,7 +230,7 @@ function SortableIssueCard({
                 onStatusChange(issue.id, nextStatus);
                 if (nextStatus === 'DONE') triggerCompletionCelebration();
               }}
-              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-full transition-colors cursor-pointer"
+              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               title={`Advance to ${COLUMN_NAMES[nextStatus]}`}
               aria-label={`Move ${issue.issueKey} to ${COLUMN_NAMES[nextStatus]}`}
             >
@@ -247,9 +246,9 @@ function SortableIssueCard({
 // Visual Card for DragOverlay
 function OverlayIssueCard({ issue }: { issue: Issue }) {
   return (
-    <div className="bg-zinc-900 border border-sky-400/80 rounded-xl p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.8)] scale-[1.03] cursor-grabbing w-[280px] backdrop-blur-xl">
+    <div className="bg-[#101012] border border-white/25 rounded-xl p-3.5 cursor-grabbing w-[min(280px,calc(100vw-2rem))]">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="font-mono text-xs font-bold text-sky-400">{issue.issueKey}</span>
+        <span className="font-mono text-xs font-medium text-zinc-300">{issue.issueKey}</span>
         <div className="flex items-center gap-1.5">
           <TypeBadge type={issue.issueType} size="sm" />
           <PriorityBadge priority={issue.priority} showIcon={false} size="sm" />
@@ -258,7 +257,7 @@ function OverlayIssueCard({ issue }: { issue: Issue }) {
       <p className="text-xs font-medium text-zinc-100 line-clamp-2 mb-2 leading-snug">{issue.title}</p>
       <div className="flex items-center justify-between pt-2 border-t border-zinc-800 text-[11px] text-zinc-400">
         <span>{issue.assignee?.fullName || 'Unassigned'}</span>
-        <span className="font-mono text-[10px] text-sky-400 uppercase tracking-wider font-semibold">
+        <span className="text-[11px] text-zinc-400">
           {COLUMN_NAMES[issue.status]}
         </span>
       </div>
@@ -287,21 +286,21 @@ function DroppableColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`w-[82vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-center rounded-2xl p-3 flex flex-col transition-all duration-200 border ${
+      className={`w-[82vw] max-w-[320px] sm:w-[320px] md:w-auto md:max-w-none shrink-0 md:shrink snap-center rounded-xl p-3 flex flex-col transition-colors motion-reduce:transition-none duration-200 border ${
         isOver
           ? col.activeBorder
-          : `bg-[#0c0c0e]/80 ${col.defaultBorder} shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset]`
+          : `bg-[#101012] ${col.defaultBorder}`
       }`}
     >
       {/* Column Header */}
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06] px-1">
+      <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08] px-1">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-          <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider font-mono">
+          <span className="text-xs font-medium text-zinc-200">
             {col.title}
           </span>
         </div>
-        <span className="text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-zinc-300 tabular-nums shadow-sm">
+        <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-zinc-400 tabular-nums">
           {issues.length}
         </span>
       </div>
@@ -310,7 +309,7 @@ function DroppableColumn({
       <SortableContext items={issues.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <div className="space-y-2 flex-1 min-h-[160px] overflow-y-auto max-h-[calc(100vh-270px)] pr-0.5">
           {issues.length === 0 ? (
-            <div className="h-28 border border-dashed border-zinc-800/80 rounded-xl flex items-center justify-center text-[11px] text-zinc-600 font-mono select-none">
+            <div className="h-28 border border-dashed border-white/[0.08] rounded-lg flex items-center justify-center text-[11px] text-zinc-600 font-mono select-none">
               No issues in {col.title}
             </div>
           ) : (

@@ -15,8 +15,8 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
   > = {
     TASK: {
       color: 'text-zinc-300',
-      bg: 'bg-zinc-900/60',
-      border: 'border-zinc-800',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Task',
       icon: (
         <svg className="w-3 h-3 text-zinc-400" viewBox="0 0 16 16" fill="none">
@@ -27,8 +27,8 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
     },
     BUG: {
       color: 'text-rose-300',
-      bg: 'bg-rose-950/40',
-      border: 'border-rose-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Bug',
       icon: (
         <svg className="w-3 h-3 text-rose-400" viewBox="0 0 16 16" fill="none">
@@ -39,8 +39,8 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
     },
     FEATURE: {
       color: 'text-emerald-300',
-      bg: 'bg-emerald-950/40',
-      border: 'border-emerald-800/60',
+      bg: 'bg-white/[0.03]',
+      border: 'border-white/10',
       label: 'Feature',
       icon: (
         <svg className="w-3 h-3 text-emerald-400" viewBox="0 0 16 16" fill="none">
@@ -55,7 +55,7 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-medium border select-none backdrop-blur-sm shadow-sm ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
     >
       {showIcon && current.icon}
       <span>{current.label}</span>

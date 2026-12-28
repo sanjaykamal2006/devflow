@@ -1,42 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* DevFlow design tokens — minimal, flat, typography-led (landing v3 language) */
 :root {
-  --bg: #000000;
-  --ink: #ffffff;
-  --dim: rgba(255, 255, 255, 0.70);
-  --faint: rgba(255, 255, 255, 0.45);
-  --line: rgba(255, 255, 255, 0.10);
-  --line-2: rgba(255, 255, 255, 0.18);
-  --pad: clamp(20px, 3.4vw, 56px);
+  --bg: #09090b;
+  --surface: #101012;
+  --surface-2: #161618;
+  --ink: #fafafa;
+  --dim: #a1a1aa;
+  --faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --background: #09090b;
+  --foreground: #fafafa;
+}
 
-  --background: #000000;
-  --foreground: #ffffff;
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
   color: var(--ink);
-  background: #000000;
-  font-family: 'Plus Jakarta Sans', var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
 }
 
 .font-heading {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
-/* Subtle, clean scrollbars */
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.65);
+  outline-offset: 2px;
+}
+
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -49,193 +59,48 @@ body {
   background: #3f3f46;
 }
 
-/* ============================================================
-   DevFlow AMOLED Design System Tokens & Classes
-   ============================================================ */
-
-/* The gallery stage */
-.stage {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-}
-
-#orb {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: grab;
-  touch-action: none;
-}
-#orb.dragging {
-  cursor: grabbing;
-}
-
-/* ---------- Navigation ---------- */
-.orb-nav {
-  position: relative;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 3vw, 44px);
-  padding: clamp(16px, 2vw, 24px) var(--pad);
-  background: transparent;
-}
-
-.orb-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-size: 19px;
-  flex: 0 0 auto;
-  color: #ffffff;
-}
-
-.orb-links {
-  display: flex;
-  gap: clamp(16px, 2vw, 30px);
-  margin-left: 12px;
-}
-.orb-links button,
-.orb-links a {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--dim);
-  transition: all 0.2s ease;
-}
-.orb-links button:hover,
-.orb-links a:hover {
-  color: #ffffff;
-}
-
-.orb-navend {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 1.6vw, 20px);
-}
-.orb-navend .sign {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--dim);
-  transition: color 0.2s ease;
-}
-.orb-navend .sign:hover {
-  color: #ffffff;
-}
-
-/* ---------- Button Capsule System ---------- */
+/* Legacy button/card classes, flattened to the v3 language */
 .btn-orb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-weight: 600;
-  letter-spacing: -0.01em;
   white-space: nowrap;
-  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
   cursor: pointer;
 }
-.btn-orb:active {
-  transform: translateY(1px) scale(0.99);
-}
 .btn-orb.sm {
-  font-size: 13.5px;
-  padding: 8px 16px;
+  font-size: 13px;
+  padding: 7px 14px;
 }
 .btn-orb.lg {
-  font-size: 15px;
-  padding: 13px 26px;
+  font-size: 14px;
+  padding: 11px 22px;
 }
 .btn-orb.solid {
-  background: #ffffff;
-  color: #000000;
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.18);
+  background: #fafafa;
+  color: #09090b;
 }
 .btn-orb.solid:hover {
-  background: #f4f4f5;
-  box-shadow: 0 0 30px rgba(255, 255, 255, 0.32);
+  background: #e4e4e7;
 }
 .btn-orb.ghost {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+  background: transparent;
 }
 .btn-orb.ghost:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.04);
 }
 
-/* ---------- Drag / Hover Affordance ---------- */
-.hint {
-  position: relative;
-  z-index: 30;
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 15px 7px 11px;
-  border-radius: 999px;
-  background: rgba(18, 18, 22, 0.75);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--dim);
-  letter-spacing: -0.01em;
-  pointer-events: none;
-}
-
-/* Secondary Panels & Modal Cards */
 .orb-card {
-  background: linear-gradient(180deg, rgba(20, 20, 24, 0.9) 0%, rgba(10, 10, 12, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 20px 48px -12px rgba(0, 0, 0, 0.9);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
-/* ---------- Predictive Arc / ThreeUI Shader Frame ---------- */
-.shader-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-}
-.shader-frame canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* ---------- Landing page (Dec 2026 rebuild v3, minimal) ---------- */
-html {
-  color-scheme: dark;
-  scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-
-#main button,
-#main a,
-#main summary {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* One orchestrated moment: board cards settle in on load. */
 @keyframes landing-card-in {
   from {
     opacity: 0;
@@ -246,13 +111,29 @@ html {
     transform: translateY(0);
   }
 }
-
 .landing-card {
   animation: landing-card-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
+button,
+a,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .landing-card {
     animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
