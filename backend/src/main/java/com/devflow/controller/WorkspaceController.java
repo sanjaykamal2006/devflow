@@ -99,6 +99,20 @@ public class WorkspaceController {
         return ResponseEntity.ok(ApiResponse.ok("Member role updated successfully", member));
     }
 
+    /**
+     * Owner-only. Body: {"userId": "<existing member's user id>"}.
+     * The old owner becomes ADMIN. Returns the new owner's member record.
+     */
+    @PostMapping("/{id}/transfer-ownership")
+    public ResponseEntity<ApiResponse<WorkspaceMemberResponse>> transferOwnership(
+            @PathVariable UUID id,
+            @Valid @RequestBody TransferOwnershipRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        WorkspaceMemberResponse member = workspaceService.transferOwnership(
+                id, currentUserId, request.getUserId());
+        return ResponseEntity.ok(ApiResponse.ok("Ownership transferred successfully", member));
+    }
+
     @DeleteMapping("/{id}/members/{userId}")
     public ResponseEntity<ApiResponse<Void>> removeMember(
             @PathVariable UUID id,

@@ -1,7 +1,7 @@
 // Lightweight frontend tests: node:test only, no new dependencies.
 // Imports the .ts sources directly (Node >= 22.18 strips types), so the
-// modules under test must stay free of bundler-only imports: safe-url
-// and session-storage import nothing, mock-store imports types only.
+// modules under test must stay free of bundler-only imports: safe-url,
+// session-storage and password-change import nothing, mock-store types only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -11,6 +11,7 @@ import {
   preserveRealSession,
   restorePreservedSession,
 } from '../lib/session-storage.ts';
+import { validatePasswordChange } from '../lib/password-change.ts';
 
 // --- safe-url -----------------------------------------------------------
 
@@ -164,4 +165,17 @@ test('mock store: bogus IDs fail honestly instead of silent success/[]', () => {
     .find((p) => mockStore.getGitHubRepo(p.id) === null);
   assert.ok(unconnected);
   assert.throws(() => mockStore.disconnectGitHub(unconnected.id), /No GitHub/);
+});
+
+// --- password-change validation ----------------------------------------
+
+test('validatePasswordChange rejects empty/short/same/mismatched, accepts valid', () => {
+  assert.match(validatePasswordChange('', 'newpassword1', 'newpassword1'), /current/);
+  assert.match(validatePasswordChange('oldpassword1', 'short', 'short'), /at least 8/);
+  assert.match(
+    validatePasswordChange('samepassword1', 'samepassword1', 'samepassword1'),
+    /different/
+  );
+  assert.match(validatePasswordChange('oldpassword1', 'newpassword1', 'newpassword2'), /match/);
+  assert.equal(validatePasswordChange('oldpassword1', 'newpassword1', 'newpassword1'), null);
 });

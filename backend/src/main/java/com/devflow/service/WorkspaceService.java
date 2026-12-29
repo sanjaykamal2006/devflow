@@ -172,6 +172,38 @@ public class WorkspaceService {
         return WorkspaceMemberResponse.fromEntity(saved);
     }
 
+    /**
+     * Transfer ownership to an existing member. Only the current OWNER can
+     * do this; the new owner becomes OWNER (member role and
+     * workspaces.owner_id move together, same transaction) and the old
+     * owner is demoted to ADMIN — not removed — so they keep access and can
+     * leave afterwards via the normal self-removal path if they want.
+     * Returns the new owner's member record.
+     */
+    @Transactional
+    public WorkspaceMemberResponse transferOwnership(UUID workspaceId, UUID userId, UUID newOwnerId) {
+        WorkspaceMember requester = workspaceSecurityService.requireRole(
+                workspaceId, userId, WorkspaceRole.OWNER);
+        Workspace workspace = requester.getWorkspace();
+
+        if (userId.equals(newOwnerId)) {
+            throw new BadRequestException("You are already the owner of this workspace");
+        }
+
+        WorkspaceMember newOwner = workspaceMemberRepository
+                .findByWorkspaceIdAndUserId(workspaceId, newOwnerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found in workspace"));
+
+        workspace.setOwner(newOwner.getUser());
+        newOwner.setRole(WorkspaceRole.OWNER);
+        requester.setRole(WorkspaceRole.ADMIN);
+
+        workspaceRepository.save(workspace);
+        workspaceMemberRepository.save(requester);
+        WorkspaceMember saved = workspaceMemberRepository.save(newOwner);
+        return WorkspaceMemberResponse.fromEntity(saved);
+    }
+
     @Transactional
     public void removeMember(UUID workspaceId, UUID userId, UUID targetUserId) {
         WorkspaceMember requester = workspaceSecurityService.requireMembership(workspaceId, userId);

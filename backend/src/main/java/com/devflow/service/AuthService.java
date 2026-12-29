@@ -1,6 +1,7 @@
 package com.devflow.service;
 
 import com.devflow.dto.auth.AuthResponse;
+import com.devflow.dto.auth.ChangePasswordRequest;
 import com.devflow.dto.auth.LoginRequest;
 import com.devflow.dto.auth.RegisterRequest;
 import com.devflow.dto.auth.UpdateProfileRequest;
@@ -8,6 +9,7 @@ import com.devflow.dto.auth.UserResponse;
 import com.devflow.entity.User;
 import com.devflow.exception.BadRequestException;
 import com.devflow.exception.ResourceNotFoundException;
+import com.devflow.exception.UnauthorizedException;
 import com.devflow.repository.UserRepository;
 import com.devflow.security.JwtTokenProvider;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -51,11 +53,7 @@ public class AuthService {
     public void register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
-        if (request.getPassword() == null || request.getPassword().length() < 8
-                || request.getPassword().length() > 72) {
-            throw new BadRequestException(
-                    "Password must be between 8 and 72 characters");
-        }
+        validateNewPassword(request.getPassword());
         String passwordHash = passwordEncoder.encode(request.getPassword());
         if (userRepository.existsByEmail(normalizedEmail)) {
             return;
@@ -83,6 +81,43 @@ public class AuthService {
 
         String token = tokenProvider.generateToken(authentication);
         return new AuthResponse(token, UserResponse.fromEntity(user));
+    }
+
+    /**
+     * Change password while logged in (no email/reset infra needed): the
+     * current password must be proven first. Wrong current password is a
+     * 401 (the frontend special-cases this endpoint so it does not end the
+     * session). Already-issued JWTs stay valid until expiry (no
+     * revocation; known limitation).
+     */
+    @Transactional
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        if (request.getCurrentPassword() == null
+                || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Current password is incorrect");
+        }
+        validateNewPassword(request.getNewPassword());
+        if (request.getNewPassword().equals(request.getCurrentPassword())) {
+            throw new BadRequestException("New password must be different from the current password");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+    }
+
+    /**
+     * 8-72 characters AND at most 72 UTF-8 bytes: BCrypt's limit is bytes,
+     * so 72 characters with a multibyte character would otherwise blow up
+     * inside the encoder instead of failing validation cleanly.
+     */
+    static void validateNewPassword(String password) {
+        if (password == null || password.length() < 8 || password.length() > 72
+                || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException(
+                    "Password must be between 8 and 72 characters");
+        }
     }
 
     @Transactional(readOnly = true)

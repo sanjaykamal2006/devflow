@@ -9,8 +9,11 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:prod}
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:devflowdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
-    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    # No embedded-DB fallback: H2 is test-scope only, so a missing
+    # SPRING_DATASOURCE_URL fails fast instead of silently running on a
+    # throwaway in-memory database. The prod profile supplies PG* fallbacks.
+    url: ${SPRING_DATASOURCE_URL:}
+    username: ${SPRING_DATASOURCE_USERNAME:}
     password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     hibernate:
@@ -64,8 +67,11 @@ devflow:
     account-per-minute: ${RATE_LIMIT_ACCOUNT_PER_MINUTE:10}
     webhook-per-minute: ${RATE_LIMIT_WEBHOOK_PER_MINUTE:120}
     general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:1200}
-    # ONLY enable behind a trusted proxy that sanitizes X-Forwarded-For
-    # (e.g. Render: set TRUST_PROXY=true there). Directly exposed = spoofable.
+    # ONLY enable behind a trusted proxy (e.g. Render: set TRUST_PROXY=true
+    # there). Proxies append to X-Forwarded-For, they do not sanitize it:
+    # when trusted, the limiter keys on CF-Connecting-IP if present, else
+    # the rightmost XFF hop (the one the proxy appended). Directly exposed
+    # = spoofable, leave false.
     trust-proxy: ${TRUST_PROXY:false}
 
 management:

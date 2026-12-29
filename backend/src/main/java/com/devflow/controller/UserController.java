@@ -1,6 +1,7 @@
 package com.devflow.controller;
 
 import com.devflow.common.ApiResponse;
+import com.devflow.dto.auth.ChangePasswordRequest;
 import com.devflow.dto.auth.UpdateProfileRequest;
 import com.devflow.dto.auth.UserResponse;
 import com.devflow.security.SecurityUtils;
@@ -33,5 +34,19 @@ public class UserController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         UserResponse response = authService.updateProfile(currentUserId, request);
         return ResponseEntity.ok(ApiResponse.ok("Profile updated successfully", response));
+    }
+
+    /**
+     * Authenticated (deliberately under /api/users, not the permit-all
+     * /api/auth/**). Body: {"currentPassword": "...", "newPassword": "..."}.
+     * Wrong current password is 401; the frontend special-cases this
+     * endpoint so that 401 shows in the form instead of ending the session.
+     */
+    @PostMapping("/me/change-password")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        authService.changePassword(currentUserId, request);
+        return ResponseEntity.ok(ApiResponse.ok("Password changed successfully", null));
     }
 }

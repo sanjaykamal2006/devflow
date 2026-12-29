@@ -2,14 +2,16 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { safeAvatarUrl } from '@/lib/safe-url';
+import { validatePasswordChange } from '@/lib/password-change';
 import {
   User as UserIcon,
   ShieldCheck,
   LogOut,
   Loader2,
   Save,
+  KeyRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -20,6 +22,12 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const populatedForRef = useRef<string | null>(null);
 
   // Populate once auth has loaded (direct load / refresh starts with no
@@ -66,13 +74,54 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordSuccess(null);
+    setPasswordError(null);
+
+    const validationError = validatePasswordChange(
+      currentPassword,
+      newPassword,
+      confirmPassword
+    );
+    if (validationError) {
+      setPasswordError(validationError);
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      await api.auth.changePassword({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      const msg = 'Password changed. Use your new password next time you sign in.';
+      setPasswordSuccess(msg);
+      toast.success(msg);
+    } catch (err: unknown) {
+      // Show the server's own message (e.g. wrong current password),
+      // plus any per-field validation messages it sent.
+      let msg = err instanceof Error ? err.message : 'Failed to change password';
+      if (err instanceof ApiError && err.fieldErrors) {
+        const fieldMessages = Object.values(err.fieldErrors).filter(
+          (m) => m && m !== msg
+        );
+        if (fieldMessages.length > 0) msg = `${msg} ${fieldMessages.join(' ')}`;
+      }
+      setPasswordError(msg);
+      toast.error(msg);
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       {/* Header */}
       <div className="pb-6 border-b border-white/[0.08]">
         <h1 className="text-[28px] font-semibold tracking-tight text-white">Settings</h1>
-        <p className="text-sm text-zinc-400 mt-1">Manage your profile and session.</p>
+        <p className="text-sm text-zinc-400 mt-1">Manage your profile, password and session.</p>
       </div>
 
       {success && (
@@ -172,6 +221,98 @@ export default function SettingsPage() {
             <span>Save Profile</span>
           </button>
         </form>
+      </div>
+
+      {/* Change Password Section */}
+      <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-zinc-400" aria-hidden="true" />
+            <span>Change Password</span>
+          </h2>
+          <p className="text-xs text-zinc-400 mt-1">
+            {isDemo
+              ? 'Unavailable in the demo sandbox — there is no real account password. Exit the demo and sign in to change your password.'
+              : 'There is no password-reset email yet, so keep the new password somewhere safe. Changing it does not sign out other sessions: existing tokens stay valid until they expire (up to 24 hours).'}
+          </p>
+        </div>
+
+        {!isDemo && (
+          <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg">
+            <div>
+              <label htmlFor="settings-current-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Current Password
+              </label>
+              <input
+                id="settings-current-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-new-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                New Password
+              </label>
+              <input
+                id="settings-new-password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                aria-describedby="settings-new-password-hint"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              />
+              <p id="settings-new-password-hint" className="text-xs text-zinc-500 mt-1.5">
+                At least 8 characters, and different from your current password.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="settings-confirm-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Confirm New Password
+              </label>
+              <input
+                id="settings-confirm-password"
+                type="password"
+                required
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              />
+            </div>
+
+            {passwordSuccess && (
+              <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#09090b] border border-white/[0.08] text-zinc-300 text-sm">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span>{passwordSuccess}</span>
+              </div>
+            )}
+
+            {passwordError && (
+              <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#09090b] border border-white/[0.08] text-zinc-300 text-sm">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={changingPassword}
+              className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              {changingPassword ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
+              <span>{changingPassword ? 'Changing…' : 'Change Password'}</span>
+            </button>
+          </form>
+        )}
       </div>
 
       {/* Session Section: the session token is never displayed or copied. */}

@@ -36,11 +36,20 @@ import java.util.regex.Pattern;
  * when source IPs rotate. Webhook and general API traffic have their own,
  * higher buckets.
  *
- * Client IP: the socket remote address by default. X-Forwarded-For is only
+ * Client IP: the socket remote address by default. Proxy headers are only
  * honoured when devflow.rate-limit.trust-proxy=true (env TRUST_PROXY), which
- * must only be set behind a trusted proxy that sanitizes/overwrites that
- * header (e.g. Render) — otherwise clients can spoof it to rotate buckets.
- * When trusted, the first hop is used.
+ * must only be set behind a trusted proxy (e.g. Render/Cloudflare) —
+ * otherwise clients can spoof them to rotate buckets. When trusted,
+ * CF-Connecting-IP wins (Cloudflare overwrites it with the real client);
+ * otherwise the RIGHTMOST X-Forwarded-For hop is used: proxies append, they
+ * do not sanitize, so the leftmost value is client-written and spoofable,
+ * while the rightmost is the one the trusted proxy itself appended.
+ *
+ * Body caps (413, chain not called, never buffered unbounded): auth
+ * login/register bodies are capped at 16 KB, other /api/ write bodies at
+ * 256 KB (largest legitimate DTO field is 10k chars). The GitHub webhook
+ * keeps its own 5 MB cap in its controller and is exempt here. Capped
+ * bodies are replayed downstream byte for byte.
  *
  * Registered exactly once: SecurityConfig disables servlet auto-registration
  * for this bean and adds it to the security chain explicitly.
@@ -52,7 +61,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final long WINDOW_MS = 60_000L;
     private static final int MAX_WINDOWS = 20_000;
-    private static final int MAX_AUTH_BODY_BYTES = 16_384;
+    static final int MAX_AUTH_BODY_BYTES = 16_384;
+    static final int MAX_API_BODY_BYTES = 256 * 1024;
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("\"email\"\\s*:\\s*\"([^\"]{1,254})\"");
     private static final Pattern IP_TOKEN =
@@ -115,17 +125,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
             // Per-account bucket: needs the email from the JSON body. Read a
             // capped copy and replay it downstream so the controller still
-            // sees the exact original bytes.
+            // sees the exact original bytes. Oversized auth bodies are
+            // rejected 413 here — never buffered in full (unauthenticated
+            // multi-hundred-MB POSTs must not land on the heap).
+            if (request.getContentLengthLong() > MAX_AUTH_BODY_BYTES) {
+                rejectTooLarge(response);
+                return;
+            }
             byte[] body = request.getInputStream().readNBytes(MAX_AUTH_BODY_BYTES + 1);
             if (body.length > MAX_AUTH_BODY_BYTES) {
-                // Oversized auth body: let downstream validation reject it;
-                // the per-IP bucket above already applied. The stream is
-                // partially consumed, so replay what was read plus the rest.
-                byte[] rest = request.getInputStream().readAllBytes();
-                byte[] full = new byte[body.length + rest.length];
-                System.arraycopy(body, 0, full, 0, body.length);
-                System.arraycopy(rest, 0, full, body.length, rest.length);
-                filterChain.doFilter(new CachedBodyRequest(request, full), response);
+                rejectTooLarge(response);
                 return;
             }
             String email = extractEmail(body);
@@ -155,7 +164,29 @@ public class RateLimitFilter extends OncePerRequestFilter {
             reject(response);
             return;
         }
+
+        // Global write-body cap for the JSON API. The webhook path is exempt:
+        // it has its own larger cap and HMAC over the raw bytes. Bodies are
+        // read capped (cap+1 bytes max ever buffered, chunked encoding
+        // included) and replayed downstream byte for byte.
+        if (!"webhook".equals(category) && hasBodyMethod(request.getMethod())) {
+            if (request.getContentLengthLong() > MAX_API_BODY_BYTES) {
+                rejectTooLarge(response);
+                return;
+            }
+            byte[] body = request.getInputStream().readNBytes(MAX_API_BODY_BYTES + 1);
+            if (body.length > MAX_API_BODY_BYTES) {
+                rejectTooLarge(response);
+                return;
+            }
+            filterChain.doFilter(new CachedBodyRequest(request, body), response);
+            return;
+        }
         filterChain.doFilter(request, response);
+    }
+
+    private boolean hasBodyMethod(String method) {
+        return "POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method);
     }
 
     private void reject(HttpServletResponse response) throws IOException {
@@ -167,13 +198,37 @@ public class RateLimitFilter extends OncePerRequestFilter {
                         + "\"message\":\"Too many requests. Please try again later.\"}");
     }
 
+    private void rejectTooLarge(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"status\":413,\"error\":\"PAYLOAD_TOO_LARGE\","
+                        + "\"message\":\"Request body too large.\"}");
+    }
+
     private String clientIp(HttpServletRequest request) {
         if (trustProxy) {
+            // Cloudflare overwrites CF-Connecting-IP with the real client IP;
+            // a client-supplied value never survives the edge. Prefer it.
+            String cfConnectingIp = request.getHeader("CF-Connecting-IP");
+            if (cfConnectingIp != null) {
+                String candidate = cfConnectingIp.trim();
+                if (IP_TOKEN.matcher(candidate).matches()) {
+                    return candidate;
+                }
+            }
             String forwarded = request.getHeader("X-Forwarded-For");
             if (forwarded != null && !forwarded.isBlank()) {
-                String firstHop = forwarded.split(",", 2)[0].trim();
-                if (IP_TOKEN.matcher(firstHop).matches()) {
-                    return firstHop;
+                // Proxies APPEND to X-Forwarded-For; they do not sanitize it.
+                // Everything left of the last hop can be client-written, so
+                // only the rightmost hop — appended by the trusted proxy
+                // itself — is safe to key on. If it is not a valid IP token,
+                // fall back to the socket address rather than scanning
+                // leftwards into spoofable values.
+                String[] hops = forwarded.split(",", -1);
+                String lastHop = hops[hops.length - 1].trim();
+                if (IP_TOKEN.matcher(lastHop).matches()) {
+                    return lastHop;
                 }
             }
         }

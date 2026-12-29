@@ -4,8 +4,8 @@
 
 [![DevFlow CI](https://github.com/sanjaykamal2006/devflow/actions/workflows/ci.yml/badge.svg)](https://github.com/sanjaykamal2006/devflow/actions)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3.4-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15.1.0-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3.13-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15.5.31-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
@@ -18,13 +18,13 @@ Live demo: [devflow-eight-beta.vercel.app](https://devflow-eight-beta.vercel.app
 
 ## What it does
 
-- **Workspaces → projects → issues.** Users belong to workspaces with a role (`OWNER`, `ADMIN`, `MEMBER`). A new account can create its own workspace from the UI. The backend checks workspace membership in the service layer on workspace/project/issue/comment/label requests, including that labels belong to the project they are attached to.
+- **Workspaces → projects → issues.** Users belong to workspaces with a role (`OWNER`, `ADMIN`, `MEMBER`). A new account can create its own workspace from the UI, and the owner can transfer ownership to another member from the workspace's Members tab. The backend checks workspace membership in the service layer on workspace/project/issue/comment/label requests, including that labels belong to the project they are attached to.
 - **Human-readable issue keys** like `DEV-1`, `DEV-2`, generated sequentially per project with a pessimistic row lock (see below).
 - **Board and list views** of the same issues, with search and filters. Issue statuses are exactly `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`. Priorities are `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Types are `TASK`, `BUG`, `FEATURE`.
 - **Flat comments** on issues (Markdown-rendered), color-coded labels, and assignees. There is no general activity log in real mode; the only activity recorded is GitHub commit/PR activity linked to an issue (see below).
 - **Keyboard shortcuts** in the issue views: `J`/`K` move, `C` creates, `X` toggles selection, `Ctrl/Cmd+K` opens the command menu.
 - **One-way GitHub automation.** Connect a repository to a project and DevFlow reads recent commits from GitHub and receives GitHub webhooks. A commit or merged PR referencing `fixes DEV-1` / `closes DEV-1` / `resolves DEV-1` moves that issue to `DONE` and records the activity. DevFlow never writes back to GitHub — it does not create or update GitHub issues, PRs, or comments. This is inbound only.
-- **Auth** with email + password (BCrypt-hashed), JWT bearer tokens, and rate limiting on the auth and webhook endpoints.
+- **Auth** with email + password (BCrypt-hashed), JWT bearer tokens, and rate limiting on the auth and webhook endpoints. Signed-in users can change their password in Settings (current password required); there is still no password-reset email (see Limitations).
 - **A separate demo sandbox.** Demo mode is explicit and local: it runs on sample data in your browser and never pretends to be a real account. If the real backend is unreachable, real login/save actions fail with an error instead of silently falling back to demo data.
 
 ## Limitations (read this before relying on it)
@@ -33,8 +33,8 @@ DevFlow is a personal project running on free tiers. Honest constraints:
 
 - **Cold starts.** The hosted backend runs on Render's free tier and sleeps when idle; the first request after a while can take tens of seconds while it wakes. The frontend waits and surfaces errors rather than faking success, but it will feel slow.
 - **Demo data is local-only.** Sandbox data lives in your browser, is not shared with anyone, and is lost when browser storage is cleared or the sandbox is reset. It is for trying the UI, not for tracking real work.
-- **No email verification and no password reset/change flow.** Registration does not verify that you own the email address, and there is no reset email or token: the "Forgot password?" link only shows a notice that reset is unavailable. If you forget your password there is no self-service recovery — only someone with direct database access could reset the stored hash. Register with an email you control (check for typos) and a password you will remember.
-- **No token revocation.** JWTs are valid until they expire (24h by default). Logout discards the token on the client; there is no server-side denylist or refresh-token rotation.
+- **No email verification and no password reset flow.** Registration does not verify that you own the email address, and there is no reset email or token: the "Forgot password?" link only shows a notice that reset is unavailable. Signed-in users can change their password in Settings by entering the current one, but if you forget your password and are signed out everywhere there is no self-service recovery — only someone with direct database access could reset the stored hash. Register with an email you control (check for typos) and a password you will remember.
+- **No token revocation.** JWTs are valid until they expire (24h by default). Logout discards the token on the client, and changing your password does not revoke tokens that were already issued; there is no server-side denylist or refresh-token rotation.
 - **Coarse permissions.** Any workspace `MEMBER` can create and edit issues and comments; role restrictions mainly guard destructive/admin actions (deleting issues/projects, managing members, connecting GitHub). There is no per-project or per-issue ACL.
 - **No real-time collaboration.** Other people's changes appear on refresh/reload, not live. There are no WebSockets.
 - **GitHub integration is one-way** (inbound webhooks + reading commits), as described above.
@@ -56,7 +56,7 @@ flowchart TD
         Demo["Demo sandbox (local browser data, separate from real accounts)"]
     end
 
-    subgraph Backend ["Backend (Spring Boot 3.3.4 / Java 21)"]
+    subgraph Backend ["Backend (Spring Boot 3.3.13 / Java 21)"]
         Security["Spring Security 6 (JWT filter, BCrypt, rate limiting)"]
         Controllers["REST Controllers (/api/...)"]
         Services["Services (workspace-membership + role checks, transactions)"]
@@ -111,7 +111,7 @@ Commit messages, branch names, and PR titles are scanned for issue keys (`DEV-12
 - Passwords are BCrypt-hashed; login errors are generic (no "user not found" vs "wrong password" distinction).
 - The JWT filter validates the token **and loads the user from the database on each request** (`CustomUserDetailsService.loadUserById`). That is a deliberate trade: one indexed lookup per request, in exchange for deleted/disabled users losing access immediately instead of at token expiry. Tokens themselves are not revocable before expiry (see Limitations).
 - `JWT_SECRET` is required and the backend refuses to start without a strong one (see setup). There is no built-in default secret.
-- Auth and webhook endpoints are rate-limited: separate per-IP login (30/min) and register (20/min) buckets, a per-account bucket (10/min, keyed by a hash of the submitted email, so IP rotation does not reset it), webhook 120/min, general API 1200/min. Behind a trusted proxy that sanitizes `X-Forwarded-For` (e.g. Render) set `TRUST_PROXY=true` so buckets key on the real client IP; leave it `false` when directly exposed, where the header is spoofable. Buckets are in-memory and per-instance.
+- Auth and webhook endpoints are rate-limited: separate per-IP login (30/min) and register (20/min) buckets, a per-account bucket (10/min, keyed by a hash of the submitted email, so IP rotation does not reset it), webhook 120/min, general API 1200/min. Behind a trusted proxy (e.g. Render/Cloudflare) set `TRUST_PROXY=true` so buckets key on the real client IP — proxies append to `X-Forwarded-For` rather than sanitizing it, so the limiter uses `CF-Connecting-IP` when present, else the rightmost `X-Forwarded-For` hop (the one the proxy appended; the leftmost value is client-written and spoofable). Leave it `false` when directly exposed. Request bodies are capped too: 16 KB on login/register and 256 KB on other API writes (413 beyond that; the webhook keeps its own 5 MB cap). Buckets are in-memory and per-instance.
 - JWT issuer is required on validation (not just written at mint time), `JWT_EXPIRATION_MS` is capped at 7 days, and placeholder secrets (`replace-with-...`, `change-me`, low-entropy repeats) fail startup just like missing/short ones. Only `/actuator/health` is exposed; every other actuator endpoint is denied.
 - Non-members get 404 for workspaces/projects/issues, identical to nonexistent IDs (no existence oracle); members with an insufficient role still get 403. Issue keys are per-project: `GET /api/issues/key/{key}` returns 400 if the key exists in several of your projects — pass `?projectId=` to scope it. Issue list page size is capped at 200, search treats `%`/`_` literally, and avatar URLs must be https.
 
@@ -139,7 +139,7 @@ workspace_members.role: OWNER/ADMIN/MEMBER · comments are flat (no parent comme
 ## Tech stack
 
 ### Backend
-- **Java 21, Spring Boot 3.3.4** (embedded Tomcat, Actuator health)
+- **Java 21, Spring Boot 3.3.13** (embedded Tomcat, Actuator health)
 - **Spring Security 6 + JJWT 0.12.6** — JWT bearer filter, BCrypt
 - **Spring Data JPA / Hibernate 6** — pessimistic locking, specifications
 - **PostgreSQL 16**
@@ -147,7 +147,7 @@ workspace_members.role: OWNER/ADMIN/MEMBER · comments are flat (no parent comme
 - **Maven**
 
 ### Frontend
-- **Next.js 15.1 (App Router), React 19, TypeScript 5**
+- **Next.js 15.5 (App Router), React 19, TypeScript 5**
 - **Tailwind CSS 3.4, Lucide React**
 - **Browser `fetch`** for API calls
 
@@ -172,7 +172,7 @@ Copy `.env.example` to `.env` and fill it in. The important ones:
 | `GITHUB_WEBHOOK_SECRET` | Only for GitHub webhooks | Server-side secret; set the same value in your GitHub repo's webhook settings. Webhook deliveries are rejected if signatures don't verify. Generate: `openssl rand -hex 32` |
 | `GITHUB_TOKEN` | Optional | Server token. Not lent to user-triggered calls unless `GITHUB_USE_SERVER_TOKEN=true`; never used for connect-time existence checks. If you opt in, use a read-only token. |
 | `GITHUB_USE_SERVER_TOKEN` | Optional | `false` (default) keeps the server token out of user-triggered GitHub calls. |
-| `TRUST_PROXY` | Behind Render/proxy | `true` only behind a trusted proxy that sanitizes `X-Forwarded-For` (e.g. Render), so rate limiting keys on the real client IP. Leave `false` when directly exposed. |
+| `TRUST_PROXY` | Behind Render/proxy | `true` only behind a trusted proxy (e.g. Render/Cloudflare), so rate limiting keys on the real client IP (`CF-Connecting-IP`, else the rightmost `X-Forwarded-For` hop). Leave `false` when directly exposed. |
 | `CORS_ALLOWED_ORIGINS` | Recommended | Comma-separated frontend origins allowed to call the API. |
 | `NEXT_PUBLIC_API_URL` | Frontend | Backend base URL the browser calls, e.g. `http://localhost:8080`. |
 | `JWT_EXPIRATION_MS` | Optional | Token lifetime; default `86400000` (24h), hard cap 7 days — startup fails outside that range. |
@@ -310,6 +310,7 @@ All endpoints return JSON (`{ success, message, data, timestamp }`; lists are pa
 | `POST` | `/api/auth/logout` | Logout (client discards token; no server revocation) | Yes |
 | `GET` | `/api/users/me` | Current user profile | Yes |
 | `PATCH` | `/api/users/me` | Update profile | Yes |
+| `POST` | `/api/users/me/change-password` | Change password; body `{ currentPassword, newPassword }`, current password required. Already-issued tokens are not revoked | Yes |
 | `GET` | `/api/health` | Health check | No |
 
 ### Workspaces
@@ -324,6 +325,7 @@ All endpoints return JSON (`{ success, message, data, timestamp }`; lists are pa
 | `POST` | `/api/workspaces/{id}/members` | Add member by email. Always the same generic 201 (added / already member / no account are indistinguishable) | ADMIN/OWNER |
 | `PATCH` | `/api/workspaces/{id}/members/{userId}` | Change member role | ADMIN/OWNER |
 | `DELETE` | `/api/workspaces/{id}/members/{userId}` | Remove member | ADMIN/OWNER |
+| `POST` | `/api/workspaces/{id}/transfer-ownership` | Transfer ownership to an existing member; body `{ userId }` | OWNER |
 
 ### Projects
 | Method | Endpoint | Description | Auth |

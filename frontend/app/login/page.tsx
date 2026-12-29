@@ -61,7 +61,7 @@ export default function LoginPage() {
   const handleForgotPassword = (e: React.MouseEvent) => {
     e.preventDefault();
     toast.info('Password reset is not available', {
-      description: 'Use the demo sandbox to look around.',
+      description: 'There is no reset email yet. If you are still signed in elsewhere, change it in Settings; otherwise use the demo sandbox to look around.',
     });
   };
 
