@@ -22,6 +22,22 @@ export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhos
 
 /** Real-backend requests wait this long: free-tier hosts cold-start slowly. */
 const REQUEST_TIMEOUT_MS = 60_000;
+let backendWarmStarted = false;
+
+/**
+ * Fire-and-forget health ping so a sleeping free-tier backend starts
+ * waking while the user reads the landing page or fills a form, instead
+ * of only when they submit. No UI claim is made from this; real requests
+ * still report waking/failure honestly.
+ */
+export function warmBackend(): void {
+  if (typeof window === 'undefined' || backendWarmStarted) return;
+  backendWarmStarted = true;
+  fetch(`${API_BASE_URL}/api/health`, { method: 'GET', keepalive: true }).catch(() => {
+    // Offline or still waking: the real request will surface it honestly.
+  });
+}
+
 /** After this long, tell the user the server is probably waking up. */
 const WAKING_NOTICE_MS = 6_000;
 

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { warmBackend } from '@/lib/api';
 import { BrandLogo } from '@/components/BrandLogo';
 import { DocsModal } from '@/components/DocsModal';
 import { Check, RotateCcw } from 'lucide-react';
@@ -76,6 +77,9 @@ export default function LandingPage() {
   const [showDocsModal, setShowDocsModal] = useState(false);
   const [issues, setIssues] = useState<DemoIssue[]>(INITIAL_ISSUES);
   const [announcement, setAnnouncement] = useState('');
+
+  // Wake the free-tier backend while the landing page is read.
+  useEffect(() => { warmBackend(); }, []);
 
   const handleLaunchSandbox = () => {
     toast.success('Opening the sandbox…', {

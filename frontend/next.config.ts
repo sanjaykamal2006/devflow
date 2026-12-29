@@ -32,6 +32,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Never show the Next.js dev-tools indicator (dev-only UI; keeping it
+  // off also guarantees it cannot leak into a deployed build).
+  devIndicators: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
