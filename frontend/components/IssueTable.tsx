@@ -17,9 +17,11 @@ interface IssueTableProps {
   issues: Issue[];
   members?: WorkspaceMember[];
   onRefresh?: () => void;
+  /** Show the same table shell as a skeleton instead of an empty state. */
+  loading?: boolean;
 }
 
-export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps) {
+export function IssueTable({ issues, members = [], onRefresh, loading = false }: IssueTableProps) {
   const { user } = useAuth();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchActionLoading, setBatchActionLoading] = useState(false);
@@ -170,9 +172,19 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     onAssignMe: async () => {
       if (focusedIndex !== null && issues[focusedIndex] && user) {
         const issue = issues[focusedIndex];
+        const previousAssigneeId = issue.assignee?.id;
         try {
           await api.issues.assign(issue.id, user.id);
-          toast.success(`Assigned ${issue.issueKey} to you`);
+          toast.success(`Assigned ${issue.issueKey} to you`, {
+            action: {
+              label: 'Undo',
+              onClick: () => {
+                void api.issues.assign(issue.id, previousAssigneeId)
+                  .then(() => { toast.success(`Assignment of ${issue.issueKey} undone`); onRefresh?.(); })
+                  .catch(() => toast.error(`Could not undo assignment of ${issue.issueKey}`));
+              },
+            },
+          });
           onRefresh?.();
         } catch (err: unknown) {
           toast.error(err instanceof Error ? err.message : 'Failed to assign issue');
@@ -182,9 +194,20 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     onSetPriority: async (priority: IssuePriority) => {
       if (focusedIndex !== null && issues[focusedIndex]) {
         const issue = issues[focusedIndex];
+        const previousPriority = issue.priority;
+        if (previousPriority === priority) return;
         try {
           await api.issues.update(issue.id, { priority });
-          toast.success(`Updated ${issue.issueKey} priority to ${priority}`);
+          toast.success(`Updated ${issue.issueKey} priority to ${priority}`, {
+            action: {
+              label: 'Undo',
+              onClick: () => {
+                void api.issues.update(issue.id, { priority: previousPriority })
+                  .then(() => { toast.success(`Priority of ${issue.issueKey} restored to ${previousPriority}`); onRefresh?.(); })
+                  .catch(() => toast.error(`Could not undo priority change for ${issue.issueKey}`));
+              },
+            },
+          });
           onRefresh?.();
         } catch (err: unknown) {
           toast.error(err instanceof Error ? err.message : 'Failed to update priority');
@@ -198,7 +221,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
       }
       if (focusedIndex !== null && issues[focusedIndex]) {
         const issue = issues[focusedIndex];
-        if (confirm(`Delete issue ${issue.issueKey}?`)) {
+        if (confirm(`Delete issue ${issue.issueKey}? This cannot be undone.`)) {
           try {
             await api.issues.delete(issue.id);
             toast.success(`Deleted ${issue.issueKey}`);
@@ -210,8 +233,48 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
       }
     },
     onToggleShortcuts: () => setShortcutsOpen((prev) => !prev),
-    enabled: true,
+    // No shortcuts while a dialog or bulk-action menu is open (the hook
+    // also blocks typing/dialog focus on its own).
+    enabled: !shortcutsOpen && !statusDropdownOpen && !priorityDropdownOpen && !assignDropdownOpen && !batchActionLoading,
   });
+
+  if (loading) {
+    return (
+      <div className="relative border border-white/[0.08] rounded-2xl overflow-hidden bg-[#101012] max-w-full" aria-busy="true">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-white/[0.08] text-zinc-500 text-[13px]">
+                <th className="py-3 px-4 w-10"><span className="sr-only">Select</span></th>
+                <th className="py-3 px-4 font-medium">Key</th>
+                <th className="py-3 px-5 font-medium">Title</th>
+                <th className="py-3 px-5 font-medium">Status</th>
+                <th className="py-3 px-5 font-medium">Priority</th>
+                <th className="py-3 px-5 font-medium hidden xl:table-cell">Type</th>
+                <th className="py-3 px-5 font-medium">Assignee</th>
+                <th className="py-3 px-5 font-medium text-right hidden lg:table-cell">Created</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.08]" role="status" aria-label="Loading issues">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i} aria-hidden="true">
+                  <td className="py-3 px-4"><div className="ui-skeleton h-5 w-5 mx-auto" /></td>
+                  <td className="py-3 px-4"><div className="ui-skeleton h-3.5 w-16" /></td>
+                  <td className="py-3 px-5"><div className="ui-skeleton h-3.5" style={{ width: `${78 - i * 9}%` }} /></td>
+                  <td className="py-3 px-5"><div className="ui-skeleton h-5 w-20" /></td>
+                  <td className="py-3 px-5"><div className="ui-skeleton h-5 w-16" /></td>
+                  <td className="py-3 px-5 hidden xl:table-cell"><div className="ui-skeleton h-5 w-14" /></td>
+                  <td className="py-3 px-5"><div className="ui-skeleton h-3.5 w-24" /></td>
+                  <td className="py-3 px-5 hidden lg:table-cell"><div className="ui-skeleton h-3.5 w-14 ml-auto" /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      </div>
+    );
+  }
 
   if (issues.length === 0) {
     return (
@@ -237,14 +300,14 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
             <button
               type="button"
               onClick={clearSelection}
-              className="text-zinc-500 hover:text-zinc-300 text-sm flex items-center gap-1 transition-colors px-2 py-0.5 rounded-xl hover:bg-white/[0.05]"
+              className="h-10 whitespace-nowrap shrink-0 text-zinc-500 hover:text-zinc-300 text-sm flex items-center gap-1 transition-colors px-2 rounded-xl hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             >
               <X className="w-5 h-5" />
               <span>Deselect all</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-3 relative">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 relative min-w-0">
             {batchActionLoading && <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-zinc-300" />}
 
             {/* Set Status Button & Dropdown */}
@@ -256,13 +319,13 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   setPriorityDropdownOpen(false);
                   setAssignDropdownOpen(false);
                 }}
-                className="px-4 py-2.5 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-3"
+                className="h-10 px-3 sm:px-4 whitespace-nowrap shrink-0 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-2"
               >
                 <span>Status</span>
                 <span className="text-zinc-500 text-xs">▾</span>
               </button>
               {statusDropdownOpen && (
-                <div className="absolute left-0 mt-1 w-36 bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40">
+                <div className="absolute right-0 sm:left-0 sm:right-auto mt-1 w-36 max-w-[calc(100vw-2rem)] bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40">
                   {(['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'] as IssueStatus[]).map((st) => (
                     <button
                       key={st}
@@ -286,13 +349,13 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   setStatusDropdownOpen(false);
                   setAssignDropdownOpen(false);
                 }}
-                className="px-4 py-2.5 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-3"
+                className="h-10 px-3 sm:px-4 whitespace-nowrap shrink-0 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-2"
               >
                 <span>Priority</span>
                 <span className="text-zinc-500 text-xs">▾</span>
               </button>
               {priorityDropdownOpen && (
-                <div className="absolute left-0 mt-1 w-32 bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40">
+                <div className="absolute right-0 sm:left-0 sm:right-auto mt-1 w-32 max-w-[calc(100vw-2rem)] bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40">
                   {(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as IssuePriority[]).map((pr) => (
                     <button
                       key={pr}
@@ -317,14 +380,14 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                     setStatusDropdownOpen(false);
                     setPriorityDropdownOpen(false);
                   }}
-                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-3"
+                  className="h-10 px-3 sm:px-4 whitespace-nowrap shrink-0 text-sm font-medium rounded-lg bg-white/[0.04] hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 border border-white/[0.08] text-zinc-200 transition-colors motion-reduce:transition-none flex items-center gap-2"
                 >
                   <UserCheck className="w-5 h-5 text-zinc-400" />
                   <span>Assign</span>
                   <span className="text-zinc-500 text-xs">▾</span>
                 </button>
                 {assignDropdownOpen && (
-                  <div className="absolute right-0 mt-1 w-44 bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40 max-h-48 overflow-y-auto">
+                  <div className="absolute right-0 mt-1 w-44 max-w-[calc(100vw-2rem)] bg-[#101012] border border-white/[0.08] rounded-xl p-1 z-40 max-h-48 overflow-y-auto">
                     <button
                       type="button"
                       onClick={() => handleBulkAssign(null)}
@@ -352,7 +415,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
             <button
               type="button"
               onClick={handleBulkDelete}
-              className="px-4 py-2.5 text-sm font-medium rounded-lg bg-transparent hover:bg-white/[0.06] border border-white/[0.08] text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors motion-reduce:transition-none flex items-center gap-3 cursor-pointer"
+              className="h-10 px-3 sm:px-4 whitespace-nowrap shrink-0 text-sm font-medium rounded-lg bg-transparent hover:bg-white/[0.06] border border-white/[0.08] text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors motion-reduce:transition-none flex items-center gap-2 cursor-pointer"
               title="Delete selected issues"
             >
               <Trash2 className="w-5 h-5" />
@@ -370,9 +433,12 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
               <th className="py-3 px-4 w-10 text-center">
                 <button
                   type="button"
+                  role="checkbox"
+                  aria-checked={allSelected ? true : someSelected ? 'mixed' : false}
                   onClick={toggleSelectAll}
                   aria-label={allSelected ? 'Deselect all issues' : 'Select all issues'}
-                  className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors"
+                  title={allSelected ? 'Deselect all issues' : 'Select all issues'}
+                  className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   {allSelected ? (
                     <CheckSquare className="w-5 h-5 text-white" />
@@ -414,9 +480,12 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   <td className="py-3 px-4 text-center">
                     <button
                       type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
                       onClick={(e) => toggleSelectOne(issue.id, e)}
-                      aria-label={`Select issue ${issue.issueKey}`}
-                      className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors"
+                      aria-label={isSelected ? `Deselect issue ${issue.issueKey}` : `Select issue ${issue.issueKey}`}
+                      title={isSelected ? `Deselect issue ${issue.issueKey}` : `Select issue ${issue.issueKey}`}
+                      className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       {isSelected ? (
                         <CheckSquare className="w-5 h-5 text-white" />
@@ -525,7 +594,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
 
       {/* Power-User Keyboard Hints Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 border-t border-white/[0.08] bg-[#101012] text-[13px] text-zinc-500">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
           <span className="flex items-center gap-3 text-zinc-300">
             <Keyboard className="w-5 h-5 text-zinc-400" />
             <span className="font-medium text-zinc-200">Keyboard</span>
@@ -540,18 +609,18 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
           </span>
           <span className="text-zinc-600 hidden sm:inline">•</span>
           <span className="hidden sm:inline">
-            <kbd className="px-1 py-0.5 rounded bg-[#101012] border border-white/[0.08] text-zinc-300 text-xs">Space</kbd> assign
+            <kbd className="px-1 py-0.5 rounded bg-[#101012] border border-white/[0.08] text-zinc-300 text-xs">Shift+Space</kbd> assign
           </span>
           <span className="text-zinc-600 hidden md:inline">•</span>
           <span className="hidden md:inline">
-            <kbd className="px-1 py-0.5 rounded bg-[#101012] border border-white/[0.08] text-zinc-300 text-xs">1-4</kbd> priority
+            <kbd className="px-1 py-0.5 rounded bg-[#101012] border border-white/[0.08] text-zinc-300 text-xs">Shift+1-4</kbd> priority
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => setShortcutsOpen(true)}
-          className="hover:text-zinc-400 transition-colors flex items-center gap-3 cursor-pointer text-zinc-400"
+          className="h-9 px-2 whitespace-nowrap shrink-0 hover:text-zinc-200 transition-colors flex items-center gap-2 cursor-pointer text-zinc-400 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         >
           <span>Press</span>
           <kbd className="px-1.5 py-0.5 rounded bg-[#101012] border border-white/[0.08] text-zinc-300 font-semibold text-xs">?</kbd>

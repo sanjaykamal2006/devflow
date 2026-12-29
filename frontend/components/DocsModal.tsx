@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   X,
   BookOpen,
@@ -166,8 +167,35 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                 </div>
 
                 <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] space-y-3">
+                  <span className="text-sm font-semibold text-zinc-200">First steps</span>
+                  <ol className="text-sm text-zinc-400 space-y-1.5 list-decimal list-inside">
+                    <li>Create a workspace from the dashboard (owners/admins can rename it later).</li>
+                    <li>Add a project with a short key like <span className="font-mono text-zinc-300">API</span>; owners/admins can edit or delete it from its page.</li>
+                    <li>Write down an issue and move it: to do → in progress → in review → done.</li>
+                    <li>Optionally add teammates by email (they need an account first; no invite email is sent) and link a GitHub repo.</li>
+                  </ol>
+                  <p className="text-sm text-zinc-400">
+                    The{' '}
+                    <Link href="/help" onClick={onClose} className="text-zinc-200 underline underline-offset-4 hover:text-white">
+                      help page
+                    </Link>{' '}
+                    has the same steps as a checklist.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] space-y-3">
+                  <span className="text-sm font-semibold text-zinc-200">Honest limits</span>
+                  <ul className="text-sm text-zinc-400 space-y-1.5 list-disc list-inside">
+                    <li>No email at all: no verification, no invites, and <strong className="text-zinc-200">no password-reset email</strong>. Signed-in users can change their password in Settings.</li>
+                    <li>Free-tier hosting sleeps when idle, so the first request can take up to a minute.</li>
+                    <li>Archiving a project is browser-local only — it hides the project in this browser; your team still sees it.</li>
+                    <li>Settings can download a JSON export of your data. There is no import and no self-service account deletion yet.</li>
+                  </ul>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] space-y-3">
                   <span className="text-sm font-mono font-semibold text-zinc-300">How it is built:</span>
-                  <ul className="text-sm text-zinc-400 space-y-1.5.5 list-disc list-inside">
+                  <ul className="text-sm text-zinc-400 space-y-1.5 list-disc list-inside">
                     <li><strong className="text-white">Frontend:</strong> Next.js (App Router), with a local demo mode that needs no backend</li>
                     <li><strong className="text-white">Backend API:</strong> Spring Boot (Java) REST API</li>
                     <li><strong className="text-white">Database:</strong> PostgreSQL</li>
@@ -364,6 +392,21 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                     <span className="text-zinc-300">/api/workspaces/{'{id}'}/transfer-ownership</span>
                     <span className="text-zinc-500 font-sans text-[13px]">Owner hands the workspace to another member</span>
                   </div>
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                    <span className="text-zinc-200 font-semibold">PATCH</span>
+                    <span className="text-zinc-300">/api/workspaces/{'{id}'}</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Rename a workspace / edit its description (owner/admin)</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                    <span className="text-zinc-200 font-semibold">PATCH</span>
+                    <span className="text-zinc-300">/api/projects/{'{id}'}</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Edit a project name/description (owner/admin; key cannot change)</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                    <span className="text-zinc-200 font-semibold">DELETE</span>
+                    <span className="text-zinc-300">/api/projects/{'{id}'}</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Permanently delete a project and its issues (owner/admin). No archive endpoint — archiving is browser-local</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -371,8 +414,18 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#09090b] flex items-center justify-between text-sm text-zinc-400">
-          <span>DevFlow</span>
+        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#09090b] flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-400">
+          <nav aria-label="Help and legal" className="flex items-center gap-5">
+            <Link href="/help" onClick={onClose} className="hover:text-white transition-colors">
+              Help
+            </Link>
+            <Link href="/privacy" onClick={onClose} className="hover:text-white transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" onClick={onClose} className="hover:text-white transition-colors">
+              Terms
+            </Link>
+          </nav>
           {onLaunchDemo && (
             <button
               onClick={() => {

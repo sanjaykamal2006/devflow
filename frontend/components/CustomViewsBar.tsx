@@ -8,6 +8,8 @@ import {
   GitPullRequest,
   Inbox,
   BookmarkPlus,
+  Check,
+  X,
 } from 'lucide-react';
 import { IssuePriority, IssueStatus } from '@/types';
 
@@ -60,6 +62,13 @@ export function CustomViewsBar({
   const [customPresets, setCustomPresets] = useState<ViewPreset[]>([]);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [customViewName, setCustomViewName] = useState('');
+
+  useEffect(() => {
+    if (!showSaveModal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSaveModal(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSaveModal]);
 
   useEffect(() => {
     try {
@@ -128,50 +137,104 @@ export function CustomViewsBar({
 
   const allPresets = [...DEFAULT_PRESETS, ...customPresets];
 
+  // Visible truth about which preset (if any) the current filters match.
+  // Manual filter edits clear activePresetId in the parent; if the filters
+  // still exactly match a preset, show that preset active, otherwise show
+  // a "Custom filters" state instead of pretending nothing is filtered.
+  const matchesFilters = (preset: ViewPreset) => {
+    const assignee = preset.id === 'my-assigned' ? currentUserId || '' : preset.assigneeFilter || '';
+    const presetPriorities = [...(preset.prioritiesFilter || [])].sort().join(',');
+    const currentPriorities = [...(currentFilters.priorities || [])].sort().join(',');
+    return (
+      (preset.statusFilter || '') === currentFilters.status &&
+      (preset.priorityFilter || '') === currentFilters.priority &&
+      presetPriorities === currentPriorities &&
+      (preset.typeFilter || '') === currentFilters.type &&
+      (preset.labelFilter || '') === currentFilters.label &&
+      (preset.searchFilter || '') === currentFilters.search &&
+      assignee === currentFilters.assignee
+    );
+  };
+  const effectiveActiveId =
+    allPresets.find(matchesFilters)?.id ??
+    (activePresetId === 'my-assigned' && !currentUserId ? activePresetId : '');
+  const hasCustomFilters =
+    !effectiveActiveId &&
+    Boolean(
+      currentFilters.status || currentFilters.priority || currentFilters.priorities?.length ||
+      currentFilters.type || currentFilters.label || currentFilters.search || currentFilters.assignee,
+    );
+
   return (
-    <div className="flex items-center gap-3 overflow-x-auto pb-1 text-sm select-none scrollbar-none">
+    <div className="flex items-center gap-2 overflow-x-auto px-0.5 py-1.5 text-sm select-none scrollbar-none">
       <span className="text-[13px] text-zinc-500 mr-1 shrink-0">
         Views:
       </span>
 
       {allPresets.map((preset) => {
-        const isActive = activePresetId === preset.id;
-        return (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => {
-              if (preset.id === 'my-assigned' && currentUserId) {
-                onSelectPreset({ ...preset, assigneeFilter: currentUserId });
-              } else {
-                onSelectPreset(preset);
-              }
-            }}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-              isActive
-                ? 'bg-white/[0.08] text-white border border-white/[0.16] font-medium'
-                : 'text-zinc-400 hover:text-zinc-200 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08]'
-            }`}
-          >
-            {getIconComponent(preset.icon)}
-            <span>{preset.name}</span>
-            {preset.isCustom && (
-              <span
-                onClick={(e) => handleDeleteCustomPreset(preset.id, e)}
-                className="hover:text-zinc-300 transition p-0.5 ml-1"
-                title="Delete view"
-              >
-                &times;
-              </span>
+        const isActive = effectiveActiveId === preset.id;
+        const select = () => {
+          if (preset.id === 'my-assigned' && currentUserId) {
+            onSelectPreset({ ...preset, assigneeFilter: currentUserId });
+          } else {
+            onSelectPreset(preset);
+          }
+        };
+        const buttonClass = `flex items-center gap-2 h-10 px-3 whitespace-nowrap rounded-lg text-sm transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+          isActive
+            ? 'bg-white/[0.12] text-white border border-white/[0.35] font-semibold'
+            : 'text-zinc-400 hover:text-zinc-200 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] font-medium'
+        }`;
+        const label = (
+          <>
+            {isActive ? (
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              getIconComponent(preset.icon)
             )}
+            <span>{preset.name}</span>
+            {isActive && <span className="sr-only">(active view)</span>}
+          </>
+        );
+        // Custom views get a real, separate delete button — a clickable
+        // span nested in the preset button was keyboard-inaccessible.
+        return preset.isCustom ? (
+          <span key={preset.id} className="flex items-center gap-1 shrink-0">
+            <button type="button" onClick={select} aria-pressed={isActive} className={buttonClass}>
+              {label}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleDeleteCustomPreset(preset.id, e)}
+              aria-label={`Delete saved view ${preset.name}`}
+              title={`Delete saved view ${preset.name}`}
+              className="h-10 w-8 shrink-0 flex items-center justify-center rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] border border-white/[0.08] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </span>
+        ) : (
+          <button key={preset.id} type="button" onClick={select} aria-pressed={isActive} className={buttonClass}>
+            {label}
           </button>
         );
       })}
 
+      {hasCustomFilters && (
+        <span
+          role="status"
+          className="flex items-center gap-2 h-10 px-3 whitespace-nowrap rounded-lg text-sm font-semibold bg-white/[0.12] text-white border border-dashed border-white/[0.35] shrink-0"
+          title="Filters were changed by hand, so no saved view matches exactly"
+        >
+          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          Custom filters
+        </span>
+      )}
+
       <button
         type="button"
         onClick={() => setShowSaveModal(true)}
-        className="flex items-center gap-1 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-zinc-300 hover:text-white bg-transparent hover:bg-white/[0.06] border border-white/[0.08] transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        className="flex items-center gap-1.5 h-10 px-3 whitespace-nowrap rounded-lg text-[13px] font-medium text-zinc-300 hover:text-white bg-transparent hover:bg-white/[0.06] border border-white/[0.08] transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         title="Save active filter as custom view"
       >
         <BookmarkPlus className="w-3 h-3" />
@@ -180,21 +243,22 @@ export function CustomViewsBar({
 
       {/* Save View Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70">
-          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl max-w-sm w-full p-7 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70">
+          <div role="dialog" aria-modal="true" aria-labelledby="save-view-title" className="bg-[#101012] border border-white/[0.08] rounded-2xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 space-y-5">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="text-base font-semibold text-white">Save Custom View</h3>
+              <h3 id="save-view-title" className="text-base font-semibold text-white">Save Custom View</h3>
               <button
                 onClick={() => setShowSaveModal(false)}
-                className="text-zinc-400 hover:text-white rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="Close"
+                className="h-9 w-9 shrink-0 flex items-center justify-center text-zinc-400 hover:text-white rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="Close save view dialog"
               >
                 &times;
               </button>
             </div>
             <form onSubmit={handleSaveView} className="space-y-4">
               <div>
-                <label className="text-sm text-zinc-400 block mb-1">View Name</label>
+                <label htmlFor="custom-view-name" className="text-sm text-zinc-400 block mb-1">View Name</label>
                 <input
+                  id="custom-view-name"
                   type="text"
                   placeholder="e.g. My Sprint Focus"
                   value={customViewName}
@@ -216,18 +280,18 @@ export function CustomViewsBar({
                 <div>Search: {currentFilters.search || 'Any'}</div>
                 <div>Assignee: {currentFilters.assignee ? 'Selected' : 'Any'}</div>
               </div>
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowSaveModal(false)}
-                  className="px-4 py-2.5 rounded-lg text-sm text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="h-10 px-4 whitespace-nowrap rounded-lg text-sm text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!customViewName.trim()}
-                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800"
+                  className="h-10 px-4 whitespace-nowrap rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800"
                 >
                   Save Preset
                 </button>

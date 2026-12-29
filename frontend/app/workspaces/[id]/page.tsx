@@ -18,7 +18,25 @@ import {
   UserPlus,
   GitBranch,
   ArrowLeftRight,
+  Pencil,
+  Archive,
 } from 'lucide-react';
+
+// Browser-local archive marks (see project page). There is no archived
+// field on the server, so this only hides projects in this browser.
+const ARCHIVED_PROJECTS_KEY = 'devflow_archived_projects_v1';
+
+function readArchivedProjectIds(): string[] {
+  try {
+    const raw = localStorage.getItem(ARCHIVED_PROJECTS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function WorkspaceDetailPage({
   params,
@@ -43,6 +61,12 @@ export default function WorkspaceDetailPage({
   const [transferring, setTransferring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [editingWorkspace, setEditingWorkspace] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [archivedIds, setArchivedIds] = useState<string[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -64,11 +88,49 @@ export default function WorkspaceDetailPage({
 
   useEffect(() => {
     loadData();
+    setArchivedIds(readArchivedProjectIds());
     if (window.location.hash === '#invite') setActiveTab('members');
   }, [loadData]);
 
   const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN';
   const isOwner = workspace?.currentUserRole === 'OWNER';
+
+  const archivedProjects = projects.filter((p) => archivedIds.includes(p.id));
+  const visibleProjects = showArchived
+    ? projects
+    : projects.filter((p) => !archivedIds.includes(p.id));
+
+  const startEditingWorkspace = () => {
+    if (!workspace) return;
+    setEditName(workspace.name);
+    setEditDescription(workspace.description || '');
+    setEditingWorkspace(true);
+  };
+
+  const handleRenameWorkspace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) return;
+    setRenaming(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await api.workspaces.update(workspaceId, {
+        name: editName.trim(),
+        description: editDescription.trim(),
+      });
+      setWorkspace(updated);
+      setEditingWorkspace(false);
+      setSuccess(
+        isDemo
+          ? 'Workspace renamed in the demo (this browser only).'
+          : 'Workspace renamed. Members will see the new name.'
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to rename workspace');
+    } finally {
+      setRenaming(false);
+    }
+  };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,16 +294,89 @@ export default function WorkspaceDetailPage({
         </div>
 
         {canManage && (
-          <button
-            type="button"
-            onClick={() => setCreateProjectOpen(true)}
-            className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-all duration-150 flex items-center gap-3 self-start sm:self-auto cursor-pointer"
-          >
-            <Plus className="w-5 h-5" aria-hidden="true" />
-            <span>New Project</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={startEditingWorkspace}
+              aria-expanded={editingWorkspace}
+              className="h-12 px-5 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] rounded-xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-colors flex items-center gap-3 cursor-pointer"
+            >
+              <Pencil className="w-5 h-5" aria-hidden="true" />
+              <span>Rename workspace</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateProjectOpen(true)}
+              className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-all duration-150 flex items-center gap-3 cursor-pointer"
+            >
+              <Plus className="w-5 h-5" aria-hidden="true" />
+              <span>New Project</span>
+            </button>
+          </div>
         )}
       </div>
+
+      {/* Rename / edit description (owner/admin) */}
+      {canManage && editingWorkspace && (
+        <form
+          onSubmit={handleRenameWorkspace}
+          className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7 space-y-5"
+        >
+          <div>
+            <h2 className="text-base font-semibold text-white">Workspace settings</h2>
+            <p className="text-sm text-zinc-400 mt-1">
+              The name and description are shown to every member of this workspace.
+              Renaming does not change project keys or issue keys.
+            </p>
+          </div>
+          <div className="max-w-lg space-y-5">
+            <div>
+              <label htmlFor="workspace-edit-name" className="block text-sm font-medium text-zinc-300 mb-1.5">
+                Workspace name
+              </label>
+              <input
+                id="workspace-edit-name"
+                type="text"
+                required
+                autoComplete="off"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full h-12 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 text-base text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              />
+            </div>
+            <div>
+              <label htmlFor="workspace-edit-description" className="block text-sm font-medium text-zinc-300 mb-1.5">
+                Description <span className="font-normal text-zinc-500">(optional)</span>
+              </label>
+              <textarea
+                id="workspace-edit-description"
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="What is this workspace for?"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl p-3 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 resize-none transition-colors"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={renaming || !editName.trim()}
+              className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              {renaming && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
+              <span>{renaming ? 'Saving…' : 'Save workspace'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingWorkspace(false)}
+              className="h-12 px-5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       {error && (
         <div role="alert" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
@@ -293,13 +428,39 @@ export default function WorkspaceDetailPage({
       {/* Tab: Projects */}
       {activeTab === 'projects' && (
         <div className="pt-2">
-          {projects.length === 0 ? (
+          {archivedProjects.length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-400">
+              <span className="flex items-center gap-2">
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                {archivedProjects.length} archived in this browser
+                {showArchived ? ' (shown below)' : ' (hidden)'} — archiving is
+                browser-local; your team still sees these projects.
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
+                aria-pressed={showArchived}
+                className="text-zinc-200 underline underline-offset-4 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-sm"
+              >
+                {showArchived ? 'Hide archived' : 'Show archived'}
+              </button>
+            </div>
+          )}
+          {visibleProjects.length === 0 ? (
             <div className="border border-dashed border-white/[0.08] rounded-2xl p-8 sm:p-12 text-center">
               <FolderGit2 className="w-11 h-11 text-zinc-600 mx-auto mb-3" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-zinc-200">No projects yet</h3>
+              <h3 className="text-base font-semibold text-zinc-200">
+                {projects.length === 0 ? 'No projects yet' : 'All projects are archived in this browser'}
+              </h3>
               <p className="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">
-                Create a project (like <span className="font-mono text-zinc-400">API</span> or{' '}
-                <span className="font-mono text-zinc-400">WEB</span>) to organize issues and track development work.
+                {projects.length === 0 ? (
+                  <>
+                    Create a project (like <span className="font-mono text-zinc-400">API</span> or{' '}
+                    <span className="font-mono text-zinc-400">WEB</span>) to organize issues and track development work.
+                  </>
+                ) : (
+                  'Use “Show archived” above to see them again, or open one to unarchive it.'
+                )}
               </p>
               {canManage && (
                 <button
@@ -314,7 +475,7 @@ export default function WorkspaceDetailPage({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {projects.map((proj) => {
+              {visibleProjects.map((proj) => {
                 const percentDone = proj.totalIssues > 0 ? Math.round((proj.doneIssues / proj.totalIssues) * 100) : 0;
                 return (
                   <Link
@@ -331,6 +492,12 @@ export default function WorkspaceDetailPage({
                           <h3 className="text-lg font-semibold text-zinc-100 group-hover:text-white truncate">
                             {proj.name}
                           </h3>
+                          {archivedIds.includes(proj.id) && (
+                            <span className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-zinc-400">
+                              <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                              Archived in this browser
+                            </span>
+                          )}
                         </div>
                         {proj.githubConnected && (
                           <span className="flex items-center gap-3 text-[13px] text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded-lg border border-white/[0.08]" title="Connected to GitHub">

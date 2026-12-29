@@ -728,7 +728,10 @@ export const api = {
         assigneeId?: string;
         unassign?: boolean;
         labelIds?: string[];
-        dueDate?: string;
+        // null + clearDueDate clears the date (mock honours null; the
+        // backend needs the explicit flag since null alone = no change).
+        dueDate?: string | null;
+        clearDueDate?: boolean;
       }
     ) =>
       request<Issue>(`/api/issues/${id}`, {

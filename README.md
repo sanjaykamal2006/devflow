@@ -26,6 +26,8 @@ Live demo: [devflow-eight-beta.vercel.app](https://devflow-eight-beta.vercel.app
 - **One-way GitHub automation.** Connect a repository to a project and DevFlow reads recent commits from GitHub and receives GitHub webhooks. A commit or merged PR referencing `fixes DEV-1` / `closes DEV-1` / `resolves DEV-1` moves that issue to `DONE` and records the activity. DevFlow never writes back to GitHub — it does not create or update GitHub issues, PRs, or comments. This is inbound only.
 - **Auth** with email + password (BCrypt-hashed), JWT bearer tokens, and rate limiting on the auth and webhook endpoints. Signed-in users can change their password in Settings (current password required); there is still no password-reset email (see Limitations).
 - **A separate demo sandbox.** Demo mode is explicit and local: it runs on sample data in your browser and never pretends to be a real account. If the real backend is unreachable, real login/save actions fail with an error instead of silently falling back to demo data.
+- **Workspace/project management in the UI.** Owners/admins can rename a workspace and edit its description, and edit a project's name/description (the project key cannot change, so issue keys stay valid) or permanently delete a project. Any member can archive a project, but archiving is **browser-local only** — there is no archived field in the API, so it hides the project in that browser, teammates still see it, and signing out clears the mark.
+- **Data export, help, privacy, terms.** Settings can download a JSON export (profile, workspaces/members, projects, issues, comments, labels; never the password or session token) assembled in the browser from the existing read APIs — there is no export endpoint and no import. The app also has `/help` (getting-started checklist + FAQ), `/privacy`, `/terms`, and a custom 404 page, linked from the landing footer.
 
 ## Limitations (read this before relying on it)
 
@@ -43,6 +45,8 @@ DevFlow is a personal project running on free tiers. Honest constraints:
 - **Caching is off by default.** Redis support is optional and disabled unless configured (`CACHE_TYPE=redis` plus `REDIS_*`); the default deployment serves everything from PostgreSQL. No performance claim is made for the optional cache.
 - **Schema management is Hibernate `ddl-auto`**, not versioned migrations (no Flyway/Liquibase yet). Back up the database before upgrading.
 - **Free-tier hosting limits** (Render/Vercel/Neon-style plans) cap CPU, memory, connections, and uptime. This is not a high-availability deployment.
+- **Archiving is not a server feature.** There is no `archived` field on projects; the UI's archive mark lives in browser local storage, hides the project only in that browser, and is cleared on sign-out. Deleting a project/workspace is the only server-side removal, and it is permanent with no undo.
+- **No self-service account deletion and no import.** Owners can delete workspaces and owners/admins can delete projects/issues in the app, and Settings offers a JSON export, but deleting your account itself is a manual request (see `/privacy`) and exported JSON cannot be imported back.
 
 ---
 

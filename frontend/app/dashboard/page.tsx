@@ -65,6 +65,9 @@ export default function DashboardPage() {
 
   // UI state
   const [activeTab, setActiveTab] = useState<'assigned' | 'created' | 'all'>('assigned');
+  // Issues with a status change in flight: their checkbox is disabled so
+  // a double-click cannot toggle twice or fight the Undo action.
+  const [pendingIssueIds, setPendingIssueIds] = useState<ReadonlySet<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -258,8 +261,14 @@ export default function DashboardPage() {
   // Keyboard shortcut: Press 'C' to create issue, '⌘K' for search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.isComposing || e.defaultPrevented) return;
       const target = e.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) {
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+        target.isContentEditable ||
+        target.closest('[role="textbox"], [role="searchbox"], [role="combobox"], [role="menu"], [role="listbox"]') ||
+        document.querySelector('[role="dialog"], [aria-modal="true"]')
+      ) {
         return;
       }
       if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -280,7 +289,7 @@ export default function DashboardPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [projects.length, workspaces.length]);
+  }, [projects.length, workspaces.length]); // dialog check above covers open modals
 
   // Filtered issues - strictly active only for "assigned" tab
   const filteredIssues = useMemo(() => {
@@ -335,20 +344,57 @@ export default function DashboardPage() {
   );
 
   const handleToggleIssueStatus = async (issue: Issue) => {
-    const newStatus: IssueStatus = issue.status === 'DONE' ? 'TODO' : 'DONE';
-    try {
-      await api.issues.changeStatus(issue.id, newStatus);
-      setIssues((prev) => prev.map((i) => (i.id === issue.id ? { ...i, status: newStatus } : i)));
+    if (pendingIssueIds.has(issue.id)) return;
+    const previousStatus = issue.status;
+    const newStatus: IssueStatus = previousStatus === 'DONE' ? 'TODO' : 'DONE';
+    const statusLabel = (st: IssueStatus) =>
+      st === 'DONE' ? 'Done' : st === 'TODO' ? 'To Do' : st.replace('_', ' ');
+    const applyLocally = (st: IssueStatus) => {
+      setIssues((prev) => prev.map((i) => (i.id === issue.id ? { ...i, status: st } : i)));
       dispatchLiveEvent({
         type: 'issue_updated',
         title: `Issue ${issue.issueKey} status updated`,
-        description: `Status changed to ${newStatus}`,
+        description: `Status changed to ${st}`,
         issueKey: issue.issueKey,
-        issue: { ...issue, status: newStatus },
+        issue: { ...issue, status: st },
       });
-      toast.success(`Issue ${issue.issueKey} marked as ${newStatus}`);
+    };
+    const setPending = (on: boolean) =>
+      setPendingIssueIds((prev) => {
+        const next = new Set(prev);
+        if (on) next.add(issue.id); else next.delete(issue.id);
+        return next;
+      });
+
+    // Optimistic: on the Assigned tab a Done issue leaves the list at
+    // once, so the Undo toast below is the way back.
+    setPending(true);
+    setIssues((prev) => prev.map((i) => (i.id === issue.id ? { ...i, status: newStatus } : i)));
+    try {
+      await api.issues.changeStatus(issue.id, newStatus);
+      applyLocally(newStatus);
+      toast.success(`Issue ${issue.issueKey} marked as ${statusLabel(newStatus)}`, {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            setPending(true);
+            void api.issues.changeStatus(issue.id, previousStatus)
+              .then(() => {
+                applyLocally(previousStatus);
+                toast.success(`Issue ${issue.issueKey} restored to ${statusLabel(previousStatus)}`);
+              })
+              .catch(() => toast.error(`Could not undo — ${issue.issueKey} is still ${statusLabel(newStatus)}`))
+              .finally(() => setPending(false));
+          },
+        },
+      });
     } catch {
-      toast.error('Failed to update issue status');
+      setIssues((prev) => prev.map((i) => (i.id === issue.id ? { ...i, status: previousStatus } : i)));
+      toast.error(`Failed to update ${issue.issueKey} — still ${statusLabel(previousStatus)}`, {
+        action: { label: 'Retry', onClick: () => void handleToggleIssueStatus(issue) },
+      });
+    } finally {
+      setPending(false);
     }
   };
 
@@ -416,6 +462,11 @@ export default function DashboardPage() {
     }
   };
 
+  // First load (or a failed first load retrying): keep the same shell,
+  // but skeleton content + the workspace name once known — never zeros
+  // or "no projects" that look like real empty data.
+  const isInitialLoading = loading && !hasLoaded;
+
   // User display name strictly from authenticated context
   const userDisplayName = user?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || (user ? 'Developer' : 'Guest');
 
@@ -481,8 +532,10 @@ export default function DashboardPage() {
               </div>
             </Link>
             <button
+              type="button"
+              aria-label="Close navigation"
               onClick={() => setMobileSidebarOpen(false)}
-              className="md:hidden p-1.5 text-zinc-400 hover:text-white rounded-xl"
+              className="md:hidden h-10 w-10 shrink-0 flex items-center justify-center text-zinc-400 hover:text-white rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             >
               <X className="w-5 h-5" />
             </button>
@@ -518,12 +571,12 @@ export default function DashboardPage() {
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <Inbox className="w-5 h-5" />
                   <span>My Issues</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
-                  {issues.filter((i) => (i.assignee?.email === user?.email || i.assignee?.id === user?.id) && i.status !== 'DONE').length}
+                <span className="px-1.5 py-0.5 shrink-0 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
+                  {isInitialLoading ? '—' : issues.filter((i) => (i.assignee?.email === user?.email || i.assignee?.id === user?.id) && i.status !== 'DONE').length}
                 </span>
               </button>
 
@@ -539,12 +592,12 @@ export default function DashboardPage() {
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <ListOrdered className="w-5 h-5" />
                   <span>All Issues</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
-                  {issues.length}
+                <span className="px-1.5 py-0.5 shrink-0 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
+                  {isInitialLoading ? '—' : issues.length}
                 </span>
               </button>
 
@@ -554,12 +607,12 @@ export default function DashboardPage() {
                   onClick={() => document.getElementById('projects-section')?.scrollIntoView({ behavior: 'smooth' })}
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <FolderGit2 className="w-5 h-5" />
                     <span>Projects</span>
                   </div>
-                  <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
-                    {projects.length}
+                  <span className="px-1.5 py-0.5 shrink-0 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
+                    {isInitialLoading ? '—' : projects.length}
                   </span>
                 </button>
               ) : (
@@ -569,11 +622,11 @@ export default function DashboardPage() {
                   }
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <FolderGit2 className="w-5 h-5" />
                     <span>Projects</span>
                   </div>
-                  <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
+                  <span className="px-1.5 py-0.5 shrink-0 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
                     0
                   </span>
                 </button>
@@ -592,12 +645,12 @@ export default function DashboardPage() {
                 }}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <Users className="w-5 h-5" />
                   <span>Members</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
-                  {members.length}
+                <span className="px-1.5 py-0.5 shrink-0 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
+                  {isInitialLoading ? '—' : members.length}
                 </span>
               </button>
 
@@ -608,7 +661,7 @@ export default function DashboardPage() {
                 }}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <Activity className="w-5 h-5" />
                   <span>Activity</span>
                 </div>
@@ -631,7 +684,7 @@ export default function DashboardPage() {
                 onClick={openWebhooks}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <Puzzle className="w-5 h-5" />
                   <span>Integrations</span>
                 </div>
@@ -642,7 +695,13 @@ export default function DashboardPage() {
 
         {/* Sidebar Bottom: Active Workspace Compact Footer */}
         <div className="p-3 border-t border-white/[0.08]">
-          {selectedWorkspace ? (
+          {isInitialLoading && !selectedWorkspace ? (
+            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/[0.08]" role="status" aria-label="Loading workspace">
+              <div className="ui-skeleton h-3.5 w-3/4" />
+              <div className="ui-skeleton h-3 w-1/2 mt-2" />
+              <span className="sr-only">Loading workspace…</span>
+            </div>
+          ) : selectedWorkspace ? (
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center gap-3 overflow-hidden">
               <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-sm text-zinc-200 shrink-0">
                 {selectedWorkspace.name?.charAt(0) || 'W'}
@@ -652,7 +711,9 @@ export default function DashboardPage() {
                   {selectedWorkspace.name}
                 </span>
                 <span className="text-xs text-zinc-500 truncate">
-                  {members.length} {members.length === 1 ? 'member' : 'members'} · {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+                  {loading && !hasLoaded
+                    ? 'Loading…'
+                    : `${members.length} ${members.length === 1 ? 'member' : 'members'} · ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}
                 </span>
               </div>
             </div>
@@ -679,26 +740,32 @@ export default function DashboardPage() {
       {/* ----------------- Main Content Stage ----------------- */}
       <div className="flex-1 min-w-0 flex flex-col h-full overflow-y-auto relative z-10">
         {/* Unified Top Navigation Bar */}
-        <header className="min-h-[72px] py-3 border-b border-white/[0.08] px-6 sm:px-10 flex items-center justify-between gap-8 bg-[#09090b] sticky top-0 z-30">
+        <header className="min-h-[72px] py-3 border-b border-white/[0.08] px-4 sm:px-10 flex items-center justify-between gap-2 sm:gap-4 bg-[#09090b] sticky top-0 z-30">
           {/* Left: Mobile Toggle & Workspace Switcher */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <button
+              type="button"
+              aria-label="Open navigation"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden p-2 text-zinc-400 hover:text-white rounded-xl bg-white/[0.04]"
+              className="md:hidden h-11 w-11 shrink-0 flex items-center justify-center text-zinc-400 hover:text-white rounded-xl bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             <div className="relative" ref={wsMenuRef}>
               <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={wsDropdownOpen}
+                aria-label={`Workspace: ${selectedWorkspace?.name || 'none selected'}. Switch workspace`}
                 onClick={() => setWsDropdownOpen(!wsDropdownOpen)}
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-zinc-200 transition-colors motion-reduce:transition-none cursor-pointer"
+                className="flex items-center gap-2 sm:gap-3 h-11 px-3 sm:px-3.5 max-w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-zinc-200 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
-                <Layers className="w-5 h-5 text-zinc-400" />
-                <span className="truncate max-w-[140px] hidden sm:inline">
-                  {selectedWorkspace?.name || 'Select Workspace'}
+                <Layers className="w-5 h-5 shrink-0 text-zinc-400" />
+                <span className="truncate max-w-[110px] sm:max-w-[160px]">
+                  {selectedWorkspace?.name || (loading ? 'Loading workspace…' : 'Select Workspace')}
                 </span>
-                <ChevronDown className="w-3 h-3 text-zinc-400" />
+                <ChevronDown className="w-3 h-3 shrink-0 text-zinc-400" />
               </button>
 
               {/* Workspace Switcher Dropdown */}
@@ -717,9 +784,9 @@ export default function DashboardPage() {
                           : 'text-zinc-300 hover:bg-white/[0.04]'
                       }`}
                     >
-                      <span className="truncate">{ws.name}</span>
+                      <span className="truncate min-w-0">{ws.name}</span>
                       {selectedWorkspace?.id === ws.id && (
-                        <Check className="w-5 h-5 text-zinc-400" />
+                        <Check className="w-5 h-5 shrink-0 text-zinc-400" />
                       )}
                     </button>
                   ))}
@@ -766,7 +833,7 @@ export default function DashboardPage() {
           </button>
 
           {/* Right: New Issue, demo/sync state, Notifications, User Menu */}
-          <div className="flex items-center gap-5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <div className="hidden lg:flex items-center" title={isDemo ? 'Demo · local' : loadError ? 'Connection error' : loading ? 'Loading' : hasLoaded ? 'Synced' : 'Not loaded'} aria-label={isDemo ? 'Demo, local only' : loadError ? 'Connection error' : loading ? 'Loading' : hasLoaded ? 'Synced' : 'Not loaded'}>
               <span
                 className={`w-2 h-2 rounded-full ${
@@ -788,7 +855,7 @@ export default function DashboardPage() {
                 title="Current project for new issues and webhooks"
                 value={currentProject?.id ?? ''}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="hidden md:block h-11 max-w-[160px] px-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 cursor-pointer"
+                className="hidden md:block h-11 min-w-0 max-w-[160px] px-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 cursor-pointer"
               >
                 {projects.map((prj) => (
                   <option key={prj.id} value={prj.id}>
@@ -804,7 +871,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={exitDemoSandbox}
-                className="h-11 px-4 rounded-xl border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06] font-medium text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="h-11 px-3 sm:px-4 whitespace-nowrap shrink-0 rounded-xl border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06] font-medium text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 Exit demo
               </button>
@@ -821,7 +888,7 @@ export default function DashboardPage() {
                     : 'Create a project first'
                   : `Create a new issue in ${currentProject?.key ?? 'the current project'}`
               }
-              className="h-11 px-4 rounded-xl bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-sm flex items-center gap-3 transition-colors motion-reduce:transition-none cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 disabled:cursor-not-allowed"
+              className="h-11 px-3 sm:px-4 whitespace-nowrap shrink-0 rounded-xl bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-sm flex items-center gap-2 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 disabled:cursor-not-allowed"
             >
               <Plus className="w-5 h-5" />
               <span className="hidden sm:inline">New Issue</span>
@@ -833,8 +900,12 @@ export default function DashboardPage() {
             {/* User Profile Avatar & Dropdown */}
             <div className="relative" ref={userMenuRef}>
               <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={userDropdownOpen}
+                aria-label="Account menu"
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-3 p-1 rounded-xl hover:bg-white/[0.05] transition cursor-pointer"
+                className="flex items-center gap-3 h-11 w-11 shrink-0 justify-center rounded-xl hover:bg-white/[0.05] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-sm text-white">
                   {user?.fullName?.charAt(0) || user?.email?.charAt(0) || 'U'}
@@ -844,7 +915,7 @@ export default function DashboardPage() {
               {userDropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#101012] border border-white/[0.08] z-50">
                   <div className="px-4 py-3 border-b border-white/[0.08] mb-1">
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-white truncate">
                       {user?.fullName || 'Authenticated User'}
                     </div>
                     <div className="text-xs text-zinc-400 truncate">
@@ -902,7 +973,7 @@ export default function DashboardPage() {
         </header>
 
         {/* ----------------- Workspace Content Body ----------------- */}
-        <main className="flex-1 min-w-0 p-6 sm:p-8 lg:p-10 max-w-[1600px] w-full mx-auto space-y-12">
+        <main className="flex-1 min-w-0 p-4 sm:p-8 lg:p-10 max-w-[1600px] w-full mx-auto space-y-12">
           {loadError && (
             <div role="alert" className="p-6 rounded-2xl bg-[#101012] border border-rose-900/60 text-base text-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <span>
@@ -912,7 +983,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => loadWorkspaceData(selectedWorkspace?.id)}
-                className="shrink-0 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
+                className="shrink-0 whitespace-nowrap h-11 px-4 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 Retry
               </button>
@@ -925,19 +996,19 @@ export default function DashboardPage() {
               <h1 className="text-3xl sm:text-4xl font-semibold font-heading tracking-tight text-white">
                 {greetingTime()}, {userDisplayName}
               </h1>
-              <p className="text-base text-zinc-400 mt-1">
-                {selectedWorkspace?.name || 'Your Workspace'}
+              <p className="text-base text-zinc-400 mt-1 truncate" title={selectedWorkspace?.name}>
+                {selectedWorkspace?.name || (loading ? 'Loading your workspace…' : 'Your Workspace')}
               </p>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-sm font-mono text-zinc-400">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3 h-11 px-4 whitespace-nowrap rounded-xl bg-white/[0.03] border border-white/[0.08] text-sm font-mono text-zinc-400">
                 <Calendar className="w-5 h-5" />
                 <span>{todayFormatted}</span>
               </div>
               <button
                 onClick={openWebhooks}
-                className="px-4 py-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 text-sm font-medium flex items-center gap-3 transition-colors motion-reduce:transition-none cursor-pointer"
+                className="h-11 px-4 whitespace-nowrap shrink-0 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 text-sm font-medium flex items-center gap-2 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <Puzzle className="w-5 h-5" />
                 <span>Webhooks</span>
@@ -954,11 +1025,11 @@ export default function DashboardPage() {
                   Open Issues
                 </span>
               </div>
-              <div className="text-3xl font-semibold font-heading text-white">
-                {openIssuesCount}
+              <div className="text-3xl font-semibold font-heading text-white" aria-busy={isInitialLoading}>
+                {isInitialLoading ? <div className="ui-skeleton h-9 w-14" role="status" aria-label="Loading" /> : openIssuesCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
-                {openIssuesCount === 0 ? 'No open issues' : `${openIssuesCount} not done yet`}
+                {isInitialLoading ? 'Loading…' : openIssuesCount === 0 ? 'No open issues' : `${openIssuesCount} not done yet`}
               </div>
             </div>
 
@@ -969,11 +1040,11 @@ export default function DashboardPage() {
                   In Progress
                 </span>
               </div>
-              <div className="text-3xl font-semibold font-heading text-white">
-                {inProgressCount}
+              <div className="text-3xl font-semibold font-heading text-white" aria-busy={isInitialLoading}>
+                {isInitialLoading ? <div className="ui-skeleton h-9 w-14" role="status" aria-label="Loading" /> : inProgressCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
-                {inProgressCount === 0 ? 'No active work' : `${inProgressCount} currently active`}
+                {isInitialLoading ? 'Loading…' : inProgressCount === 0 ? 'No active work' : `${inProgressCount} currently active`}
               </div>
             </div>
 
@@ -984,11 +1055,11 @@ export default function DashboardPage() {
                   High priority
                 </span>
               </div>
-              <div className="text-3xl font-semibold font-heading text-white">
-                {dueSoonCount}
+              <div className="text-3xl font-semibold font-heading text-white" aria-busy={isInitialLoading}>
+                {isInitialLoading ? <div className="ui-skeleton h-9 w-14" role="status" aria-label="Loading" /> : dueSoonCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
-                {dueSoonCount === 0 ? 'None high/critical' : `${dueSoonCount} high priority`}
+                {isInitialLoading ? 'Loading…' : dueSoonCount === 0 ? 'None high/critical' : `${dueSoonCount} high priority`}
               </div>
             </div>
 
@@ -999,11 +1070,11 @@ export default function DashboardPage() {
                   Completed
                 </span>
               </div>
-              <div className="text-3xl font-semibold font-heading text-white">
-                {completedCount}
+              <div className="text-3xl font-semibold font-heading text-white" aria-busy={isInitialLoading}>
+                {isInitialLoading ? <div className="ui-skeleton h-9 w-14" role="status" aria-label="Loading" /> : completedCount}
               </div>
               <div className="text-sm text-zinc-300 mt-1">
-                {completedCount === 0 ? '0 completed' : `${completedCount} issues closed`}
+                {isInitialLoading ? 'Loading…' : completedCount === 0 ? '0 completed' : `${completedCount} issues closed`}
               </div>
             </div>
           </div>
@@ -1025,10 +1096,12 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Filter Pills */}
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08] w-full sm:w-auto" role="group" aria-label="Issue filter">
                   <button
+                    type="button"
+                    aria-pressed={activeTab === 'assigned'}
                     onClick={() => setActiveTab('assigned')}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none ${
+                    className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                       activeTab === 'assigned'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -1037,8 +1110,10 @@ export default function DashboardPage() {
                     Assigned
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={activeTab === 'created'}
                     onClick={() => setActiveTab('created')}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none ${
+                    className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                       activeTab === 'created'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -1047,8 +1122,10 @@ export default function DashboardPage() {
                     Created
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={activeTab === 'all'}
                     onClick={() => setActiveTab('all')}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none ${
+                    className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                       activeTab === 'all'
                         ? 'bg-white/[0.08] text-white'
                         : 'text-zinc-400 hover:text-white'
@@ -1074,7 +1151,12 @@ export default function DashboardPage() {
               {/* Table Content */}
               <div className="overflow-x-auto mt-5">
                 {loading ? (
-                  <SkeletonRows rows={5} />
+                  <div aria-busy="true">
+                    <p role="status" className="text-sm text-zinc-500 pt-1">
+                      Loading issues{selectedWorkspace ? ` in ${selectedWorkspace.name}` : ''}…
+                    </p>
+                    <SkeletonRows rows={5} />
+                  </div>
                 ) : filteredIssues.length === 0 ? (
                   <div className="ui-empty ui-fade-up mt-4 px-5 py-14 text-center space-y-3.5">
                     <p className="text-sm text-zinc-400">
@@ -1102,7 +1184,7 @@ export default function DashboardPage() {
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <thead>
                       <tr className="text-[13px] font-semibold text-zinc-500 border-b border-white/[0.08]">
-                        <th className="pb-3 pl-2 w-8"></th>
+                        <th scope="col" className="pb-3 pl-2 w-10"><span className="sr-only">Done</span></th>
                         <th className="pb-3 pr-4 min-w-[80px]">ID</th>
                         <th className="pb-3 pr-4">Title</th>
                         <th className="pb-3 pr-4 hidden xl:table-cell">Project</th>
@@ -1117,16 +1199,36 @@ export default function DashboardPage() {
                           key={issue.id}
                           className="group hover:bg-white/[0.02] transition-colors"
                         >
-                          <td className="py-3 pl-2">
+                          <td className="py-2 pl-1">
                             <button
-                              onClick={() => handleToggleIssueStatus(issue)}
-                              className={`w-5 h-5 min-h-0 shrink-0 rounded border flex items-center justify-center transition-colors motion-reduce:transition-none ${
+                              type="button"
+                              role="checkbox"
+                              aria-checked={issue.status === 'DONE'}
+                              aria-busy={pendingIssueIds.has(issue.id)}
+                              disabled={pendingIssueIds.has(issue.id)}
+                              onClick={() => void handleToggleIssueStatus(issue)}
+                              aria-label={
                                 issue.status === 'DONE'
-                                  ? 'bg-white border-white text-zinc-950'
-                                  : 'border-zinc-600 hover:border-zinc-400 bg-black/40'
-                              }`}
+                                  ? `Reopen issue ${issue.issueKey} (currently Done)`
+                                  : `Mark issue ${issue.issueKey} as Done`
+                              }
+                              title={
+                                issue.status === 'DONE'
+                                  ? `Reopen ${issue.issueKey}`
+                                  : `Mark ${issue.issueKey} as Done`
+                              }
+                              className="h-9 w-9 min-h-0 shrink-0 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                             >
-                              {issue.status === 'DONE' && <Check className="w-3 h-3 stroke-[3]" />}
+                              <span
+                                aria-hidden="true"
+                                className={`w-5 h-5 rounded border flex items-center justify-center transition-colors motion-reduce:transition-none ${
+                                  issue.status === 'DONE'
+                                    ? 'bg-white border-white text-zinc-950'
+                                    : 'border-zinc-600 hover:border-zinc-400 bg-black/40'
+                                }`}
+                              >
+                                {issue.status === 'DONE' && <Check className="w-3 h-3 stroke-[3]" />}
+                              </span>
                             </button>
                           </td>
                           <td className="py-3 pr-4 font-mono font-semibold text-zinc-400 whitespace-nowrap">
@@ -1179,7 +1281,7 @@ export default function DashboardPage() {
 
               {/* Table Footer */}
               {filteredIssues.length > 0 && (
-                <div className="pt-4 mt-4 border-t border-white/[0.08] flex items-center justify-between text-sm">
+                <div className="pt-4 mt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-sm">
                   <span className="text-zinc-500">
                     Showing {Math.min(filteredIssues.length, 8)} of {filteredIssues.length}
                     {totalIssueCount > issues.length
@@ -1189,7 +1291,7 @@ export default function DashboardPage() {
                   {selectedWorkspace && (
                     <Link
                       href={`/workspaces/${selectedWorkspace.id}`}
-                      className="text-zinc-300 hover:text-zinc-200 font-semibold flex items-center gap-1 group transition"
+                      className="whitespace-nowrap shrink-0 text-zinc-300 hover:text-zinc-200 font-semibold flex items-center gap-1 group transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       <span>View workspace</span>
                       <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
@@ -1212,7 +1314,9 @@ export default function DashboardPage() {
               </div>
 
               {/* Timeline Stream */}
-              {activities.length === 0 ? (
+              {isInitialLoading ? (
+                <SkeletonRows rows={4} />
+              ) : activities.length === 0 ? (
                 <div className="py-12 text-center text-sm text-zinc-500">
                   No recent activity recorded yet.
                 </div>
@@ -1245,7 +1349,7 @@ export default function DashboardPage() {
               <div className="pt-5 mt-5 border-t border-white/[0.08]">
                 <button
                   onClick={openWebhooks}
-                  className="w-full py-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-sm font-medium text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-3"
+                  className="w-full min-h-11 px-4 py-3 whitespace-nowrap rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-sm font-medium text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Puzzle className="w-5 h-5" />
                   <span>Configure Webhooks</span>
@@ -1258,7 +1362,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left 7 Cols: Active Projects Grid */}
             <div id="projects-section" className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5 scroll-mt-24">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Projects</h2>
                   <p className="text-sm text-zinc-500 mt-0.5">Active engineering modules</p>
@@ -1267,14 +1371,16 @@ export default function DashboardPage() {
                   onClick={() =>
                     selectedWorkspace ? setCreateProjectOpen(true) : setCreateWorkspaceOpen(true)
                   }
-                  className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-white flex items-center gap-3 transition cursor-pointer"
+                  className="h-11 px-4 whitespace-nowrap shrink-0 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-white flex items-center gap-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Plus className="w-5 h-5" />
                   <span>New</span>
                 </button>
               </div>
 
-              {projects.length === 0 ? (
+              {isInitialLoading ? (
+                <SkeletonRows rows={3} />
+              ) : projects.length === 0 ? (
                 <div className="py-8 text-center text-sm text-zinc-500">
                   {selectedWorkspace ? 'No projects in this workspace.' : 'No workspace yet.'}{' '}
                   <button
@@ -1336,19 +1442,21 @@ export default function DashboardPage() {
 
             {/* Right 5 Cols: Team Members */}
             <div id="team-section" className="lg:col-span-5 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5 scroll-mt-24">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Team</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">{members.length} {members.length === 1 ? 'member' : 'members'}</p>
+                  <p className="text-sm text-zinc-500 mt-0.5">{isInitialLoading ? 'Loading…' : `${members.length} ${members.length === 1 ? 'member' : 'members'}`}</p>
                 </div>
                 {selectedWorkspace && (
-                  <Link href={`/workspaces/${selectedWorkspace.id}#invite`} className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-white flex items-center gap-2 transition">
+                  <Link href={`/workspaces/${selectedWorkspace.id}#invite`} className="h-11 px-3 sm:px-4 whitespace-nowrap shrink-0 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-white flex items-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
                     <Plus className="w-4 h-4" /><span>Invite member</span>
                   </Link>
                 )}
               </div>
 
-              {members.length === 0 ? (
+              {isInitialLoading ? (
+                <SkeletonRows rows={3} />
+              ) : members.length === 0 ? (
                 <div className="py-8 text-center text-sm text-zinc-500">
                   No members in workspace.
                 </div>
@@ -1357,25 +1465,25 @@ export default function DashboardPage() {
                   {members.map((mem) => (
                     <div
                       key={mem.id}
-                      className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-center justify-between"
+                      className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-center justify-between gap-3 min-w-0"
                     >
-                      <div className="flex items-center gap-4">
-                        <div className="relative">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="relative shrink-0">
                           <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-sm text-white">
                             {mem.user?.fullName?.charAt(0) || mem.user?.email?.charAt(0) || 'U'}
                           </div>
                         </div>
-                        <div>
-                          <div className="text-sm font-semibold text-white">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-white truncate">
                             {mem.user?.fullName || 'Team Member'}
                           </div>
-                          <div className="text-xs text-zinc-500">
+                          <div className="text-xs text-zinc-500 truncate">
                             {mem.user?.email || 'email@example.com'}
                           </div>
                         </div>
                       </div>
                       <span
-                        className={`text-xs font-mono px-2 py-0.5 rounded border ${
+                        className={`text-xs font-mono px-2 py-0.5 rounded border shrink-0 whitespace-nowrap ${
                           'bg-white/[0.04] text-zinc-400 border-white/[0.08]'
                         }`}
                       >
