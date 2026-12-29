@@ -371,6 +371,20 @@ export default function DashboardPage() {
   const currentProject =
     projects.find((p) => p.id === selectedProjectId) || projects[0];
 
+  // Webhooks/Integrations attach to a project. With no project the modal
+  // cannot open, so say so and route to creating one instead of a dead click.
+  const openWebhooks = () => {
+    if (currentProject) {
+      setWebhookModalOpen(true);
+    } else if (selectedWorkspace) {
+      toast.info('Create a project first — webhooks connect to a project.');
+      setCreateProjectOpen(true);
+    } else {
+      toast.info('Create a workspace and project first — webhooks connect to a project.');
+      setCreateWorkspaceOpen(true);
+    }
+  };
+
   // User display name strictly from authenticated context
   const userDisplayName = user?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || (user ? 'Developer' : 'Guest');
 
@@ -582,7 +596,7 @@ export default function DashboardPage() {
                 <span>Settings</span>
               </Link>
               <button
-                onClick={() => setWebhookModalOpen(true)}
+                onClick={openWebhooks}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
               >
                 <div className="flex items-center gap-3.5">
@@ -899,7 +913,7 @@ export default function DashboardPage() {
                 <span>{todayFormatted}</span>
               </div>
               <button
-                onClick={() => setWebhookModalOpen(true)}
+                onClick={openWebhooks}
                 className="px-4 py-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 text-sm font-medium flex items-center gap-3 transition-colors motion-reduce:transition-none cursor-pointer"
               >
                 <Puzzle className="w-5 h-5" />
@@ -1207,7 +1221,7 @@ export default function DashboardPage() {
 
               <div className="pt-5 mt-5 border-t border-white/[0.08]">
                 <button
-                  onClick={() => setWebhookModalOpen(true)}
+                  onClick={openWebhooks}
                   className="w-full py-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-sm font-medium text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-3"
                 >
                   <Puzzle className="w-5 h-5" />
