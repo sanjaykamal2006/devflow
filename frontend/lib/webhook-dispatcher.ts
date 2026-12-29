@@ -95,14 +95,14 @@ function formatDiscordPayload(event: WebhookEventPayload) {
 
   return {
     username: 'DevFlow Automation',
-    avatar_url: 'https://devflow-eight-beta.vercel.app/favicon.ico',
+    avatar_url: 'https://devflow.devs.li/favicon.ico',
     embeds: [
       {
         title: `[${event.projectKey}] ${event.eventType.replace('_', ' ')}`,
         description: event.issueTitle
           ? `**${event.issueKey ? `${event.issueKey}: ` : ''}**${event.issueTitle}`
           : 'DevFlow project alert dispatched.',
-        url: event.url || 'https://devflow-eight-beta.vercel.app',
+        url: event.url || 'https://devflow.devs.li',
         color,
         fields: [
           ...(event.issuePriority

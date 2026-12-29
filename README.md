@@ -1,3 +1,5 @@
+<p align="center"><img src="frontend/public/icon.svg" width="96" alt="DevFlow logo" /></p>
+
 # DevFlow
 
 > **A small issue tracker for solo developers and small teams** — workspaces, projects, a Kanban board and list view, and one-way GitHub automation. Built while shipping another app alone and losing track of its bugs.
@@ -12,7 +14,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Live demo: [devflow-eight-beta.vercel.app](https://devflow-eight-beta.vercel.app) — the sandbox needs no account; its demo data stays in your browser (see [Limitations](#limitations-read-this-before-relying-on-it)).
+**Live: [devflow.devs.li](https://devflow.devs.li)** — the sandbox needs no account; its demo data stays in your browser (see [Limitations](#limitations-read-this-before-relying-on-it)).
 
 ---
 
@@ -158,7 +160,7 @@ workspace_members.role: OWNER/ADMIN/MEMBER · comments are flat (no parent comme
 ### Infrastructure & CI
 - **Docker / Docker Compose** — PostgreSQL (bound to `127.0.0.1` only), backend, frontend. No Redis container.
 - **GitHub Actions** — backend tests against PostgreSQL/Redis service containers, frontend lint/build
-- Hosted demo: frontend on Vercel, backend on Render free tier (hence cold starts)
+- Hosted at [devflow.devs.li](https://devflow.devs.li): frontend on Vercel, backend on Render free tier (hence cold starts)
 
 ---
 
@@ -394,3 +396,7 @@ All endpoints return JSON (`{ success, message, data, timestamp }`; lists are pa
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+Built by [Sanjay Kamal S](https://github.com/sanjaykamal2006) · [sanjaykamal1908@gmail.com](mailto:sanjaykamal1908@gmail.com)
