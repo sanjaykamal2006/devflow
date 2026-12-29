@@ -33,8 +33,8 @@ interface DemoIssue {
 
 const STATUS: Record<Status, { name: string; dot: string }> = {
   todo: { name: 'To do', dot: 'bg-zinc-500' },
-  doing: { name: 'In progress', dot: 'bg-amber-400' },
-  review: { name: 'In review', dot: 'bg-sky-400' },
+  doing: { name: 'In progress', dot: 'bg-sky-400' },
+  review: { name: 'In review', dot: 'bg-amber-400' },
   done: { name: 'Done', dot: 'bg-emerald-400' },
 };
 
@@ -164,7 +164,7 @@ export default function LandingPage() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               Issue tracking for solo developers and small teams
             </p>
-            <h1 className="mt-6 max-w-2xl text-balance text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl">
+            <h1 className="mt-6 max-w-2xl text-balance text-[42px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-6xl">
               I kept losing track of my own bugs.
             </h1>
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
@@ -220,7 +220,7 @@ export default function LandingPage() {
                   return (
                     <li
                       key={`${issue.id}-${issue.status}`}
-                      className="landing-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-5"
+                      className="landing-card flex flex-wrap transition-colors hover:bg-white/[0.02] items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-5"
                     >
                       <span className="order-2 flex shrink-0 items-center gap-2 text-[13px] text-zinc-400 sm:order-none sm:w-28">
                         <span

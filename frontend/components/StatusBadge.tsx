@@ -26,7 +26,7 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
     IN_PROGRESS: {
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
-      text: 'text-sky-300',
+      text: 'text-zinc-300',
       label: 'In Progress',
       icon: (
         <svg className="w-3 h-3 text-sky-400 animate-[spin_4s_linear_infinite]" viewBox="0 0 16 16" fill="none">
@@ -38,7 +38,7 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
     IN_REVIEW: {
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
-      text: 'text-amber-300',
+      text: 'text-zinc-300',
       label: 'In Review',
       icon: (
         <svg className="w-3 h-3 text-amber-400" viewBox="0 0 16 16" fill="none">
@@ -50,7 +50,7 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
     DONE: {
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
-      text: 'text-emerald-300',
+      text: 'text-zinc-300',
       label: 'Done',
       icon: (
         <svg className="w-3 h-3 text-emerald-400" viewBox="0 0 16 16" fill="none">
@@ -66,7 +66,7 @@ export function StatusBadge({ status, className = '', size = 'md' }: StatusBadge
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-medium border font-sans select-none ${padding} ${current.bg} ${current.border} ${current.text} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md font-medium border font-sans select-none ${padding} ${current.bg} ${current.border} ${current.text} ${className}`}
     >
       {current.icon}
       <span>{current.label}</span>

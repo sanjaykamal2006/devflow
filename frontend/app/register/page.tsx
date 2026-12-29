@@ -58,10 +58,10 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-[100dvh] w-full bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[360px]">
+      <div className="w-full max-w-[380px]">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size="md" showText={false} />
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-white">
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white">
             Create your account
           </h1>
           <p className="mt-1 text-sm text-zinc-400">Start tracking issues in DevFlow.</p>

@@ -205,8 +205,8 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     return (
       <>
         <div className="border border-dashed border-white/[0.08] rounded-xl p-8 sm:p-12 text-center bg-[#101012]">
-          <p className="text-zinc-300 text-xs font-medium">No issues match the selected filter criteria.</p>
-          <p className="text-zinc-500 text-[11px] font-mono mt-1">Try clearing active filters or create a new issue.</p>
+          <p className="text-zinc-200 text-sm font-medium">No issues match the selected filter criteria.</p>
+          <p className="text-zinc-500 text-xs mt-1.5">Try clearing active filters, or create a new issue.</p>
         </div>
         <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       </>

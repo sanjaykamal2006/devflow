@@ -25,7 +25,7 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
       ),
     },
     MEDIUM: {
-      color: 'text-sky-300',
+      color: 'text-zinc-300',
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
       label: 'Medium',
@@ -36,7 +36,7 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
       ),
     },
     HIGH: {
-      color: 'text-amber-300',
+      color: 'text-zinc-300',
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
       label: 'High',
@@ -47,7 +47,7 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
       ),
     },
     CRITICAL: {
-      color: 'text-rose-300',
+      color: 'text-zinc-300',
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
       label: 'Critical',
@@ -66,7 +66,7 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-mono font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
     >
       {showIcon && current.icon}
       <span>{current.label}</span>
