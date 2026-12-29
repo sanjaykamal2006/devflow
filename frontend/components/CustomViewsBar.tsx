@@ -17,6 +17,11 @@ export interface ViewPreset {
   icon: string;
   statusFilter?: IssueStatus | '';
   priorityFilter?: IssuePriority | '';
+  /** Multi-priority preset (Urgent & High = CRITICAL + HIGH). */
+  prioritiesFilter?: IssuePriority[];
+  typeFilter?: string;
+  labelFilter?: string;
+  searchFilter?: string;
   assigneeFilter?: string;
   isCustom?: boolean;
 }
@@ -28,6 +33,10 @@ interface CustomViewsBarProps {
   currentFilters: {
     status: IssueStatus | '';
     priority: IssuePriority | '';
+    priorities?: IssuePriority[];
+    type: string;
+    label: string;
+    search: string;
     assignee: string;
   };
 }
@@ -35,7 +44,7 @@ interface CustomViewsBarProps {
 const DEFAULT_PRESETS: ViewPreset[] = [
   { id: 'all', name: 'All Issues', icon: 'all' },
   { id: 'my-assigned', name: 'My Assigned', icon: 'user' },
-  { id: 'urgent', name: 'Urgent & High', icon: 'flame', priorityFilter: 'HIGH' },
+  { id: 'urgent', name: 'Urgent & High', icon: 'flame', prioritiesFilter: ['CRITICAL', 'HIGH'] },
   { id: 'in-review', name: 'In Review', icon: 'pr', statusFilter: 'IN_REVIEW' },
   { id: 'backlog', name: 'To Do Backlog', icon: 'inbox', statusFilter: 'TODO' },
 ];
@@ -71,6 +80,10 @@ export function CustomViewsBar({
       icon: 'bookmark',
       statusFilter: currentFilters.status,
       priorityFilter: currentFilters.priority,
+      prioritiesFilter: currentFilters.priorities,
+      typeFilter: currentFilters.type,
+      labelFilter: currentFilters.label,
+      searchFilter: currentFilters.search,
       assigneeFilter: currentFilters.assignee,
       isCustom: true,
     };
@@ -192,7 +205,15 @@ export function CustomViewsBar({
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-[11px] font-mono text-zinc-400 space-y-1">
                 <div>Status: {currentFilters.status || 'Any'}</div>
-                <div>Priority: {currentFilters.priority || 'Any'}</div>
+                <div>
+                  Priority:{' '}
+                  {currentFilters.priorities?.length
+                    ? currentFilters.priorities.join(' + ')
+                    : currentFilters.priority || 'Any'}
+                </div>
+                <div>Type: {currentFilters.type || 'Any'}</div>
+                <div>Label: {currentFilters.label ? 'Selected' : 'Any'}</div>
+                <div>Search: {currentFilters.search || 'Any'}</div>
                 <div>Assignee: {currentFilters.assignee ? 'Selected' : 'Any'}</div>
               </div>
               <div className="flex justify-end gap-2 pt-2">

@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Workspace, Project, Issue, WorkspaceMember, IssueStatus } from '@/types';
 import { api } from '@/lib/api';
-import { generateDemoActivities, DemoActivity } from '@/lib/demo-data';
+import { generateDemoActivities } from '@/lib/demo-data';
 import { NeonGlassLogo } from '@/components/NeonGlassLogo';
 import { NotificationCenter } from '@/components/NotificationCenter';
 import { CreateIssueModal } from '@/components/CreateIssueModal';
 import { CreateProjectModal } from '@/components/CreateProjectModal';
+import { CreateWorkspaceModal } from '@/components/CreateWorkspaceModal';
 import { GitHubWebhookModal } from '@/components/GitHubWebhookModal';
 import { subscribeToLiveEvents, dispatchLiveEvent } from '@/lib/live-events';
 import {
@@ -50,7 +51,7 @@ interface ActivityItem {
 }
 
 export default function DashboardPage() {
-  const { user, loading: authLoading, logout, enterDemoSandbox, isDemo } = useAuth();
+  const { user, token, loading: authLoading, logout, enterDemoSandbox, isDemo } = useAuth();
   const router = useRouter();
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -59,6 +60,9 @@ export default function DashboardPage() {
   const [issues, setIssues] = useState<Issue[]>([]);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [totalIssueCount, setTotalIssueCount] = useState(0);
 
   // UI state
   const [activeTab, setActiveTab] = useState<'assigned' | 'created' | 'all'>('assigned');
@@ -70,87 +74,105 @@ export default function DashboardPage() {
   // Modals
   const [createIssueOpen, setCreateIssueOpen] = useState(false);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [webhookModalOpen, setWebhookModalOpen] = useState(false);
 
   // Activity Feed - Dynamic from live events or empty in production
   const [activities, setActivities] = useState<ActivityItem[]>([]);
 
-  // Redirect to login if unauthenticated
+  // Redirect to login only when there is truly no session (no token, not
+  // demo). A slow backend must not bounce a signed-in user to /login.
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (!authLoading && !token && !isDemo) {
       router.replace('/login');
     }
-  }, [user, authLoading, router]);
+  }, [token, isDemo, authLoading, router]);
 
-  // Load all initial workspace data
-  const loadWorkspaceData = async () => {
-    try {
-      setLoading(true);
-      const wsList = await api.workspaces.list();
-      setWorkspaces(wsList);
-
-      const activeWs = wsList[0] || null;
-      setSelectedWorkspace(activeWs);
-
-      if (activeWs) {
-        // Load projects and members
-        const [prjList, memList] = await Promise.all([
-          api.projects.list(activeWs.id).catch(() => []),
-          api.workspaces.getMembers(activeWs.id).catch(() => []),
-        ]);
-        setProjects(prjList);
-        setMembers(memList);
-
-        // Load all issues across projects
-        if (prjList.length > 0) {
-          const issuePromises = prjList.map(async (p) => {
-            try {
-              const res = await api.issues.list(p.id);
-              if (Array.isArray(res)) return res;
-              if (res && typeof res === 'object' && 'content' in res && Array.isArray((res as { content: Issue[] }).content)) {
-                return (res as { content: Issue[] }).content;
-              }
-              return [] as Issue[];
-            } catch {
-              return [] as Issue[];
-            }
-          });
-          const issueLists = await Promise.all(issuePromises);
-          const allIssues: Issue[] = issueLists.flat();
-          setIssues(allIssues);
-
-          // Populate initial demo activities ONLY if in demo sandbox mode and no real activities exist
-          if (isDemo && allIssues.length > 0 && memList.length > 0) {
-            const demoUsers = memList.map((m) => m.user);
-            setActivities(generateDemoActivities(demoUsers));
-          }
-        } else {
-          setIssues([]);
-          setActivities([]);
-        }
-      } else {
-        setProjects([]);
-        setMembers([]);
-        setIssues([]);
-        setActivities([]);
-      }
-    } catch (err: unknown) {
-      console.error('Failed to load workspace data:', err);
-      setWorkspaces([]);
+  // Load one workspace's projects/members/issues. Failures surface as an
+  // honest error state — never as empty data with a "Synced" label.
+  const loadForWorkspace = async (activeWs: Workspace | null) => {
+    setSelectedWorkspace(activeWs);
+    if (!activeWs) {
       setProjects([]);
       setMembers([]);
       setIssues([]);
       setActivities([]);
+      setTotalIssueCount(0);
+      return;
+    }
+    const [prjList, memList] = await Promise.all([
+      api.projects.list(activeWs.id),
+      api.workspaces.getMembers(activeWs.id),
+    ]);
+    setProjects(prjList);
+    setMembers(memList);
+
+    const issuePages = await Promise.all(
+      prjList.map((p) => api.issues.list(p.id, { size: 100 }))
+    );
+    const allIssues: Issue[] = issuePages.flatMap((res) => res.content || []);
+    setIssues(allIssues);
+    setTotalIssueCount(
+      issuePages.reduce((sum, res) => sum + (res.totalElements ?? res.content?.length ?? 0), 0)
+    );
+
+    if (isDemo && allIssues.length > 0 && memList.length > 0) {
+      setActivities(generateDemoActivities(memList.map((m) => m.user)));
+    } else if (!isDemo) {
+      setActivities([]);
+    }
+  };
+
+  const loadWorkspaceData = async (preferredWorkspaceId?: string) => {
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const wsList = await api.workspaces.list();
+      setWorkspaces(wsList);
+      const activeWs =
+        wsList.find((w) => w.id === preferredWorkspaceId) || wsList[0] || null;
+      await loadForWorkspace(activeWs);
+      setHasLoaded(true);
+    } catch (err: unknown) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Failed to load workspace data.'
+      );
+      setHasLoaded(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchWorkspace = async (ws: Workspace) => {
+    setWsDropdownOpen(false);
+    if (ws.id === selectedWorkspace?.id) return;
+    try {
+      setLoading(true);
+      setLoadError(null);
+      // Clear the previous workspace's data so a failed load cannot
+      // present it as the newly selected workspace's.
+      setProjects([]);
+      setMembers([]);
+      setIssues([]);
+      setActivities([]);
+      await loadForWorkspace(ws);
+      setHasLoaded(true);
+    } catch (err: unknown) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Failed to load that workspace.'
+      );
+      setHasLoaded(false);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user) {
+    if (user || token) {
       loadWorkspaceData();
     }
-  }, [user, isDemo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isDemo]);
 
   // Real-time synchronization event listener
   useEffect(() => {
@@ -201,17 +223,25 @@ export default function DashboardPage() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) {
         return;
       }
-      if (e.key === 'c' || e.key === 'C') {
+      if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        setCreateIssueOpen(true);
-      } else if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        if (projects.length === 0) {
+          toast.info(
+            workspaces.length === 0
+              ? 'Create a workspace and project first, then add issues.'
+              : 'Create a project first, then add issues.'
+          );
+        } else {
+          setCreateIssueOpen(true);
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent('devflow:open-command-palette'));
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [projects.length, workspaces.length]);
 
   // Filtered issues - strictly active only for "assigned" tab
   const filteredIssues = useMemo(() => {
@@ -246,7 +276,7 @@ export default function DashboardPage() {
 
   // Metric Computations - strictly computed from data
   const openIssuesCount = useMemo(
-    () => issues.filter((i) => i.status === 'TODO').length,
+    () => issues.filter((i) => i.status !== 'DONE').length,
     [issues]
   );
   const inProgressCount = useMemo(
@@ -254,7 +284,10 @@ export default function DashboardPage() {
     [issues]
   );
   const dueSoonCount = useMemo(
-    () => issues.filter((i) => i.priority === 'CRITICAL' || i.priority === 'HIGH').length,
+    () =>
+      issues.filter(
+        (i) => (i.priority === 'CRITICAL' || i.priority === 'HIGH') && i.status !== 'DONE'
+      ).length,
     [issues]
   );
   const completedCount = useMemo(
@@ -297,6 +330,21 @@ export default function DashboardPage() {
     setProjects((prev) => [...prev, newPrj]);
     setCreateProjectOpen(false);
     toast.success(`Created project ${newPrj.name}`);
+  };
+
+  const handleWorkspaceCreated = async (ws: Workspace) => {
+    setWorkspaces((prev) => [ws, ...prev.filter((w) => w.id !== ws.id)]);
+    setCreateWorkspaceOpen(false);
+    try {
+      setLoading(true);
+      setLoadError(null);
+      await loadForWorkspace(ws);
+      setHasLoaded(true);
+    } catch (err: unknown) {
+      setLoadError(err instanceof Error ? err.message : 'Workspace created, but loading it failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const greetingTime = () => {
@@ -421,7 +469,9 @@ export default function DashboardPage() {
                 </Link>
               ) : (
                 <button
-                  onClick={() => setCreateProjectOpen(true)}
+                  onClick={() =>
+                    selectedWorkspace ? setCreateProjectOpen(true) : setCreateWorkspaceOpen(true)
+                  }
                   className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
                   <div className="flex items-center gap-2.5">
@@ -521,9 +571,13 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.08] text-center">
-              <span className="text-xs text-zinc-500">No workspace</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCreateWorkspaceOpen(true)}
+              className="w-full p-2 rounded-lg bg-white/[0.03] border border-white/[0.08] text-center text-xs text-zinc-300 hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              + Create workspace
+            </button>
           )}
         </div>
       </aside>
@@ -570,10 +624,7 @@ export default function DashboardPage() {
                   {workspaces.map((ws) => (
                     <button
                       key={ws.id}
-                      onClick={() => {
-                        setSelectedWorkspace(ws);
-                        setWsDropdownOpen(false);
-                      }}
+                      onClick={() => switchWorkspace(ws)}
                       className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors motion-reduce:transition-none ${
                         selectedWorkspace?.id === ws.id
                           ? 'bg-white/[0.08] text-white font-semibold'
@@ -587,17 +638,30 @@ export default function DashboardPage() {
                     </button>
                   ))}
                   <div className="my-1 border-t border-white/[0.08]" />
-                  <Link
-                    href="/dashboard"
+                  <button
+                    type="button"
                     onClick={() => {
                       setWsDropdownOpen(false);
-                      setCreateProjectOpen(true);
+                      setCreateWorkspaceOpen(true);
                     }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.06] font-medium transition"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.06] font-medium transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Create new project</span>
-                  </Link>
+                    <span>Create new workspace</span>
+                  </button>
+                  {selectedWorkspace && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWsDropdownOpen(false);
+                        setCreateProjectOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.06] font-medium transition cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Create new project</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -626,14 +690,42 @@ export default function DashboardPage() {
           {/* Right: New Issue, demo/sync state, Notifications, User Menu */}
           <div className="flex items-center gap-2">
             <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 text-[11px] text-zinc-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-zinc-500' : 'bg-emerald-400'}`} />
-              <span>{isDemo ? 'Demo · local' : 'Synced'}</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isDemo
+                    ? 'bg-zinc-500'
+                    : loadError
+                      ? 'bg-rose-400'
+                      : hasLoaded && !loading
+                        ? 'bg-emerald-400'
+                        : 'bg-amber-400'
+                }`}
+              />
+              <span>
+                {isDemo
+                  ? 'Demo · local'
+                  : loadError
+                    ? 'Connection error'
+                    : loading
+                      ? 'Loading…'
+                      : hasLoaded
+                        ? 'Synced'
+                        : 'Not loaded'}
+              </span>
             </div>
 
             {/* New Issue Primary Button */}
             <button
               onClick={() => setCreateIssueOpen(true)}
-              className="h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer"
+              disabled={projects.length === 0}
+              title={
+                projects.length === 0
+                  ? workspaces.length === 0
+                    ? 'Create a workspace and project first'
+                    : 'Create a project first'
+                  : 'Create a new issue'
+              }
+              className="h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Issue</span>
@@ -706,6 +798,39 @@ export default function DashboardPage() {
 
         {/* ----------------- Workspace Content Body ----------------- */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 max-w-[1600px] w-full mx-auto space-y-8">
+          {loadError && (
+            <div role="alert" className="p-4 rounded-xl bg-[#101012] border border-rose-900/60 text-sm text-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>
+                Could not load your workspace data. {loadError}
+                {isDemo ? '' : ' Your real data was not replaced with demo data.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => loadWorkspaceData(selectedWorkspace?.id)}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!loading && !loadError && workspaces.length === 0 && (
+            <div className="p-6 rounded-xl bg-[#101012] border border-white/[0.08] text-center space-y-3">
+              <h2 className="text-base font-semibold text-white">Create your first workspace</h2>
+              <p className="text-sm text-zinc-400 max-w-md mx-auto">
+                {isDemo
+                  ? 'You deleted the demo workspace. Create a new one — it stays in this browser.'
+                  : 'Your account has no workspace yet. Create one, then add a project and issues.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setCreateWorkspaceOpen(true)}
+                className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold cursor-pointer"
+              >
+                + Create workspace
+              </button>
+            </div>
+          )}
           {/* Greeting & Date Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -745,7 +870,7 @@ export default function DashboardPage() {
                 {openIssuesCount}
               </div>
               <div className="text-xs text-zinc-500 mt-1">
-                {openIssuesCount === 0 ? 'No open issues' : `${openIssuesCount} waiting to be started`}
+                {openIssuesCount === 0 ? 'No open issues' : `${openIssuesCount} not done yet`}
               </div>
             </div>
 
@@ -846,6 +971,18 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              <div className="relative mt-4 max-w-md">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Search issues in this workspace"
+                  placeholder="Search issues in this workspace…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full h-9 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-lg pl-9 pr-3 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
+                />
+              </div>
+
               {/* Table Content */}
               <div className="overflow-x-auto mt-5">
                 {loading ? (
@@ -858,12 +995,23 @@ export default function DashboardPage() {
                     <p className="text-xs text-zinc-400">
                       {activeTab === 'assigned' ? 'No active issues assigned to you.' : 'No issues found in this workspace.'}
                     </p>
-                    <button
-                      onClick={() => setCreateIssueOpen(true)}
-                      className="text-xs font-semibold text-zinc-300 hover:underline cursor-pointer"
-                    >
-                      + Create an issue
-                    </button>
+                    {projects.length > 0 ? (
+                      <button
+                        onClick={() => setCreateIssueOpen(true)}
+                        className="text-xs font-semibold text-zinc-300 hover:underline cursor-pointer"
+                      >
+                        + Create an issue
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() =>
+                          selectedWorkspace ? setCreateProjectOpen(true) : setCreateWorkspaceOpen(true)
+                        }
+                        className="text-xs font-semibold text-zinc-300 hover:underline cursor-pointer"
+                      >
+                        {selectedWorkspace ? '+ Create a project first' : '+ Create a workspace first'}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <table className="w-full text-left text-xs">
@@ -898,11 +1046,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4 font-mono font-semibold text-zinc-400 whitespace-nowrap">
                             <Link
-                              href={
-                                firstProject
-                                  ? `/projects/${firstProject.id}/issues`
-                                  : '/dashboard'
-                              }
+                              href={`/projects/${issue.projectId}/issues`}
                               className="hover:text-zinc-300 transition"
                             >
                               {issue.issueKey}
@@ -910,11 +1054,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4 font-medium text-zinc-200 max-w-[320px] truncate" title={issue.title}>
                             <Link
-                              href={
-                                firstProject
-                                  ? `/projects/${firstProject.id}/issues`
-                                  : '/dashboard'
-                              }
+                              href={`/projects/${issue.projectId}/issues`}
                               className="hover:text-white transition"
                             >
                               {issue.title}
@@ -958,18 +1098,23 @@ export default function DashboardPage() {
               </div>
 
               {/* Table Footer */}
-              {firstProject && filteredIssues.length > 0 && (
+              {filteredIssues.length > 0 && (
                 <div className="pt-4 mt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
                   <span className="text-zinc-500">
                     Showing {Math.min(filteredIssues.length, 8)} of {filteredIssues.length}
+                    {totalIssueCount > issues.length
+                      ? ` · metrics cover the first 100 issues per project (${issues.length} of ${totalIssueCount} loaded)`
+                      : ''}
                   </span>
-                  <Link
-                    href={`/projects/${firstProject.id}/issues`}
-                    className="text-zinc-300 hover:text-zinc-200 font-semibold flex items-center gap-1 group transition"
-                  >
-                    <span>View all</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
+                  {selectedWorkspace && (
+                    <Link
+                      href={`/workspaces/${selectedWorkspace.id}`}
+                      className="text-zinc-300 hover:text-zinc-200 font-semibold flex items-center gap-1 group transition"
+                    >
+                      <span>View workspace</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -1039,7 +1184,9 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-0.5">Active engineering modules</p>
                 </div>
                 <button
-                  onClick={() => setCreateProjectOpen(true)}
+                  onClick={() =>
+                    selectedWorkspace ? setCreateProjectOpen(true) : setCreateWorkspaceOpen(true)
+                  }
                   className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -1049,12 +1196,14 @@ export default function DashboardPage() {
 
               {projects.length === 0 ? (
                 <div className="py-8 text-center text-xs text-zinc-500">
-                  No projects in this workspace.{' '}
+                  {selectedWorkspace ? 'No projects in this workspace.' : 'No workspace yet.'}{' '}
                   <button
-                    onClick={() => setCreateProjectOpen(true)}
+                    onClick={() =>
+                      selectedWorkspace ? setCreateProjectOpen(true) : setCreateWorkspaceOpen(true)
+                    }
                     className="text-zinc-300 hover:underline"
                   >
-                    Create one
+                    {selectedWorkspace ? 'Create one' : 'Create a workspace'}
                   </button>
                 </div>
               ) : (
@@ -1167,6 +1316,12 @@ export default function DashboardPage() {
           onCreated={handleIssueCreated}
         />
       )}
+
+      <CreateWorkspaceModal
+        isOpen={createWorkspaceOpen}
+        onClose={() => setCreateWorkspaceOpen(false)}
+        onCreated={handleWorkspaceCreated}
+      />
 
       {selectedWorkspace && (
         <CreateProjectModal

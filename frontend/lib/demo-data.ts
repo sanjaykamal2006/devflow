@@ -13,14 +13,11 @@
 import {
   User,
   Workspace,
-  WorkspaceMember,
   Project,
   Issue,
   IssueStatus,
   IssuePriority,
   IssueType,
-  Label,
-  IssueComment,
 } from '@/types';
 
 /**

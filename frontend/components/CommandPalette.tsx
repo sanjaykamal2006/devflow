@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import { useAuth } from '@/lib/auth-context';
-import { api, getToken } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Workspace, Project, Issue } from '@/types';
 import { toast } from 'sonner';
 import {
@@ -12,7 +12,6 @@ import {
   FolderGit2,
   CheckCircle2,
   Plus,
-  Key,
   Settings,
   LayoutDashboard,
   LogOut,
@@ -27,36 +26,38 @@ export function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(false);
-  const dataLoadedRef = useRef(false);
+  const loadingRef = useRef(false);
   const router = useRouter();
   const { user, logout } = useAuth();
 
-  // Load workspaces and recent projects/issues lazily and cache
+  // Load every workspace, project, and their issues fresh on each open
+  // (no stale-forever cache). Per-project failures are reported, not hidden.
   const loadData = useCallback(async () => {
-    if (!user || dataLoadedRef.current) return;
+    if (!user || loadingRef.current) return;
+    loadingRef.current = true;
     try {
       setLoading(true);
       const wsList = await api.workspaces.list();
       setWorkspaces(wsList);
 
-      if (wsList.length > 0) {
-        const projectArrays = await Promise.all(
-          wsList.slice(0, 3).map((ws) => api.projects.list(ws.id).catch(() => []))
-        );
-        const allProjects = projectArrays.flat();
-        setProjects(allProjects);
+      const projectArrays = await Promise.all(
+        wsList.map((ws) => api.projects.list(ws.id))
+      );
+      const allProjects = projectArrays.flat();
+      setProjects(allProjects);
 
-        if (allProjects.length > 0) {
-          const firstProjIssues = await api.issues
-            .list(allProjects[0].id, { size: 10 })
-            .catch(() => ({ content: [] }));
-          setIssues(firstProjIssues.content || []);
-        }
-      }
-      dataLoadedRef.current = true;
-    } catch {
-      // Graceful fallback
+      const issueArrays = await Promise.all(
+        allProjects.map((proj) =>
+          api.issues.list(proj.id, { size: 100 }).then((res) => res.content || [])
+        )
+      );
+      setIssues(issueArrays.flat());
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Could not load search results.'
+      );
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, [user]);
@@ -70,23 +71,9 @@ export function CommandPalette() {
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K and custom event)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isInput =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable);
-
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpen((prev) => !prev);
-      }
-
-      // Hotkey 'c' for new issue creation (only when not inside inputs and palette is closed)
-      if (!isInput && !open && e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        window.dispatchEvent(new CustomEvent('devflow:open-create-issue'));
-        toast.info('Opening issue creator...', { duration: 1500 });
       }
     };
 
@@ -107,13 +94,16 @@ export function CommandPalette() {
     action();
   };
 
-  const copyToken = () => {
-    const token = getToken();
-    if (token) {
-      navigator.clipboard.writeText(token);
-      toast.success('JWT Access Token copied to clipboard');
+  const createIssue = () => {
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (projects.length > 0) {
+      router.push(`/projects/${projects[0].id}/issues?create=1`);
     } else {
-      toast.error('No active session token found');
+      toast.info('Create a workspace and project first, then add issues.');
+      router.push('/dashboard');
     }
   };
 
@@ -171,12 +161,7 @@ export function CommandPalette() {
             <Command.Group heading="Quick Actions" className="px-2 py-1 text-[11px] font-mono font-medium text-zinc-400 uppercase tracking-wider">
               <Command.Item
                 value="Create New Issue c hotkey"
-                onSelect={() =>
-                  runCommand(() => {
-                    window.dispatchEvent(new CustomEvent('devflow:open-create-issue'));
-                    toast.info('Opening issue creator...', { duration: 1500 });
-                  })
-                }
+                onSelect={() => runCommand(createIssue)}
                 className="flex items-center justify-between px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] data-[selected=true]:bg-white/[0.08] data-[selected=true]:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 <div className="flex items-center gap-2.5">
@@ -201,27 +186,15 @@ export function CommandPalette() {
               </Command.Item>
 
               <Command.Item
-                value="Developer Settings API token profile"
+                value="Settings profile account"
                 onSelect={() => runCommand(() => router.push('/settings'))}
                 className="flex items-center justify-between px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] data-[selected=true]:bg-white/[0.08] data-[selected=true]:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 <div className="flex items-center gap-2.5">
                   <Settings className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="font-medium text-zinc-200">Developer Settings</span>
+                  <span className="font-medium text-zinc-200">Settings</span>
                 </div>
                 <span className="text-[10px] font-mono text-zinc-400">Settings</span>
-              </Command.Item>
-
-              <Command.Item
-                value="Copy JWT Token API key auth header"
-                onSelect={() => runCommand(copyToken)}
-                className="flex items-center justify-between px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] data-[selected=true]:bg-white/[0.08] data-[selected=true]:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Key className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-medium text-zinc-200">Copy Active JWT Access Token</span>
-                </div>
-                <span className="text-[10px] font-mono text-zinc-400">API</span>
               </Command.Item>
 
               {user && (

@@ -6,7 +6,9 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "github_repositories")
+@Table(name = "github_repositories",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_github_repo_owner_name", columnNames = {"repo_owner", "repo_name"}))
 public class GitHubRepository extends BaseEntity {
 
     @OneToOne(fetch = FetchType.LAZY)

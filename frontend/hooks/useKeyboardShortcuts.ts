@@ -60,69 +60,25 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      // 2. Create Issue: 'c' or 'C'
-      if (key === 'c' || key === 'C') {
+      // Only intercept keys this screen actually handles, so e.g. Space
+      // still scrolls on the board (no assign handler there).
+      const run = (handler?: () => void) => {
+        if (!handler) return false;
         e.preventDefault();
-        onNewIssue?.();
-        return;
-      }
+        handler();
+        return true;
+      };
 
-      // 3. Navigate Down: 'j' or 'ArrowDown'
-      if (key === 'j' || key === 'J' || key === 'ArrowDown') {
-        e.preventDefault();
-        onNextIssue?.();
-        return;
-      }
-
-      // 4. Navigate Up: 'k' or 'ArrowUp'
-      if (key === 'k' || key === 'K' || key === 'ArrowUp') {
-        e.preventDefault();
-        onPrevIssue?.();
-        return;
-      }
-
-      // 5. Toggle Selection: 'x' or 'X'
-      if (key === 'x' || key === 'X') {
-        e.preventDefault();
-        onToggleSelect?.();
-        return;
-      }
-
-      // 6. Assign to Me: Space
-      if (key === ' ') {
-        e.preventDefault();
-        onAssignMe?.();
-        return;
-      }
-
-      // 7. Priority 1-4
-      if (key === '1') {
-        e.preventDefault();
-        onSetPriority?.('LOW');
-        return;
-      }
-      if (key === '2') {
-        e.preventDefault();
-        onSetPriority?.('MEDIUM');
-        return;
-      }
-      if (key === '3') {
-        e.preventDefault();
-        onSetPriority?.('HIGH');
-        return;
-      }
-      if (key === '4') {
-        e.preventDefault();
-        onSetPriority?.('CRITICAL');
-        return;
-      }
-
-      // 8. Delete / Backspace
-      if (key === 'Backspace' || key === 'Delete') {
-        e.preventDefault();
-        onDeleteIssue?.();
-        return;
-      }
+      if (key === 'c' || key === 'C') return void run(onNewIssue);
+      if (key === 'j' || key === 'J' || key === 'ArrowDown') return void run(onNextIssue);
+      if (key === 'k' || key === 'K' || key === 'ArrowUp') return void run(onPrevIssue);
+      if (key === 'x' || key === 'X') return void run(onToggleSelect);
+      if (key === ' ') return void run(onAssignMe);
+      if (key === '1') return void run(onSetPriority && (() => onSetPriority('LOW')));
+      if (key === '2') return void run(onSetPriority && (() => onSetPriority('MEDIUM')));
+      if (key === '3') return void run(onSetPriority && (() => onSetPriority('HIGH')));
+      if (key === '4') return void run(onSetPriority && (() => onSetPriority('CRITICAL')));
+      if (key === 'Backspace' || key === 'Delete') return void run(onDeleteIssue);
     },
     [
       enabled,

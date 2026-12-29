@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Workspace } from '@/types';
 import { api } from '@/lib/api';
@@ -18,23 +18,28 @@ import {
   Keyboard,
 } from 'lucide-react';
 import { ShortcutsModal } from './ShortcutsModal';
+import { CreateWorkspaceModal } from './CreateWorkspaceModal';
 import { NotificationCenter } from './NotificationCenter';
 
 export function Navbar() {
   const { user, logout, isDemo, exitDemoSandbox } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (user) {
       api.workspaces.list()
         .then(setWorkspaces)
-        .catch(() => {});
+        .catch(() => setWorkspaces([]));
+    } else {
+      setWorkspaces([]);
     }
-  }, [user]);
+  }, [user, pathname, isDemo]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -150,14 +155,17 @@ export function Navbar() {
                     ))}
                   </div>
                   <div className="border-t border-white/[0.08] my-1" />
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setWsDropdownOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 text-xs text-zinc-400 hover:text-zinc-300 hover:bg-white/[0.04] rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWsDropdownOpen(false);
+                      setCreateWorkspaceOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-zinc-400 hover:text-zinc-300 hover:bg-white/[0.04] rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Create New Workspace</span>
-                  </Link>
+                  </button>
                 </div>
               )}
             </div>
@@ -285,6 +293,15 @@ export function Navbar() {
 
       {/* Global Keyboard Shortcuts Modal */}
       <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <CreateWorkspaceModal
+        isOpen={createWorkspaceOpen}
+        onClose={() => setCreateWorkspaceOpen(false)}
+        onCreated={(ws) => {
+          setWorkspaces((prev) => [ws, ...prev.filter((w) => w.id !== ws.id)]);
+          router.push(`/workspaces/${ws.id}`);
+        }}
+      />
     </>
   );
 }

@@ -69,6 +69,8 @@ public class IssueService {
             workspaceSecurityService.requireMembership(project.getWorkspace().getId(), assignee.getId());
         }
 
+        Set<Label> labels = resolveProjectLabels(projectId, request.getLabelIds());
+
         // Generate issue key concurrency-safely
         IssueKeyGenerator.KeyResult keyResult = issueKeyGenerator.generateNextKey(project);
 
@@ -85,8 +87,7 @@ public class IssueService {
                 request.getDueDate()
         );
 
-        if (request.getLabelIds() != null && !request.getLabelIds().isEmpty()) {
-            Set<Label> labels = new HashSet<>(labelRepository.findAllById(request.getLabelIds()));
+        if (!labels.isEmpty()) {
             issue.setLabels(labels);
         }
 
@@ -162,8 +163,7 @@ public class IssueService {
             issue.setAssignee(newAssignee);
         }
         if (request.getLabelIds() != null) {
-            Set<Label> labels = new HashSet<>(labelRepository.findAllById(request.getLabelIds()));
-            issue.setLabels(labels);
+            issue.setLabels(resolveProjectLabels(issue.getProject().getId(), request.getLabelIds()));
         }
         if (request.getDueDate() != null) {
             issue.setDueDate(request.getDueDate());
@@ -234,12 +234,9 @@ public class IssueService {
 
         workspaceSecurityService.validateProjectAccess(issue.getProject(), userId);
 
-        Label label = labelRepository.findById(labelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Label", "id", labelId));
-
-        if (!label.getProject().getId().equals(issue.getProject().getId())) {
-            throw new BadRequestException("Label does not belong to the same project as the issue");
-        }
+        Label label = labelRepository.findByIdAndProjectId(labelId, issue.getProject().getId())
+                .orElseThrow(() -> new BadRequestException(
+                        "Label does not belong to the same project as the issue"));
 
         issue.addLabel(label);
         Issue saved = issueRepository.save(issue);
@@ -253,12 +250,25 @@ public class IssueService {
 
         workspaceSecurityService.validateProjectAccess(issue.getProject(), userId);
 
-        Label label = labelRepository.findById(labelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Label", "id", labelId));
+        Label label = labelRepository.findByIdAndProjectId(labelId, issue.getProject().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Label not found in this project"));
 
         issue.removeLabel(label);
         Issue saved = issueRepository.save(issue);
         return toIssueResponse(saved);
+    }
+
+    /** Every supplied labelId must belong to the issue's project; anything else is rejected
+     *  generically so cross-project label existence is not leaked. */
+    private Set<Label> resolveProjectLabels(UUID projectId, Set<UUID> labelIds) {
+        if (labelIds == null || labelIds.isEmpty()) {
+            return new HashSet<>();
+        }
+        Set<Label> labels = new HashSet<>(labelRepository.findAllByProjectIdAndIdIn(projectId, labelIds));
+        if (labels.size() != labelIds.size()) {
+            throw new BadRequestException("One or more labels do not belong to this project");
+        }
+        return labels;
     }
 
     private IssueResponse toIssueResponse(Issue issue) {

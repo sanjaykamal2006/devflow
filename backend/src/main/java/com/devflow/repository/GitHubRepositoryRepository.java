@@ -20,5 +20,7 @@ public interface GitHubRepositoryRepository extends JpaRepository<GitHubReposito
 
     boolean existsByProjectId(UUID projectId);
 
+    boolean existsByRepoOwnerIgnoreCaseAndRepoNameIgnoreCase(String repoOwner, String repoName);
+
     void deleteByProjectId(UUID projectId);
 }

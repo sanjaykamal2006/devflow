@@ -44,7 +44,7 @@ export function WebhookSettingsCard({
   const handleSave = () => {
     saveWebhookConfig(projectId, config);
     setSaved(true);
-    toast.success('Webhook notification settings saved');
+    toast.success('Saved in this browser only — not shared with your team');
     setTimeout(() => setSaved(false), 2000);
   };
 
@@ -58,7 +58,7 @@ export function WebhookSettingsCard({
       setTesting(true);
       const res = await testWebhookPing(config.url, config.platform);
       if (res.success) {
-        toast.success(`Test ping sent to ${config.platform.toUpperCase()}! Check your channel.`);
+        toast.success(`${res.message} Check your channel.`);
       } else {
         toast.error(res.message);
       }
@@ -77,9 +77,11 @@ export function WebhookSettingsCard({
             <BellRing className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Team Notifications (Webhooks)</h3>
+            <h3 className="text-sm font-semibold text-white">Notifications Webhook (this browser)</h3>
             <p className="text-xs text-zinc-400">
-              Post updates for {projectName} ({projectKey}) to a Discord or Slack channel when issues change.
+              Post updates for {projectName} ({projectKey}) to a Discord or Slack channel when
+              issues change in this browser. The URL and triggers are saved per-browser only
+              (localStorage) — they are not stored on the server or shared with your team.
             </p>
           </div>
         </div>

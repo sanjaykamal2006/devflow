@@ -1,6 +1,6 @@
 # DevFlow
 
-> **A high-performance, lightweight engineering workspace and issue tracking platform for software development teams.**
+> **A small issue tracker for solo developers and small teams** — workspaces, projects, a Kanban board and list view, and one-way GitHub automation. Built while shipping another app alone and losing track of its bugs.
 
 [![DevFlow CI](https://github.com/sanjaykamal2006/devflow/actions/workflows/ci.yml/badge.svg)](https://github.com/sanjaykamal2006/devflow/actions)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -8,508 +8,363 @@
 [![Next.js 15](https://img.shields.io/badge/Next.js-15.1.0-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
-
-## Table of Contents
-
-1. [Overview & Philosophy](#overview--philosophy)
-2. [Key Features & Capabilities](#key-features--capabilities)
-3. [System Architecture](#system-architecture)
-4. [Deep-Dive Engineering Highlights](#deep-dive-engineering-highlights)
-   - [1. Concurrency-Safe Linear Issue Keys](#1-concurrency-safe-linear-issue-keys)
-   - [2. Multi-Tenant Workspace Isolation & Anti-IDOR RBAC](#2-multi-tenant-workspace-isolation--anti-idor-rbac)
-   - [3. Resilient Redis Caching with Graceful Degradation](#3-resilient-redis-caching-with-graceful-degradation)
-   - [4. GitHub Integration with HMAC-SHA256 Webhooks](#4-github-integration-with-hmac-sha256-webhooks)
-   - [5. Native Database Count Query Optimization](#5-native-database-count-query-optimization)
-5. [Database Schema & Data Model](#database-schema--data-model)
-6. [Core Technical Stack](#core-technical-stack)
-7. [Getting Started & Local Setup](#getting-started--local-setup)
-   - [Option A: Running with Docker Compose (Recommended)](#option-a-running-with-docker-compose-recommended)
-   - [Option B: Running from Source](#option-b-running-from-source)
-8. [Automated Testing & Verification (25/25 Passing)](#automated-testing--verification-2525-passing)
-9. [REST API Documentation](#rest-api-documentation)
-10. [Architectural Tradeoffs & Interview Highlights](#architectural-tradeoffs--interview-highlights)
-11. [License](#license)
+Live demo: [devflow-eight-beta.vercel.app](https://devflow-eight-beta.vercel.app) — the sandbox needs no account; its demo data stays in your browser (see [Limitations](#limitations-read-this-before-relying-on-it)).
 
 ---
 
-## Overview & Philosophy
+## What it does
 
-Modern engineering teams often face an unpleasant dichotomy: enterprise trackers like Jira are bloated, slow, and overburdened with configuration bureaucracy, while basic tools like GitHub Issues lack cross-repository workspace isolation, custom project workflows, and unified team management.
+- **Workspaces → projects → issues.** Users belong to workspaces with a role (`OWNER`, `ADMIN`, `MEMBER`). A new account can create its own workspace from the UI. The backend checks workspace membership in the service layer on workspace/project/issue/comment/label requests, including that labels belong to the project they are attached to.
+- **Human-readable issue keys** like `DEV-1`, `DEV-2`, generated sequentially per project with a pessimistic row lock (see below).
+- **Board and list views** of the same issues, with search and filters. Issue statuses are exactly `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`. Priorities are `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Types are `TASK`, `BUG`, `FEATURE`.
+- **Flat comments** on issues (Markdown-rendered), color-coded labels, assignees, and an activity log.
+- **Keyboard shortcuts** in the issue views: `J`/`K` move, `C` creates, `X` toggles selection, `Ctrl/Cmd+K` opens the command menu.
+- **One-way GitHub automation.** Connect a repository to a project and DevFlow reads recent commits from GitHub and receives GitHub webhooks. A commit or merged PR referencing `fixes DEV-1` / `closes DEV-1` / `resolves DEV-1` moves that issue to `DONE` and records the activity. DevFlow never writes back to GitHub — it does not create or update GitHub issues, PRs, or comments. This is inbound only.
+- **Auth** with email + password (BCrypt-hashed), JWT bearer tokens, and rate limiting on the auth and webhook endpoints.
+- **A separate demo sandbox.** Demo mode is explicit and local: it runs on sample data in your browser and never pretends to be a real account. If the real backend is unreachable, real login/save actions fail with an error instead of silently falling back to demo data.
 
-**DevFlow** bridges this gap by delivering the speed and simplicity of Linear combined with robust multi-tenant enterprise engineering:
-- **Clean Workspace & Project Hierarchies**: Multi-tenant workspace isolation with role-based access control (`OWNER`, `ADMIN`, `MEMBER`).
-- **Jira-Style Linear Issue Keys**: Human-friendly keys like `ENG-101` and `PLAT-42` backed by pessimistic row locking to prevent collisions during parallel creation.
-- **Interactive Dual Views**: High-density Kanban board with rapid column navigation actions alongside a filterable, paginated Issue Table.
-- **Bi-Directional GitHub Sync**: Connect GitHub repositories, inspect commits and pull requests, and automatically transition issues when PRs merge or commit messages contain references like `fixes ENG-101`.
-- **Zero-Friction Developer UX**: Instant search, dark-mode native design, and low latency caching.
+## Limitations (read this before relying on it)
+
+DevFlow is a personal project running on free tiers. Honest constraints:
+
+- **Cold starts.** The hosted backend runs on Render's free tier and sleeps when idle; the first request after a while can take tens of seconds while it wakes. The frontend waits and surfaces errors rather than faking success, but it will feel slow.
+- **Demo data is local-only.** Sandbox data lives in your browser, is not shared with anyone, and is lost when browser storage is cleared or the sandbox is reset. It is for trying the UI, not for tracking real work.
+- **No email verification and no password reset/change flow.** If you forget your password there is currently no self-service recovery. Register with an email you control and a password you will remember.
+- **No token revocation.** JWTs are valid until they expire (24h by default). Logout discards the token on the client; there is no server-side denylist or refresh-token rotation.
+- **Coarse permissions.** Any workspace `MEMBER` can create and edit issues and comments; role restrictions mainly guard destructive/admin actions (deleting issues/projects, managing members, connecting GitHub). There is no per-project or per-issue ACL.
+- **No real-time collaboration.** Other people's changes appear on refresh/reload, not live. There are no WebSockets.
+- **GitHub integration is one-way** (inbound webhooks + reading commits), as described above.
+- **Caching is off by default.** Redis support is optional and disabled unless configured (`CACHE_TYPE=redis` plus `REDIS_*`); the default deployment serves everything from PostgreSQL. No performance claim is made for the optional cache.
+- **Schema management is Hibernate `ddl-auto`**, not versioned migrations (no Flyway/Liquibase yet). Back up the database before upgrading.
+- **Free-tier hosting limits** (Render/Vercel/Neon-style plans) cap CPU, memory, connections, and uptime. This is not a high-availability deployment.
 
 ---
 
-## Key Features & Capabilities
-
-| Feature Area | What DevFlow Delivers |
-|---|---|
-| **Multi-Tenancy** | Workspaces isolate users, projects, issues, comments, labels, and activity logs. Users can belong to multiple workspaces with distinct roles. |
-| **RBAC Security** | Fine-grained roles (`OWNER`, `ADMIN`, `MEMBER`). Destructive operations like deleting projects or issues are strictly restricted to `ADMIN` and `OWNER`. |
-| **Linear Issue Keys** | Human-readable keys (`DEV-1`, `DEV-2`) generated sequentially per project using database-level pessimistic locking. |
-| **Dual Issue Views** | **Kanban Board** with quick column transitions (`BACKLOG` $\rightarrow$ `TODO` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `IN_REVIEW` $\rightarrow$ `DONE`) and **Issue Table** with multi-field filtering and pagination. |
-| **Issue Details & Collaboration**| Threaded Markdown comments, custom color-coded labels, priority indicators (`LOW`, `MEDIUM`, `HIGH`, `URGENT`), and issue types (`BUG`, `FEATURE`, `TASK`, `IMPROVEMENT`). |
-| **GitHub Automation** | Ingests GitHub webhooks with HMAC-SHA256 verification. Commits with `fixes KEY-X`, `closes KEY-X`, or `resolves KEY-X` automatically move issues to `DONE`. |
-| **Resilient Infrastructure** | Redis caching with graceful degradation to PostgreSQL; Docker Compose setup with health checks; GitHub Actions CI pipeline. |
-
----
-
-## System Architecture
+## System architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client Layer (Next.js 15 / TypeScript)"]
+    subgraph Client ["Client (Next.js 15 / TypeScript)"]
         UI["Web App (App Router, Tailwind CSS, Lucide Icons)"]
-        AuthContext["Auth Context (JWT Storage & Axios Interceptor)"]
+        API["API client (browser fetch, JWT bearer header)"]
+        Demo["Demo sandbox (local browser data, separate from real accounts)"]
     end
 
-    subgraph Gateway ["Reverse Proxy / Load Balancer"]
-        Nginx["Docker Network / Ingress"]
+    subgraph Backend ["Backend (Spring Boot 3.3.4 / Java 21)"]
+        Security["Spring Security 6 (JWT filter, BCrypt, rate limiting)"]
+        Controllers["REST Controllers (/api/...)"]
+        Services["Services (workspace-membership + role checks, transactions)"]
+        LockMgr["IssueKeyGenerator (pessimistic locking)"]
+        WebhookHandler["GitHubWebhookController (HMAC-SHA256, always verified)"]
     end
 
-    subgraph Backend ["Application Layer (Spring Boot 3.3.4 / Java 21)"]
-        Security["Spring Security 6 (JWT Filter, BCrypt, RBAC)"]
-        Controllers["REST Controllers (Workspaces, Projects, Issues, GitHub)"]
-        Services["Business Services & Transaction Management"]
-        LockMgr["IssueKeyGenerator (Pessimistic Locking)"]
-        CacheMgr["Spring Cache (JSON Serialized, TTL-tuned)"]
-        ErrorHandler["GracefulCacheErrorHandler"]
-        WebhookHandler["GitHubWebhookController (HMAC-SHA256)"]
-    end
+    PG[("PostgreSQL 16")]
+    Redis[("Redis 7 — optional, disabled unless CACHE_TYPE=redis")]
+    GitHub["GitHub (webhooks in, commit reads)"]
 
-    subgraph Data ["Data & Caching Layer"]
-        PG[("PostgreSQL 16 (ACID, UUIDs, Foreign Keys, Indexes)")]
-        Redis[("Redis 7 (LRU Cache, TTL Expiration)")]
-    end
-
-    subgraph External ["External Services"]
-        GitHubAPI["GitHub REST API & Webhooks"]
-    end
-
-    UI --> AuthContext
-    AuthContext --> Nginx
-    Nginx --> Security
+    UI --> API
+    UI -. demo mode only .-> Demo
+    API --> Security
     Security --> Controllers
     Controllers --> Services
     Services --> LockMgr
-    Services --> CacheMgr
-    CacheMgr --> Redis
-    CacheMgr -. Fallback on Redis Failure .-> ErrorHandler
-    ErrorHandler --> PG
-    LockMgr --> PG
     Services --> PG
+    LockMgr --> PG
+    Services -. only if cache enabled .-> Redis
+    GitHub --> WebhookHandler
     WebhookHandler --> Services
-    GitHubAPI --> WebhookHandler
-    Services --> GitHubAPI
+    Services -->|read commits| GitHub
+```
+
+There is no reverse-proxy layer in this repo; the frontend talks to the backend API directly (`NEXT_PUBLIC_API_URL`).
+
+---
+
+## Engineering notes
+
+### 1. Concurrency-safe issue keys
+
+Issues need project-prefixed sequential keys (`DEV-1`, `DEV-2`). `SELECT MAX(issue_number) + 1` races under concurrent creation and produces duplicates. Instead, each project has a `ProjectIssueSequence` row, and `IssueKeyGenerator` increments it under a JPA `PESSIMISTIC_WRITE` lock (`SELECT ... FOR UPDATE`) in its own `REQUIRES_NEW` transaction, so concurrent creators serialize on that one row and get distinct, monotonic keys.
+
+Verified by `IssueKeyGeneratorConcurrencyIntegrationTest`: 10 threads requesting keys simultaneously (synchronized with a `CountDownLatch`) receive `CONCUR-1` through `CONCUR-10` with no duplicates.
+
+### 2. Workspace isolation and roles
+
+Every workspace/project/issue/comment/label operation resolves back to its containing workspace, and `WorkspaceSecurityService` checks that the caller is a member (and, for admin/destructive actions, has a sufficient role) before the service does any work. Label operations are scoped to their project, so a label from another project/workspace cannot be attached or deleted through a different project. Checks are explicit service-layer calls — there is no method-security annotation layer.
+
+This is a membership check per request, not a claim of perfection: permissions inside a workspace are coarse (see Limitations), and you should still review the code before trusting it with anything sensitive.
+
+### 3. GitHub webhooks (inbound, HMAC-verified)
+
+`GitHubWebhookController` (`POST /api/webhooks/github`) verifies the `X-Hub-Signature-256` header on every delivery: it computes HMAC-SHA256 of the raw body with the server-side `GITHUB_WEBHOOK_SECRET` and compares in constant time (`MessageDigest.isEqual`). Deliveries with a missing/invalid signature are rejected; the secret is configured on the server and in the GitHub repo's webhook settings, never derived in the browser.
+
+Commit messages, branch names, and PR titles are scanned for issue keys (`DEV-123`, `[PLAT-42]`, `#CORE-9`); closing keywords (`fixes`, `closes`, `resolves`) move the referenced issue to `DONE` and write a `github_activities` row. A manual "sync" reads recent commits from the GitHub API. Nothing is written back to GitHub.
+
+### 4. Auth details
+
+- Passwords are BCrypt-hashed; login errors are generic (no "user not found" vs "wrong password" distinction).
+- The JWT filter validates the token **and loads the user from the database on each request** (`CustomUserDetailsService.loadUserById`). That is a deliberate trade: one indexed lookup per request, in exchange for deleted/disabled users losing access immediately instead of at token expiry. Tokens themselves are not revocable before expiry (see Limitations).
+- `JWT_SECRET` is required and the backend refuses to start without a strong one (see setup). There is no built-in default secret.
+- Auth and webhook endpoints are rate-limited.
+
+### 5. Count queries
+
+Workspace member/project counts use SQL `COUNT(*)` repository queries (`countByWorkspaceId`) instead of loading entity collections and calling `.size()`.
+
+---
+
+## Data model
+
+```
+users ──< workspace_members >── workspaces ──< projects ──< issues ──< issue_comments
+                                      │              │          ├──< issue_labels >── labels
+                                      │              │          └──< github_activities
+                                      │              ├── project_issue_sequences (last_number per project)
+                                      │              └── github_repositories (connected repo, if any)
+                                      └── owner_id ──> users
+issues: status TODO/IN_PROGRESS/IN_REVIEW/DONE · priority LOW/MEDIUM/HIGH/CRITICAL · type TASK/BUG/FEATURE
+workspace_members.role: OWNER/ADMIN/MEMBER · comments are flat (no parent comment)
 ```
 
 ---
 
-## Deep-Dive Engineering Highlights
-
-### 1. Concurrency-Safe Linear Issue Keys
-
-#### The Problem
-In engineering issue trackers, issues must have project-prefixed sequential keys (e.g., `DEV-1`, `DEV-2`). Naive implementations calculate the next number via:
-```sql
-SELECT MAX(issue_number) FROM issues WHERE project_id = :projectId;
-```
-Under concurrent creation requests (e.g., automated test suites, CI bots, multiple engineers creating tasks simultaneously), this leads to **race conditions**, resulting in duplicate key collisions or database unique constraint crashes.
-
-#### DevFlow Solution
-DevFlow implements an isolated sequence entity `ProjectIssueSequence` managed by `IssueKeyGenerator`:
-
-```java
-@Entity
-@Table(name = "project_issue_sequences")
-public class ProjectIssueSequence {
-    @Id
-    @Column(name = "project_id")
-    private UUID projectId;
-
-    @Column(name = "last_number", nullable = false)
-    private Long lastNumber;
-    // ...
-}
-```
-
-The key generation query uses JPA's `PESSIMISTIC_WRITE` lock:
-```java
-@Lock(LockModeType.PESSIMISTIC_WRITE)
-@Query("SELECT s FROM ProjectIssueSequence s WHERE s.projectId = :projectId")
-Optional<ProjectIssueSequence> findByProjectIdForUpdate(@Param("projectId") UUID projectId);
-```
-
-When an issue is created, `IssueKeyGenerator` executes within a dedicated `REQUIRES_NEW` transaction:
-1. Obtains an exclusive row lock (`SELECT ... FOR UPDATE`) on the project's sequence row.
-2. Increments `last_number` monotonically.
-3. Formats the string `KEY-{number}` (e.g. `DEV-14`).
-4. Commits the sequence transaction, releasing the lock in milliseconds before the parent entity is processed.
-
-**Verification Under Real Concurrency**: Verified by `IssueKeyGeneratorConcurrencyIntegrationTest`. 10 concurrent threads simultaneously requesting issue keys against a relational database with `CountDownLatch` synchronization generate monotonically incrementing keys (`CONCUR-1` through `CONCUR-10`) with zero duplicate-key collisions or database constraint violations.
-
----
-
-### 2. Multi-Tenant Workspace Isolation & Anti-IDOR RBAC
-
-#### The Problem
-A common vulnerability in multi-tenant SaaS architectures is **Insecure Direct Object Reference (IDOR)**: where endpoint handlers take an ID parameter (e.g. `GET /api/issues/{id}` or `GET /api/projects/{id}`) and fetch the entity from the database or a shared cache without verifying that the requesting user belongs to the workspace owning that entity.
-
-#### DevFlow Solution
-DevFlow enforces a strict hierarchical security boundary via `WorkspaceSecurityService`:
-1. **Explicit Ownership Checks**: Every resource hierarchy (`Workspace -> Project -> Issue -> Comment`) is resolved back to its containing `workspaceId`.
-2. **Spring Security Integration**: Controllers use `@PreAuthorize("@workspaceSecurity.canAccessProject(#projectId, principal)")` and `@PreAuthorize("@workspaceSecurity.hasRoleInWorkspace(#workspaceId, 'ADMIN', principal)")`.
-3. **Defense in Depth**: If a user attempts to request an issue or project outside their workspace, `WorkspaceSecurityService` rejects the operation with an `AccessDeniedException`, which maps to `403 Forbidden` with a structured `ErrorResponse`.
-4. **Security-First Caching (Zero IDOR Risk)**: Individual entity lookups (e.g. `ProjectService.getProject`) deliberately avoid naive `@Cacheable` annotations that could serve cached objects across tenant boundaries. Authorization and workspace membership validation are executed on every single query against the database.
-5. **Strict RBAC for Deletions**: Destructive operations are strictly bounded. Deleting an issue is restricted to workspace `ADMIN` or `OWNER` roles (`MEMBER` requests are rejected with `403 Forbidden`).
-6. **Deliberate Service-Layer Cascading Cleanup**: Deleting workspaces or projects triggers explicit hierarchical cleanup of child comments, activities, issues, sequences, labels, and GitHub repository configurations, preventing foreign key integrity crashes.
-
-```
-User Request ──► JwtAuthenticationFilter (extracts user ID)
-                      │
-                      ▼
-               @PreAuthorize Check:
-               WorkspaceSecurityService.canAccessIssue(issueId, principal)
-                      │
-                      ├─► Resolves Issue ──► Project ──► Workspace
-                      │
-                      ├─► Validates User is active member of Workspace?
-                      │     ├── YES ──► Allow execution
-                      │     └── NO  ──► 403 Forbidden (Anti-IDOR protection)
-```
-
----
-
-### 3. Resilient Redis Caching with Graceful Degradation
-
-#### The Problem
-Standard Spring Cache (`@Cacheable`) implementations typically throw an uncaught exception (`RedisConnectionException`) if the Redis instance crashes, undergoes a maintenance failover, or encounters network partitions. This causes critical user-facing endpoints to return `500 Internal Server Error` even when PostgreSQL is completely healthy.
-
-#### DevFlow Solution
-DevFlow implements a custom `GracefulCacheErrorHandler` registered in `RedisConfig`:
-
-```java
-@Configuration
-@EnableCaching
-public class RedisConfig extends CachingConfigurerSupport {
-
-    @Override
-    public CacheErrorHandler errorHandler() {
-        return new GracefulCacheErrorHandler();
-    }
-}
-```
-
-When Redis operations fail, `GracefulCacheErrorHandler`:
-1. Intercepts the failure (`handleCacheGetError`, `handleCachePutError`, `handleCacheEvictError`).
-2. Logs a structured warning with the cache name and key:
-   ```
-   WARN [GracefulCacheErrorHandler] Redis cache GET error for key 'projects:ws-uuid': connection refused. Falling back to DB.
-   ```
-3. Swallows the exception and returns `null` on cache reads.
-
-**Result**: Spring Data JPA transparently executes the underlying SQL query directly against PostgreSQL. The API experiences zero downtime or 500 errors during Redis disruptions.
-
----
-
-### 4. GitHub Integration with HMAC-SHA256 Webhooks
-
-#### The Problem
-Webhook endpoints that receive external push notifications must verify authenticity to prevent malicious actors from forging commit updates or PR merge events.
-
-#### DevFlow Solution
-DevFlow provides a production-grade webhook receiver in `GitHubWebhookController`:
-1. **Cryptographic Verification**: Computes the HMAC-SHA256 digest of the raw request payload using the configured webhook secret and compares it against the `X-Hub-Signature-256` header using `MessageDigest.isEqual` to prevent timing attacks.
-2. **Issue Key Pattern Extractor**: Uses regex `(?i)(?:^|[\s\[\(\{#])([A-Z0-9]{2,10}-\d+)` to identify references in commit messages, branch names, and PR titles.
-3. **Closing Keyword Automation**: Recognizes keywords like `fixes KEY-X`, `closes KEY-X`, and `resolves KEY-X` (via `GitHubIssueKeyExtractor.extractClosingKeys`).
-4. **Automated Issue Workflow**: When closing commits are pushed or pull requests referencing issues are merged into the repository's default branch, DevFlow automatically transitions the referenced issues to `IssueStatus.DONE` and records an immutable audit trail in `github_activities`.
-
----
-
-### 5. Native Database Count Query Optimization
-
-#### The Problem
-Counting members or projects in workspaces by fetching complete entity collections into Java heap memory and calling `.size()` degrades application throughput and triggers excessive memory consumption as teams scale.
-
-#### DevFlow Solution
-DevFlow implements native database count queries in `WorkspaceMemberRepository` and `ProjectRepository`:
-```java
-long countByWorkspaceId(UUID workspaceId);
-```
-In `WorkspaceService`, member and project counts are fetched via SQL `COUNT(*)` operations, eliminating entity hydration overhead and reducing memory pressure to $O(1)$.
-
----
-
-## Database Schema & Data Model
-
-```
- ┌──────────────┐       ┌──────────────────────┐       ┌────────────────────────┐
- │    users     │       │      workspaces      │       │   workspace_members    │
- ├──────────────┤       ├──────────────────────┤       ├────────────────────────┤
- │ id (UUID)    │◄──────┼── owner_id (UUID)    │◄──────┼── workspace_id (UUID)  │
- │ email        │       │   name               │       │   user_id (UUID)       │
- │ password     │       │   slug (unique)      │       │   role (OWNER/ADMIN...)│
- └──────┬───────┘       └──────────┬───────────┘       └────────────────────────┘
-        │                          │
-        │                          ▼
-        │               ┌──────────────────────┐       ┌────────────────────────┐
-        │               │       projects       │       │ project_issue_sequences│
-        │               ├──────────────────────┤       ├────────────────────────┤
-        │               │ id (UUID)            │◄──────┼── project_id (UUID PK) │
-        │               │ workspace_id (UUID)  │       │   last_number (BIGINT) │
-        │               │ project_key (VARCHAR)│       └────────────────────────┘
-        │               │ name                 │
-        │               └──────────┬───────────┘
-        │                          │
-        │                          ▼
-        │               ┌──────────────────────┐       ┌────────────────────────┐
-        │               │        issues        │◄──────┤     issue_labels       │
-        │               ├──────────────────────┤       ├────────────────────────┤
-        ├──────────────►│ id (UUID)            │       │ issue_id (UUID)        │
-        │ (reporter/    │ project_id (UUID)    │       │ label_id (UUID)        │
-        │  assignee)    │ issue_key (unique)   │       └────────────────────────┘
-        │               │ status (BACKLOG...)  │
-        │               │ priority (HIGH...)   │       ┌────────────────────────┐
-        │               │ issue_type (BUG...)  │       │     issue_comments     │
-        │               └──────────┬───────────┘       ├────────────────────────┤
-        │                          │                   │ id (UUID)              │
-        │                          ├──────────────────►│ issue_id (UUID)        │
-        │                          │                   │ author_id (UUID)       │
-        │                          ▼                   └────────────────────────┘
-        │               ┌──────────────────────┐
-        │               │  github_activities   │       ┌────────────────────────┐
-        │               ├──────────────────────┤       │  github_repositories   │
-        │               │ id (UUID)            │       ├────────────────────────┤
-        └──────────────►│ issue_id (UUID)      │       │ id (UUID)              │
-                        │ activity_type        │◄──────┼── project_id (UUID)    │
-                        │ commit_hash / pr_num │       │   repo_url, repo_name  │
-                        └──────────────────────┘       └────────────────────────┘
-```
-
----
-
-## Core Technical Stack
+## Tech stack
 
 ### Backend
-- **Java 21**: Pattern matching, record types, immutable data structures.
-- **Spring Boot 3.3.4**: Embedded Tomcat, Actuator health endpoints, modular configuration.
-- **Spring Security 6 & JJWT (0.12.6)**: Stateless JWT token provider, Bearer authentication filter, method-level `@PreAuthorize`.
-- **Spring Data JPA & Hibernate 6**: Pessimistic locking, specifications, indexes, foreign key relationships.
-- **PostgreSQL 16**: Relational storage, UUIDs, sequences, foreign key constraints.
-- **Redis 7 & Spring Data Redis**: Cache layer with polymorphic Jackson serialization and custom TTL configuration.
-- **Maven**: Reproducible compilation and dependency management.
+- **Java 21, Spring Boot 3.3.4** (embedded Tomcat, Actuator health)
+- **Spring Security 6 + JJWT 0.12.6** — JWT bearer filter, BCrypt
+- **Spring Data JPA / Hibernate 6** — pessimistic locking, specifications
+- **PostgreSQL 16**
+- **Redis 7 (optional)** — only used if `CACHE_TYPE=redis`; disabled by default
+- **Maven**
 
 ### Frontend
-- **Next.js 15.1.0 (App Router)**: Fast Server Components and responsive Client Components with React 19.
-- **TypeScript**: End-to-end type safety for API requests, responses, and state models.
-- **Tailwind CSS**: Dense, clean, developer-focused utility styling tailored for dark environments.
-- **Lucide React**: Crisp, modern icon set.
-- **Axios**: HTTP client with request/response interceptors for JWT token injection and error normalization.
+- **Next.js 15.1 (App Router), React 19, TypeScript 5**
+- **Tailwind CSS 3.4, Lucide React**
+- **Browser `fetch`** for API calls
 
 ### Infrastructure & CI
-- **Docker & Multi-Stage Dockerfiles**: Optimized Temurin 21 JRE container (~200MB) and standalone Node.js runner (~120MB).
-- **Docker Compose**: Orchestrates PostgreSQL, Redis, Backend, and Frontend with healthcheck dependency gates.
-- **GitHub Actions**: Automated CI matrix executing backend integration tests against live PostgreSQL & Redis service containers and frontend linting/compilation.
+- **Docker / Docker Compose** — PostgreSQL, backend, frontend (and a Redis container that stays unused unless caching is enabled)
+- **GitHub Actions** — backend tests against PostgreSQL/Redis service containers, frontend lint/build
+- Hosted demo: frontend on Vercel, backend on Render free tier (hence cold starts)
 
 ---
 
-## Getting Started & Local Setup
+## Getting started
 
-### Option A: Running with Docker Compose (Recommended)
+### Environment variables
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/sanjaykamal2006/devflow.git
-   cd devflow
-   ```
+Copy `.env.example` to `.env` and fill it in. The important ones:
 
-2. **Configure environment variables**:
-   ```bash
-   cp .env.example .env
-   ```
+| Variable | Required | Notes |
+|---|---|---|
+| `JWT_SECRET` | **Yes** | Signing secret, at least 32 characters. Backend fails fast at startup if missing/weak — there is no default. Generate one: `openssl rand -base64 48` |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_PORT` | For Docker Compose | Database credentials for the Compose PostgreSQL container. Pick your own password; don't reuse the example. |
+| `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | Running backend directly / production | JDBC URL (e.g. `jdbc:postgresql://localhost:5432/devflow`) and credentials. Note: the backend reads these `SPRING_DATASOURCE_*` names — a bare `DATABASE_URL` is **not** read. In the `prod` profile, `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` are accepted as fallbacks. |
+| `GITHUB_WEBHOOK_SECRET` | Only for GitHub webhooks | Server-side secret; set the same value in your GitHub repo's webhook settings. Webhook deliveries are rejected if signatures don't verify. Generate: `openssl rand -hex 32` |
+| `GITHUB_TOKEN` | Optional | Raises GitHub API rate limits when reading commits; needed for private repos. |
+| `CORS_ALLOWED_ORIGINS` | Recommended | Comma-separated frontend origins allowed to call the API. |
+| `NEXT_PUBLIC_API_URL` | Frontend | Backend base URL the browser calls, e.g. `http://localhost:8080`. |
+| `JWT_EXPIRATION_MS` | Optional | Token lifetime; default `86400000` (24h). |
+| `PORT` | Optional | Backend port; default `8080`. |
+| `CACHE_TYPE` | Optional | `none` (default, caching disabled) or `redis`. |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Only if `CACHE_TYPE=redis` | Redis connection for the optional cache. |
+| `SPRING_PROFILES_ACTIVE` | Optional | e.g. `prod` for the production profile. |
+| `SPRING_JPA_HIBERNATE_DDL_AUTO` | Optional | Hibernate schema mode; see the `ddl-auto` limitation above. |
 
-3. **Start all services**:
-   ```bash
-   docker compose up --build
-   ```
+Never commit a real `.env`. If a secret was ever committed or shared, rotate it — treat it as compromised.
 
-4. **Access the application**:
-   - **Frontend UI**: [http://localhost:3000](http://localhost:3000)
-   - **Backend API**: [http://localhost:8080/api](http://localhost:8080/api)
-   - **PostgreSQL**: `localhost:5432` (`devflow` / `devflow_secure_password_replace_in_prod`)
-   - **Redis**: `localhost:6379`
+### Option A: Docker Compose
 
----
-
-### Option B: Running from Source
-
-#### Prerequisites
-- Java 21 (Temurin / OpenJDK)
-- Maven 3.9+
-- Node.js 20+ and npm
-- Docker (for PostgreSQL and Redis containers)
-
-#### 1. Start Infrastructure Dependencies
 ```bash
-docker run -d --name devflow-postgres -p 5432:5432 -e POSTGRES_DB=devflow -e POSTGRES_USER=devflow -e POSTGRES_PASSWORD=devflow_secure_password_replace_in_prod postgres:16-alpine
-docker run -d --name devflow-redis -p 6379:6379 redis:7-alpine
+git clone https://github.com/sanjaykamal2006/devflow.git
+cd devflow
+cp .env.example .env
+# edit .env: set JWT_SECRET (openssl rand -base64 48) and POSTGRES_PASSWORD
+docker compose up --build
 ```
 
-#### 2. Start the Spring Boot Backend
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8080/api (health: http://localhost:8080/api/health)
+- PostgreSQL: `localhost:5432`
+
+### Option B: From source
+
+Prerequisites: Java 21, Maven 3.9+, Node.js 20+, and a PostgreSQL 16 database (Docker is the easy way):
+
+```bash
+docker run -d --name devflow-postgres -p 5432:5432 \
+  -e POSTGRES_DB=devflow -e POSTGRES_USER=devflow \
+  -e POSTGRES_PASSWORD=<choose-a-password> postgres:16-alpine
+```
+
+Backend (Redis is not needed; caching is off by default):
+
 ```bash
 cd backend
-mvn clean spring-boot:run
+export JWT_SECRET="$(openssl rand -base64 48)"
+export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/devflow"
+export SPRING_DATASOURCE_USERNAME="devflow"
+export SPRING_DATASOURCE_PASSWORD="<the password you chose>"
+mvn spring-boot:run        # listens on :8080, fails fast if JWT_SECRET is missing/weak
 ```
-The backend initializes the schema, establishes Redis connectivity, and listens on port `8080`.
 
-#### 3. Start the Next.js Frontend
+Frontend:
+
 ```bash
 cd frontend
 npm install
-npm run dev
+NEXT_PUBLIC_API_URL=http://localhost:8080 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+Open http://localhost:3000, register, create a workspace, and add a project.
+
+To enable GitHub automation, also set `GITHUB_WEBHOOK_SECRET` on the backend, connect the repo from the project page, and add a webhook in the GitHub repo pointing at `https://<your-backend>/api/webhooks/github` with the same secret (content type `application/json`, push + pull request events).
 
 ---
 
-## Automated Testing & Verification (25/25 Passing)
+## CLI (experimental)
 
-DevFlow maintains a rigorous automated testing suite covering unit logic, pessimistic locking, API security filters, IDOR prevention, cascading deletions, and multi-threaded concurrency:
+`frontend/cli/devflow.mjs` is a small, dependency-free Node 18+ companion for the real API. It is experimental: it covers login, listing a project's issues, creating an issue, and moving an issue to `IN_PROGRESS`/`DONE` by key. Every command talks to the backend under `/api/...`; if a request fails, the CLI prints the error and exits non-zero — it never invents a success or falls back to fake data. The one exception is `demo`, which prints clearly-labelled sample data offline and touches nothing.
+
+```bash
+node frontend/cli/devflow.mjs login            # prompts for API URL, email, password
+node frontend/cli/devflow.mjs list DEV         # issues in project DEV
+node frontend/cli/devflow.mjs create "Fix login redirect" DEV
+node frontend/cli/devflow.mjs start DEV-1      # IN_PROGRESS + git branch feature/dev-1
+node frontend/cli/devflow.mjs done DEV-1       # DONE
+node frontend/cli/devflow.mjs whoami
+node frontend/cli/devflow.mjs logout
+```
+
+Config (API URL + token) is stored in `~/.devflowrc.json` (mode `0600`); `DEVFLOW_API_URL` / `DEVFLOW_TOKEN` environment variables override it. Against the hosted backend, expect the first command after idle to wait out a Render cold start.
+
+---
+
+## Tests
+
+Backend tests (25+; the table below is the original 25-test suite, newer fix-round tests are additional):
 
 ```bash
 cd backend
 mvn test
 ```
 
-### Verified Test Suite Breakdown (25/25 Passing — 100%)
-
-| Test Class | Category | What It Verifies | Tests |
+| Test class | Category | What it verifies | Tests |
 |---|---|---|:---:|
-| `IssueKeyGeneratorConcurrencyIntegrationTest` | Concurrency | 10 parallel threads with `CountDownLatch` generate monotonic keys (`CONCUR-1` to `CONCUR-10`) with zero duplicate-key collisions | 1 |
-| `DeletionAndRbacIntegrationTest` | Security & DB | Rejects `MEMBER` issue deletion (`403 Forbidden`); confirms `ADMIN`/`OWNER` deletion; verifies cascading cleanup for workspaces, projects, issues, comments, activities | 4 |
-| `GitHubWebhookAutomationIntegrationTest` | Integration | Commits with `fixes`, `closes`, `resolves` and merged PRs advance issues to `IssueStatus.DONE` and record audit entries | 1 |
-| `AuthControllerIntegrationTest` | API Integration | End-to-end user registration, login, password encryption with BCrypt, and JWT token issuance | 4 |
-| `IssueApiIntegrationTest` | API Integration | Full lifecycle test creating workspace, project, issue; asserts IDOR rejection when accessed with non-member credentials | 1 |
-| `AuthServiceTest` | Unit | Registration validation, BCrypt password hashing, JWT generation, duplicate email rejection | 4 |
-| `GitHubIssueKeyExtractorTest` | Unit | Regex extraction of keys (`DEV-123`, `[PLAT-42]`, `#CORE-9`) and closing syntax across edge-case strings | 5 |
-| `IssueKeyGeneratorTest` | Unit | Atomic incrementation and pessimistic write locking under race-condition simulations | 2 |
-| `IssueServiceTest` | Unit | Status transitions, label associations, and assignee assignments | 2 |
-| `WorkspaceSecurityServiceTest` | Unit | RBAC boundaries (`OWNER`, `ADMIN`, `MEMBER`) and cross-workspace access denials | 4 |
+| `IssueKeyGeneratorConcurrencyIntegrationTest` | Concurrency | 10 parallel threads generate monotonic keys (`CONCUR-1`–`CONCUR-10`), no duplicates | 1 |
+| `DeletionAndRbacIntegrationTest` | Security & DB | `MEMBER` issue deletion rejected (403); `ADMIN`/`OWNER` allowed; cascading cleanup | 4 |
+| `GitHubWebhookAutomationIntegrationTest` | Integration | `fixes`/`closes`/`resolves` commits and merged PRs move issues to `DONE` | 1 |
+| `AuthControllerIntegrationTest` | API integration | Register/login flow and JWT issuance | 1 |
+| `IssueApiIntegrationTest` | API integration | Workspace → project → issue lifecycle; non-member access rejected | 1 |
+| `AuthServiceTest` | Unit | Registration validation, BCrypt hashing, duplicate-email rejection | 4 |
+| `GitHubIssueKeyExtractorTest` | Unit | Issue-key and closing-keyword extraction edge cases | 5 |
+| `IssueKeyGeneratorTest` | Unit | Sequential key incrementation | 2 |
+| `IssueServiceTest` | Unit | Issue service behaviour | 2 |
+| `WorkspaceSecurityServiceTest` | Unit | Role boundaries and cross-workspace denial | 4 |
+| **Total (original suite)** | | | **25** |
 
-### Frontend Quality Verification
+Frontend checks:
+
 ```bash
 cd frontend
 npm run lint
 npm run build
 ```
-Enforces zero ESLint warnings, TypeScript strict mode compliance, and Next.js 15 App Router production optimization across all 9 static and dynamic routes.
 
 ---
 
-## REST API Documentation
+## REST API
 
-All endpoints return JSON responses. Protected endpoints require the header `Authorization: Bearer <token>`.
+All endpoints return JSON (`{ success, message, data, timestamp }`; lists are paged). Protected endpoints require `Authorization: Bearer <token>`. Base path is `/api`.
 
-### Authentication (`/api/auth`, `/api/users`)
-| Method | Endpoint | Description | Auth Required |
+### Auth & users
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | Register a new user | No |
-| `POST` | `/api/auth/login` | Authenticate and obtain JWT token | No |
-| `GET` | `/api/users/me` | Fetch currently authenticated user profile | Yes |
+| `POST` | `/api/auth/register` | Register (no email verification) | No |
+| `POST` | `/api/auth/login` | Login, returns JWT | No |
+| `POST` | `/api/auth/logout` | Logout (client discards token; no server revocation) | Yes |
+| `GET` | `/api/users/me` | Current user profile | Yes |
+| `PATCH` | `/api/users/me` | Update profile | Yes |
+| `GET` | `/api/health` | Health check | No |
 
-### Workspaces (`/api/workspaces`)
-| Method | Endpoint | Description | Auth Required |
+### Workspaces
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `GET` | `/api/workspaces` | List all workspaces where user is a member | Yes |
-| `POST` | `/api/workspaces` | Create a new workspace (creator becomes OWNER) | Yes |
-| `GET` | `/api/workspaces/{id}` | Get workspace details | Yes (Member) |
-| `PATCH` | `/api/workspaces/{id}` | Update workspace name/slug | Yes (ADMIN/OWNER) |
-| `DELETE` | `/api/workspaces/{id}` | Delete workspace and all associated projects & issues | Yes (OWNER) |
-| `GET` | `/api/workspaces/{id}/members` | List members of a workspace | Yes (Member) |
-| `POST` | `/api/workspaces/{id}/members` | Add a member by email | Yes (ADMIN/OWNER) |
-| `PATCH` | `/api/workspaces/{id}/members/{userId}` | Update member role | Yes (ADMIN/OWNER) |
-| `DELETE` | `/api/workspaces/{id}/members/{userId}` | Remove a member from workspace | Yes (ADMIN/OWNER) |
+| `GET` | `/api/workspaces` | Workspaces you belong to | Yes |
+| `POST` | `/api/workspaces` | Create workspace (you become `OWNER`) | Yes |
+| `GET` | `/api/workspaces/{id}` | Workspace details | Member |
+| `PATCH` | `/api/workspaces/{id}` | Rename workspace | ADMIN/OWNER |
+| `DELETE` | `/api/workspaces/{id}` | Delete workspace and its contents | OWNER |
+| `GET` | `/api/workspaces/{id}/members` | List members | Member |
+| `POST` | `/api/workspaces/{id}/members` | Add member by email | ADMIN/OWNER |
+| `PATCH` | `/api/workspaces/{id}/members/{userId}` | Change member role | ADMIN/OWNER |
+| `DELETE` | `/api/workspaces/{id}/members/{userId}` | Remove member | ADMIN/OWNER |
 
-### Projects (`/api`)
-| Method | Endpoint | Description | Auth Required |
+### Projects
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `GET` | `/api/workspaces/{workspaceId}/projects` | List all projects in a workspace | Yes (Member) |
-| `POST` | `/api/workspaces/{workspaceId}/projects` | Create a project with unique key prefix | Yes (ADMIN/OWNER) |
-| `GET` | `/api/projects/{id}` | Get project overview & statistics | Yes (Member) |
-| `PATCH` | `/api/projects/{id}` | Update project name or description | Yes (ADMIN/OWNER) |
-| `DELETE` | `/api/projects/{id}` | Delete a project and cascade delete issues | Yes (ADMIN/OWNER) |
+| `GET` | `/api/workspaces/{workspaceId}/projects` | List projects | Member |
+| `POST` | `/api/workspaces/{workspaceId}/projects` | Create project | ADMIN/OWNER |
+| `GET` | `/api/projects/{id}` | Project details | Member |
+| `PATCH` | `/api/projects/{id}` | Update project | ADMIN/OWNER |
+| `DELETE` | `/api/projects/{id}` | Delete project and its issues | ADMIN/OWNER |
 
-### Issues (`/api`)
-| Method | Endpoint | Description | Auth Required |
+### Issues
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `GET` | `/api/projects/{projectId}/issues` | Paginated list of issues with filter parameters | Yes (Member) |
-| `POST` | `/api/projects/{projectId}/issues` | Create an issue (generates concurrency-safe key) | Yes (Member) |
-| `GET` | `/api/issues/{id}` | Get full issue details by UUID | Yes (Member) |
-| `GET` | `/api/issues/key/{key}` | Get full issue details by human key (e.g. `DEV-1`) | Yes (Member) |
-| `PATCH` | `/api/issues/{id}` | Update title, description, priority, type | Yes (Member) |
-| `PATCH` | `/api/issues/{id}/status` | Update workflow status (Backlog -> In Progress -> Done) | Yes (Member) |
-| `PATCH` | `/api/issues/{id}/assign` | Assign or unassign issue to a workspace member | Yes (Member) |
-| `DELETE` | `/api/issues/{id}` | Delete an issue | Yes (ADMIN/OWNER) |
-| `POST` | `/api/issues/{id}/labels/{labelId}` | Attach label to issue | Yes (Member) |
-| `DELETE` | `/api/issues/{id}/labels/{labelId}` | Remove label from issue | Yes (Member) |
+| `GET` | `/api/projects/{projectId}/issues` | Paged, filterable issue list | Member |
+| `POST` | `/api/projects/{projectId}/issues` | Create issue (generates key) | Member |
+| `GET` | `/api/issues/{id}` | Issue by UUID | Member |
+| `GET` | `/api/issues/key/{key}` | Issue by key (e.g. `DEV-1`) | Member |
+| `PATCH` | `/api/issues/{id}` | Update title/description/priority/type | Member |
+| `PATCH` | `/api/issues/{id}/status` | Set status (`TODO`/`IN_PROGRESS`/`IN_REVIEW`/`DONE`) | Member |
+| `PATCH` | `/api/issues/{id}/assign` | Assign/unassign | Member |
+| `DELETE` | `/api/issues/{id}` | Delete issue | ADMIN/OWNER |
+| `POST` | `/api/issues/{id}/labels/{labelId}` | Attach label (label must belong to the issue's project) | Member |
+| `DELETE` | `/api/issues/{id}/labels/{labelId}` | Detach label | Member |
 
-### Comments (`/api`)
-| Method | Endpoint | Description | Auth Required |
+### Comments (flat list per issue)
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `GET` | `/api/issues/{issueId}/comments` | List discussion comments on an issue | Yes (Member) |
-| `POST` | `/api/issues/{issueId}/comments` | Add a comment to an issue | Yes (Member) |
-| `PATCH` | `/api/comments/{id}` | Update an existing comment | Yes (Author) |
-| `DELETE` | `/api/comments/{id}` | Delete a comment | Yes (Author/ADMIN) |
+| `GET` | `/api/issues/{issueId}/comments` | List comments | Member |
+| `POST` | `/api/issues/{issueId}/comments` | Add comment | Member |
+| `PATCH` | `/api/comments/{id}` | Edit comment | Author |
+| `DELETE` | `/api/comments/{id}` | Delete comment | Author/ADMIN |
 
-### Labels (`/api/projects/{projectId}/labels`)
-| Method | Endpoint | Description | Auth Required |
+### Labels
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `GET` | `/api/projects/{projectId}/labels` | List labels for a project | Yes (Member) |
-| `POST` | `/api/projects/{projectId}/labels` | Create a custom color-coded label | Yes (Member) |
-| `DELETE` | `/api/projects/{projectId}/labels/{labelId}` | Delete a label | Yes (Member) |
+| `GET` | `/api/projects/{projectId}/labels` | List labels | Member |
+| `POST` | `/api/projects/{projectId}/labels` | Create label | Member |
+| `DELETE` | `/api/projects/{projectId}/labels/{labelId}` | Delete label (scoped to that project) | Member |
 
-### GitHub Integration (`/api`, `/api/webhooks/github`)
-| Method | Endpoint | Description | Auth Required |
+### GitHub (one-way: inbound only)
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `POST` | `/api/projects/{projectId}/github` | Connect a GitHub repository to a project | Yes (ADMIN/OWNER) |
-| `GET` | `/api/projects/{projectId}/github` | Get repository configuration | Yes (Member) |
-| `DELETE` | `/api/projects/{projectId}/github` | Disconnect GitHub repository | Yes (ADMIN/OWNER) |
-| `POST` | `/api/projects/{projectId}/github/sync` | Manually sync recent repository commits | Yes (Member) |
-| `GET` | `/api/issues/{issueId}/github-activity` | Get commit/PR activity linked to an issue | Yes (Member) |
-| `POST` | `/api/webhooks/github` | Webhook receiver with HMAC-SHA256 signature validation | No (Signed payload) |
+| `POST` | `/api/projects/{projectId}/github` | Connect a GitHub repository | ADMIN/OWNER |
+| `GET` | `/api/projects/{projectId}/github` | Connected repository | Member |
+| `DELETE` | `/api/projects/{projectId}/github` | Disconnect repository | ADMIN/OWNER |
+| `POST` | `/api/projects/{projectId}/github/sync` | Read recent commits from GitHub and link activity | Member |
+| `GET` | `/api/issues/{issueId}/github-activity` | Commit/PR activity linked to an issue | Member |
+| `POST` | `/api/webhooks/github` | GitHub webhook receiver; HMAC-SHA256 signature always verified against `GITHUB_WEBHOOK_SECRET` | Signed payload |
 
 ---
 
-## Architectural Tradeoffs & Interview Highlights
+## Tradeoffs
 
-### 1. Pessimistic Locking vs. Distributed Sequence Generators (Snowflake / Redis INCR)
-- **Tradeoff**: Pessimistic row locking on PostgreSQL guarantees sequential gapless keys (`DEV-1, DEV-2, ...`) aligned with team expectations, at the cost of serializing issue creations for the *same* project to a few milliseconds.
-- **Scaling Path**: If project write throughput exceeds hundreds of writes per second, sequence allocation can be batched (e.g. allocating chunks of 50 numbers in Redis or a Hi/Lo sequence generator).
-
-### 2. Stateless JWT vs. Server-Side Sessions
-- **Tradeoff**: Stateless JWT eliminates database read lookups on every request, making horizontal scaling behind a reverse proxy trivial.
-- **Scaling Path**: To enable immediate token revocation upon password change or account deactivation, an explicit Redis token denylist can be checked during filter execution.
-
-### 3. Anti-IDOR Security vs. Aggressive Caching
-- **Tradeoff**: Caching entity lookups (e.g. `getProject`) with `@Cacheable` risks serving data across workspace boundaries if cache keys aren't strictly tenant-scoped. DevFlow prioritizes security by validating permissions on every database lookup, caching only safe project lists.
-
-### 4. Real-time Live Collaboration
-- **Current Architecture**: Optimistic React state updates with low-latency REST synchronization.
-- **Next Step**: Implement Spring WebSocket STOMP messaging with Redis Pub/Sub to broadcast Kanban card status updates in real time across multiple connected clients.
+- **Pessimistic locking for issue keys** guarantees gapless sequential keys per project at the cost of serializing issue creation within a project for the duration of one row update. Fine at this scale; a Hi/Lo allocator would be the next step if a single project ever needed hundreds of creations per second.
+- **JWT + per-request user lookup** trades one indexed DB read per request for immediate effect when a user is deleted/disabled. Tokens can't be revoked early — a denylist would be needed for that.
+- **Caching off by default** keeps workspace-isolation checks simple and always current. Redis can be enabled (`CACHE_TYPE=redis`), but no entity caching is relied on for correctness or claimed for performance.
+- **No real-time updates**: plain REST + refresh. WebSockets are a possible future step, not a current feature.
+- **Free-tier hosting** keeps cost at zero and accepts cold starts and platform limits (see Limitations).
 
 ---
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT — see [LICENSE](LICENSE).

@@ -55,15 +55,15 @@ const INITIAL_ISSUES: DemoIssue[] = [
 const FEATURES: [string, string][] = [
   [
     'Board and list',
-    'The same issues as a Kanban board or a plain list, with filters and saved views for the slices you check every day.',
+    'The same issues as a Kanban board or a plain list, with search and filters. Statuses are just to do, in progress, in review, done.',
   ],
   [
     'Keyboard first',
-    'J and K to move, C to create, X to close, command menu to jump. Capturing a bug takes seconds, in the moment you find it.',
+    'J and K to move, C to create, X to select, Ctrl/Cmd+K for the command menu. Capturing a bug takes seconds, in the moment you find it.',
   ],
   [
     'Workspaces with roles',
-    'Projects sit inside workspaces, and the backend checks access on every request. One workspace never leaks into another.',
+    'Projects sit inside workspaces (owner, admin, member), and the backend checks workspace membership on every request.',
   ],
 ];
 
@@ -262,8 +262,8 @@ export default function LandingPage() {
               </ul>
             </div>
             <p className="mt-4 text-sm text-zinc-500">
-              This list works. Move an issue and it stays moved — in the real workspace, that
-              state is saved and shared with your team.
+              This demo list lives on this page only — reload and it resets. In a real
+              workspace, moves are saved on the server and shared with your team.
             </p>
           </section>
 
@@ -285,7 +285,14 @@ export default function LandingPage() {
               Loop, a ride-sharing app for students, had real users and therefore real bugs —
               scattered across chats, screenshots and memory. DevFlow is the tool that problem
               produced: one place for every issue, small enough that keeping it updated is
-              never the hard part.
+              never the hard part. Connect a GitHub repo and a commit that says
+              &ldquo;fixes DEV-1&rdquo; closes that issue — one-way only; DevFlow never
+              writes back to GitHub.
+            </p>
+            <p className="mt-6 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-500">
+              Honest limits: it runs on free hosting, so the backend can take a while to
+              wake up after idle time; the sandbox is local to your browser; and there is
+              no password-reset flow yet.
             </p>
             <p className="mt-6 text-sm text-zinc-500">
               Built with Next.js, Spring Boot and PostgreSQL.{' '}

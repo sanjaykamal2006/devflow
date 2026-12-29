@@ -16,8 +16,14 @@ import {
   GitHubActivity,
 } from '@/types';
 import { mockStore } from './mock-store';
+import { toast } from 'sonner';
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+
+/** Real-backend requests wait this long: free-tier hosts cold-start slowly. */
+const REQUEST_TIMEOUT_MS = 60_000;
+/** After this long, tell the user the server is probably waking up. */
+const WAKING_NOTICE_MS = 6_000;
 
 export class ApiError extends Error {
   status: number;
@@ -45,7 +51,14 @@ export function setToken(token: string): void {
 export function clearToken(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('devflow_token');
+  localStorage.removeItem('devflow_user');
   clearApiCache();
+}
+
+/** Clear every trace of a session: token, cached user, and the demo flag. */
+export function clearSession(): void {
+  setDemoMode(false);
+  clearToken();
 }
 
 let demoModeActive = false;
@@ -94,7 +107,9 @@ interface CacheEntry {
   timestamp: number;
 }
 const apiCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 60 * 1000; // 60 seconds TTL
+// Short TTL: must stay well under the board's 15s auto-refresh so a
+// refresh actually refetches. Mutations clear the whole cache anyway.
+const CACHE_TTL_MS = 5 * 1000;
 
 export function clearApiCache(): void {
   apiCache.clear();
@@ -108,8 +123,8 @@ export function invalidateCachePrefix(prefix: string): void {
   }
 }
 
-function handleMockFallback<T>(endpoint: string, options: RequestInit = {}): T {
-  demoModeActive = true;
+/** Demo sandbox only. Real mode never falls back to mock data. */
+function handleDemoRequest<T>(endpoint: string, options: RequestInit = {}): T {
   const method = (options.method || 'GET').toUpperCase();
   let body: Record<string, unknown> = {};
   try {
@@ -123,19 +138,18 @@ function handleMockFallback<T>(endpoint: string, options: RequestInit = {}): T {
   // Clean query string from endpoint for routing
   const cleanEndpoint = endpoint.split('?')[0];
 
-  // Auth & Profile
-  if (cleanEndpoint === '/api/auth/register') {
-    return mockStore.register((body.email as string) || 'demo@devflow.io', (body.fullName as string) || 'Demo Developer') as unknown as T;
-  }
-  if (cleanEndpoint === '/api/auth/login') {
-    return mockStore.login((body.email as string) || 'demo@devflow.io') as unknown as T;
+  // Auth & Profile. Demo mode has no accounts: login/register are refused
+  // here so a demo flag can never silently turn into a fake real session.
+  // (AuthContext clears the demo flag before a real login/register.)
+  if (cleanEndpoint === '/api/auth/register' || cleanEndpoint === '/api/auth/login') {
+    throw new ApiError(400, 'DEMO_MODE', 'You are in the demo sandbox. Exit the demo to sign in with a real account.');
   }
   if (cleanEndpoint === '/api/auth/logout') {
     return undefined as unknown as T;
   }
   if (cleanEndpoint === '/api/users/me') {
     if (method === 'PATCH') {
-      return mockStore.updateProfile(body as { fullName?: string; avatarUrl?: string }) as unknown as T;
+      return mockStore.updateProfile(body as { fullName?: string; avatarUrl?: string | null }) as unknown as T;
     }
     return mockStore.getMe() as unknown as T;
   }
@@ -214,24 +228,50 @@ function handleMockFallback<T>(endpoint: string, options: RequestInit = {}): T {
           dueDate?: string;
         }) as unknown as T;
       }
-      return mockStore.listIssues(prjId) as unknown as T;
+      const q = new URLSearchParams(endpoint.split('?')[1] || '');
+      const num = (k: string) => (q.get(k) === null ? undefined : Number(q.get(k)));
+      return mockStore.listIssues(prjId, {
+        status: (q.get('status') as IssueStatus) || undefined,
+        priority: (q.get('priority') as IssuePriority) || undefined,
+        priorities: q.get('priorities')
+          ? (q.get('priorities')!.split(',').filter(Boolean) as IssuePriority[])
+          : undefined,
+        issueType: (q.get('issueType') as IssueType) || undefined,
+        assigneeId: q.get('assigneeId') || undefined,
+        labelId: q.get('labelId') || undefined,
+        labelIds: q.get('labelIds') ? q.get('labelIds')!.split(',').filter(Boolean) : undefined,
+        search: q.get('search') || undefined,
+        page: num('page'),
+        size: num('size'),
+      }) as unknown as T;
     }
     if (sub === 'labels') {
+      const labelId = parts[5];
+      if (labelId && method === 'DELETE') {
+        mockStore.deleteLabel(prjId, labelId);
+        return undefined as unknown as T;
+      }
       if (method === 'POST') {
         return mockStore.createLabel(prjId, body as unknown as { name: string; color?: string }) as unknown as T;
       }
       return mockStore.listLabels(prjId) as unknown as T;
     }
     if (sub === 'github') {
-      return {
-        id: 'gh-1',
-        projectId: prjId,
-        repoOwner: 'demo',
-        repoName: 'devflow-repo',
-        repoUrl: 'https://github.com/demo/devflow-repo',
-        defaultBranch: 'main',
-        lastSyncAt: new Date().toISOString(),
-      } as unknown as T;
+      const action = parts[5];
+      if (action === 'sync' && method === 'POST') {
+        return mockStore.syncGitHub(prjId) as unknown as T;
+      }
+      if (method === 'POST') {
+        return mockStore.connectGitHub(
+          prjId,
+          body as unknown as { owner: string; name: string; webhookSecret?: string }
+        ) as unknown as T;
+      }
+      if (method === 'DELETE') {
+        mockStore.disconnectGitHub(prjId);
+        return undefined as unknown as T;
+      }
+      return mockStore.getGitHubRepo(prjId) as unknown as T;
     }
   }
 
@@ -278,7 +318,7 @@ function handleMockFallback<T>(endpoint: string, options: RequestInit = {}): T {
       return mockStore.listComments(issueId) as unknown as T;
     }
     if (sub === 'github-activity') {
-      return [] as unknown as T;
+      return mockStore.getGitHubActivities(issueId) as unknown as T;
     }
   }
 
@@ -301,9 +341,10 @@ function handleMockFallback<T>(endpoint: string, options: RequestInit = {}): T {
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
 
-  // If in demo sandbox mode, short-circuit network directly to mockStore
+  // Demo sandbox (explicitly entered via "Try the demo sandbox") is the
+  // only path to mock data. Real mode always talks to the real API.
   if (isDemoMode()) {
-    return handleMockFallback<T>(endpoint, options);
+    return handleDemoRequest<T>(endpoint, options);
   }
 
   const token = getToken();
@@ -329,9 +370,27 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
-  // Fast failover timeout (4.5s max instead of 12s) to prevent UI freezing
+  // 60s timeout: the free-tier backend cold-starts slower than a few
+  // seconds. After 6s, tell the user it is probably waking up instead of
+  // failing (or worse, silently swapping in demo data).
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4500);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const wakingId = setTimeout(() => {
+    toast.info('Server is waking up…', {
+      id: 'devflow-api-waking',
+      description: 'Free-tier hosting can take up to a minute on the first request. Still trying — nothing has been saved yet.',
+      duration: REQUEST_TIMEOUT_MS,
+    });
+  }, WAKING_NOTICE_MS);
+  const settle = () => {
+    clearTimeout(timeoutId);
+    clearTimeout(wakingId);
+    toast.dismiss('devflow-api-waking');
+  };
 
   try {
     const response = await fetch(url, {
@@ -339,7 +398,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       headers,
       signal: options.signal || controller.signal,
     });
-    clearTimeout(timeoutId);
+    settle();
 
     const isJson = response.headers.get('content-type')?.includes('application/json');
     const body = isJson ? await response.json() : null;
@@ -351,8 +410,12 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       const fieldErrors = body?.fieldErrors;
 
       if (status === 401 && typeof window !== 'undefined') {
-        if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/register')) {
-          clearToken();
+        const path = window.location.pathname;
+        const onProtected = ['/dashboard', '/workspaces', '/projects', '/issues', '/settings'].some(
+          (p) => path === p || path.startsWith(`${p}/`)
+        );
+        if (onProtected) {
+          clearSession();
           window.location.href = '/login';
         }
       }
@@ -371,35 +434,31 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     if (method === 'GET') {
       apiCache.set(cacheKey, { data: resultData, timestamp: Date.now() });
     } else {
-      // Invalidate cache on mutations
-      if (endpoint.includes('/workspaces')) invalidateCachePrefix('GET:/api/workspaces');
-      if (endpoint.includes('/projects')) {
-        invalidateCachePrefix('GET:/api/projects');
-        invalidateCachePrefix('GET:/api/workspaces');
-      }
-      if (endpoint.includes('/issues')) {
-        invalidateCachePrefix('GET:/api/issues');
-        invalidateCachePrefix('GET:/api/projects');
-      }
+      // Any mutation invalidates every cached GET (profile saves included),
+      // so the next read can never serve pre-save data.
+      clearApiCache();
     }
 
     return resultData;
   } catch (networkError: unknown) {
-    clearTimeout(timeoutId);
+    settle();
     if (networkError instanceof ApiError) {
       throw networkError;
     }
-    // Return stale cache if available when network/server is slow
-    const stale = apiCache.get(cacheKey);
-    if (stale && method === 'GET') {
-      return stale.data as T;
+    // Honest failure. No mock fallback, no stale cache pretending to be
+    // fresh: the caller shows an error and the user can retry.
+    if (timedOut) {
+      throw new ApiError(
+        0,
+        'TIMEOUT',
+        'The server did not respond within 60 seconds — it may still be waking up. Nothing was saved. Please retry.'
+      );
     }
-    // Seamlessly fall back to client-side store without blocking
-    const fallbackData = handleMockFallback<T>(endpoint, options);
-    if (method === 'GET') {
-      apiCache.set(cacheKey, { data: fallbackData, timestamp: Date.now() });
-    }
-    return fallbackData;
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'Could not reach the server. Nothing was saved. Check your connection and retry.'
+    );
   }
 }
 
@@ -419,7 +478,7 @@ export const api = {
       request<void>('/api/auth/logout', { method: 'POST' }),
     getMe: () =>
       request<User>('/api/users/me'),
-    updateProfile: (data: { fullName?: string; avatarUrl?: string }) =>
+    updateProfile: (data: { fullName?: string; avatarUrl?: string | null }) =>
       request<User>('/api/users/me', {
         method: 'PATCH',
         body: JSON.stringify(data),
@@ -484,9 +543,11 @@ export const api = {
       params?: {
         status?: IssueStatus;
         priority?: IssuePriority;
+        priorities?: IssuePriority[];
         issueType?: IssueType;
         assigneeId?: string;
         labelId?: string;
+        labelIds?: string[];
         search?: string;
         page?: number;
         size?: number;
@@ -497,9 +558,11 @@ export const api = {
       if (params) {
         if (params.status) query.set('status', params.status);
         if (params.priority) query.set('priority', params.priority);
+        if (params.priorities?.length) query.set('priorities', params.priorities.join(','));
         if (params.issueType) query.set('issueType', params.issueType);
         if (params.assigneeId) query.set('assigneeId', params.assigneeId);
         if (params.labelId) query.set('labelId', params.labelId);
+        if (params.labelIds?.length) query.set('labelIds', params.labelIds.join(','));
         if (params.search) query.set('search', params.search);
         if (params.page !== undefined) query.set('page', params.page.toString());
         if (params.size !== undefined) query.set('size', params.size.toString());
@@ -595,7 +658,7 @@ export const api = {
 
   github: {
     getRepo: (projectId: string) =>
-      request<GitHubRepository>(`/api/projects/${projectId}/github`),
+      request<GitHubRepository | null>(`/api/projects/${projectId}/github`),
     connect: (projectId: string, data: { owner: string; name: string; webhookSecret?: string }) =>
       request<GitHubRepository>(`/api/projects/${projectId}/github`, {
         method: 'POST',

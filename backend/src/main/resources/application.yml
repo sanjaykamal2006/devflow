@@ -41,24 +41,27 @@ spring:
 
 devflow:
   jwt:
-    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    # Required, >=32 chars, no default: startup fails if JWT_SECRET is unset/weak. Rotate the old public default.
+    secret: ${JWT_SECRET:}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 hours
     issuer: devflow
   github:
     token: ${GITHUB_TOKEN:}
     api-url: https://api.github.com
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
+    # Server token is NOT lent to user-triggered calls unless operator opts in (read-only token only).
+    use-server-token: ${GITHUB_USE_SERVER_TOKEN:false}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://devflow-eight-beta.vercel.app}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://devflow-eight-beta.vercel.app}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info
   endpoint:
     health:
-      show-details: when_authorized
+      show-details: never
   health:
     redis:
       enabled: false

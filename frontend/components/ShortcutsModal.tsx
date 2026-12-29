@@ -16,23 +16,23 @@ interface ShortcutItem {
 
 const SHORTCUTS: ShortcutItem[] = [
   // Navigation
-  { keys: ['J', '↓'], description: 'Focus next issue in list or board', category: 'Navigation' },
-  { keys: ['K', '↑'], description: 'Focus previous issue in list or board', category: 'Navigation' },
-  { keys: ['⌘', 'K'], description: 'Open global command palette', category: 'Navigation' },
-  
+  { keys: ['⌘', 'K'], description: 'Open command palette (anywhere)', category: 'Navigation' },
+  { keys: ['J', '↓'], description: 'Focus next issue (list view)', category: 'Navigation' },
+  { keys: ['K', '↑'], description: 'Focus previous issue (list view)', category: 'Navigation' },
+
   // Actions
-  { keys: ['C'], description: 'Quickly create new issue', category: 'Actions' },
-  { keys: ['X'], description: 'Toggle selection for bulk operations', category: 'Actions' },
-  { keys: ['Space'], description: 'Assign focused issue to current user', category: 'Actions' },
-  { keys: ['1'], description: 'Set priority to Low', category: 'Actions' },
-  { keys: ['2'], description: 'Set priority to Medium', category: 'Actions' },
-  { keys: ['3'], description: 'Set priority to High', category: 'Actions' },
-  { keys: ['4'], description: 'Set priority to Critical', category: 'Actions' },
-  { keys: ['⌫', 'Del'], description: 'Delete focused issue (with confirm)', category: 'Actions' },
-  
+  { keys: ['C'], description: 'Create new issue (dashboard and board)', category: 'Actions' },
+  { keys: ['X'], description: 'Toggle selection for bulk operations (list view)', category: 'Actions' },
+  { keys: ['Space'], description: 'Assign focused issue to you (list view)', category: 'Actions' },
+  { keys: ['1'], description: 'Set priority to Low (list view)', category: 'Actions' },
+  { keys: ['2'], description: 'Set priority to Medium (list view)', category: 'Actions' },
+  { keys: ['3'], description: 'Set priority to High (list view)', category: 'Actions' },
+  { keys: ['4'], description: 'Set priority to Critical (list view)', category: 'Actions' },
+  { keys: ['⌫', 'Del'], description: 'Delete focused issue, with confirm (list view)', category: 'Actions' },
+
   // General
-  { keys: ['?'], description: 'Toggle keyboard shortcuts guide', category: 'General' },
-  { keys: ['Esc'], description: 'Close modals / Clear active selection', category: 'General' },
+  { keys: ['?'], description: 'Toggle this shortcuts guide (board)', category: 'General' },
+  { keys: ['Esc'], description: 'Close dialogs', category: 'General' },
 ];
 
 export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
@@ -72,7 +72,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
             </div>
             <div>
               <h2 id="shortcuts-title" className="text-sm font-semibold text-white">Keyboard Shortcuts</h2>
-              <p className="text-[11px] text-zinc-400 font-mono">Works anywhere in the app, except while typing</p>
+              <p className="text-[11px] text-zinc-400 font-mono">Scope is noted per shortcut; none fire while typing</p>
             </div>
           </div>
           <button
@@ -118,7 +118,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
 
         {/* Footer tip */}
         <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-zinc-500">
-          <span>Press <kbd className="px-1 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300 text-[10px]">?</kbd> anywhere to toggle</span>
+          <span>Press <kbd className="px-1 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300 text-[10px]">?</kbd> on the board to toggle</span>
           <span>Press <kbd className="px-1 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300 text-[10px]">Esc</kbd> to dismiss</span>
         </div>
       </div>

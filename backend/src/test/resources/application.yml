@@ -19,12 +19,13 @@ spring:
 
 devflow:
   jwt:
-    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    secret: test-only-jwt-secret-not-for-production-0123456789
     expiration-ms: 86400000
     issuer: devflow-test
   github:
-    token: test-token
+    token: ${GITHUB_TOKEN:}
     api-url: https://api.github.com
-    webhook-secret: test-secret
+    use-server-token: false
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   cors:
     allowed-origins: http://localhost:3000

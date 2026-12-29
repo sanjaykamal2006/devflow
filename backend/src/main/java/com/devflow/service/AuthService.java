@@ -42,8 +42,14 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
+        if (request.getPassword() == null || request.getPassword().length() < 8
+                || request.getPassword().length() > 72) {
+            throw new com.devflow.exception.BadRequestException(
+                    "Password must be between 8 and 72 characters");
+        }
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new ConflictException("An account with email " + normalizedEmail + " already exists");
+            // Generic message: do not confirm whether the email is registered.
+            throw new ConflictException("Unable to register with the provided details");
         }
 
         User user = new User();

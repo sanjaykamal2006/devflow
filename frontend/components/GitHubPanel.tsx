@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { GitHubActivity, GitHubRepository } from '@/types';
-import { api } from '@/lib/api';
+import { api, isDemoMode } from '@/lib/api';
+import { safeExternalUrl } from '@/lib/safe-url';
 import {
   GitBranch,
   Star,
@@ -39,6 +40,8 @@ export function GitHubPanel({
   const [webhookSecret, setWebhookSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [oneTimeSecret, setOneTimeSecret] = useState<string | null>(null);
+  const demo = isDemoMode();
 
   const handleConnect = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,12 +50,16 @@ export function GitHubPanel({
     setConnecting(true);
     setError(null);
     try {
-      await api.github.connect(projectId, {
+      const connected = await api.github.connect(projectId, {
         owner: owner.trim(),
         name: name.trim(),
         webhookSecret: webhookSecret.trim() || undefined,
       });
-      const successText = `Connected ${owner}/${name} successfully`;
+      // Server-returned secret is shown exactly once, here.
+      setOneTimeSecret(connected?.webhookSecret || null);
+      const successText = demo
+        ? `Connected ${owner}/${name} in the demo (this browser only — no real GitHub link)`
+        : `Connected ${owner}/${name} successfully`;
       setSuccessMsg(successText);
       toast.success(successText);
       setOwner('');
@@ -72,7 +79,9 @@ export function GitHubPanel({
     if (!confirm('Are you sure you want to disconnect this repository?')) return;
     try {
       await api.github.disconnect(projectId);
-      toast.success('GitHub repository disconnected');
+      setOneTimeSecret(null);
+      setSuccessMsg(null);
+      toast.success(demo ? 'Disconnected in the demo' : 'GitHub repository disconnected');
       onRepoUpdated();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to disconnect';
@@ -87,7 +96,10 @@ export function GitHubPanel({
     setSuccessMsg(null);
     try {
       const res = await api.github.sync(projectId);
-      const successText = `Synced! Linked ${res.newlyLinkedCommits} new commit(s).`;
+      const linked = res?.newlyLinkedCommits ?? 0;
+      const successText = demo
+        ? `Demo sync: no real commits are fetched in the sandbox (${linked} linked).`
+        : `Synced! Linked ${linked} new commit(s).`;
       setSuccessMsg(successText);
       toast.success(successText);
       onRepoUpdated();
@@ -109,6 +121,7 @@ export function GitHubPanel({
         </div>
         <p className="text-xs text-zinc-400 mb-4 leading-relaxed">
           Link a GitHub repository to automatically associate commit messages and pull requests referencing issue keys (e.g., <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">#API-37</code> or <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">API-37 Fix bug</code>).
+          {demo && ' In the demo this connection is stored only in this browser and never talks to GitHub.'}
         </p>
 
         {error && (
@@ -190,15 +203,26 @@ export function GitHubPanel({
         <div>
           <div className="flex items-center gap-2">
             <GitBranch className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <a
-              href={repository.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-mono font-semibold text-zinc-100 hover:underline flex items-center gap-1 focus-visible:outline-none rounded"
-            >
-              <span>{repository.repoOwner}/{repository.repoName}</span>
-              <ExternalLink className="w-3 h-3 text-zinc-500" aria-hidden="true" />
-            </a>
+            {safeExternalUrl(repository.repoUrl) ? (
+              <a
+                href={safeExternalUrl(repository.repoUrl) as string}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-mono font-semibold text-zinc-100 hover:underline flex items-center gap-1 focus-visible:outline-none rounded"
+              >
+                <span>{repository.repoOwner}/{repository.repoName}</span>
+                <ExternalLink className="w-3 h-3 text-zinc-500" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="text-xs font-mono font-semibold text-zinc-100">
+                {repository.repoOwner}/{repository.repoName}
+              </span>
+            )}
+            {demo && (
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.08] text-zinc-400">
+                demo · this browser only
+              </span>
+            )}
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.08] text-zinc-400">
               branch: {repository.defaultBranch}
             </span>
@@ -257,6 +281,27 @@ export function GitHubPanel({
         </div>
       )}
 
+      {oneTimeSecret && (
+        <div role="status" className="p-3 rounded-lg bg-[#09090b] border border-amber-800/60 text-xs space-y-1.5">
+          <p className="text-amber-300 font-medium">
+            Webhook secret (shown once — copy it into GitHub now):
+          </p>
+          <div className="flex items-center justify-between gap-2 font-mono">
+            <span className="text-zinc-200 truncate">{oneTimeSecret}</span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(oneTimeSecret);
+                toast.success('Webhook secret copied');
+              }}
+              className="shrink-0 text-zinc-300 underline underline-offset-4 cursor-pointer"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="p-3 rounded-lg bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs font-mono">
           {error}
@@ -282,14 +327,18 @@ export function GitHubPanel({
                     <GitPullRequest className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
-                    <a
-                      href={act.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-zinc-200 hover:underline hover:text-white truncate block"
-                    >
-                      {act.title}
-                    </a>
+                    {safeExternalUrl(act.url) ? (
+                      <a
+                        href={safeExternalUrl(act.url) as string}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-zinc-200 hover:underline hover:text-white truncate block"
+                      >
+                        {act.title}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-zinc-200 truncate block">{act.title}</span>
+                    )}
                     <div className="flex items-center gap-2 text-[10px] text-zinc-400 font-mono mt-1">
                       <span>{act.authorName || 'Unknown'}</span>
                       <span aria-hidden="true">•</span>

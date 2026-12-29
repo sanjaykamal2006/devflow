@@ -17,11 +17,13 @@ import {
 
 const STORAGE_KEY = 'devflow_mock_db_v3';
 
+type MockMember = WorkspaceMember & { workspaceId?: string };
+
 interface MockDatabase {
   currentUser: User | null;
   users: User[];
   workspaces: Workspace[];
-  members: WorkspaceMember[];
+  members: MockMember[];
   projects: Project[];
   issues: Issue[];
   comments: IssueComment[];
@@ -66,21 +68,24 @@ function getInitialDatabase(): MockDatabase {
     updatedAt: new Date().toISOString(),
   };
 
-  const members: WorkspaceMember[] = [
+  const members: MockMember[] = [
     {
       id: 'wsm-1',
+      workspaceId: ws1.id,
       user: defaultUser,
       role: 'OWNER',
       joinedAt: ws1.createdAt,
     },
     {
       id: 'wsm-2',
+      workspaceId: ws1.id,
       user: user2,
       role: 'ADMIN',
       joinedAt: ws1.createdAt,
     },
     {
       id: 'wsm-3',
+      workspaceId: ws1.id,
       user: user3,
       role: 'MEMBER',
       joinedAt: ws1.createdAt,
@@ -311,7 +316,18 @@ function getInitialDatabase(): MockDatabase {
     issues,
     comments,
     labels,
-    githubRepos: [],
+    githubRepos: [
+      {
+        id: 'gh-prj-1',
+        projectId: p1.id,
+        repoOwner: 'demo',
+        repoName: 'devflow-api',
+        repoUrl: 'https://github.com/demo/devflow-api',
+        defaultBranch: 'main',
+        webhookConfigured: false,
+        connectedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+      },
+    ],
     githubActivities: [],
   };
 }
@@ -339,6 +355,17 @@ class MockStore {
     } catch {
       // ignore
     }
+  }
+
+  private membersOf(db: MockDatabase, workspaceId: string): MockMember[] {
+    // Members saved before workspace scoping belong to the first workspace.
+    return db.members.filter(
+      (m) => (m.workspaceId ?? db.workspaces[0]?.id) === workspaceId
+    );
+  }
+
+  private notFound(what: string): never {
+    throw new Error(`${what} not found in the demo sandbox.`);
   }
 
   // Auth
@@ -398,7 +425,7 @@ class MockStore {
     return db.currentUser || db.users[0] || getInitialDatabase().users[0];
   }
 
-  updateProfile(data: { fullName?: string; avatarUrl?: string }): User {
+  updateProfile(data: { fullName?: string; avatarUrl?: string | null }): User {
     const db = this.load();
     const me = this.getMe();
     const user = db.users.find((u) => u.id === me.id) || me;
@@ -415,17 +442,18 @@ class MockStore {
     return db.workspaces.map((ws) => ({
       ...ws,
       projectCount: db.projects.filter((p) => p.workspaceId === ws.id).length,
-      memberCount: db.members.length,
+      memberCount: this.membersOf(db, ws.id).length,
     }));
   }
 
   getWorkspace(id: string): Workspace {
     const db = this.load();
-    const ws = db.workspaces.find((w) => w.id === id) || db.workspaces[0];
+    const ws = db.workspaces.find((w) => w.id === id);
+    if (!ws) this.notFound('Workspace');
     return {
       ...ws,
       projectCount: db.projects.filter((p) => p.workspaceId === ws.id).length,
-      memberCount: db.members.length,
+      memberCount: this.membersOf(db, ws.id).length,
     };
   }
 
@@ -447,6 +475,7 @@ class MockStore {
     db.workspaces.unshift(newWs);
     db.members.push({
       id: `wsm-${Date.now()}`,
+      workspaceId: newWs.id,
       user: me,
       role: 'OWNER',
       joinedAt: new Date().toISOString(),
@@ -465,20 +494,24 @@ class MockStore {
       this.save(db);
       return ws;
     }
-    return db.workspaces[0];
+    return this.notFound('Workspace');
   }
 
   deleteWorkspace(id: string): void {
     const db = this.load();
+    const projectIds = db.projects.filter((p) => p.workspaceId === id).map((p) => p.id);
     db.workspaces = db.workspaces.filter((w) => w.id !== id);
     db.projects = db.projects.filter((p) => p.workspaceId !== id);
+    db.issues = db.issues.filter((i) => !projectIds.includes(i.projectId));
+    db.githubRepos = db.githubRepos.filter((r) => !projectIds.includes(r.projectId));
+    db.members = db.members.filter((m) => (m.workspaceId ?? id) !== id);
     this.save(db);
   }
 
   getWorkspaceMembers(workspaceId: string): WorkspaceMember[] {
     const db = this.load();
-    const ws = db.workspaces.find((w) => w.id === workspaceId);
-    return ws ? db.members : db.members;
+    if (!db.workspaces.some((w) => w.id === workspaceId)) this.notFound('Workspace');
+    return this.membersOf(db, workspaceId);
   }
 
   addMember(workspaceId: string, email: string, role: WorkspaceRole): WorkspaceMember {
@@ -495,8 +528,9 @@ class MockStore {
       createdAt: new Date().toISOString(),
     };
     db.users.push(user);
-    const member: WorkspaceMember = {
+    const member: MockMember = {
       id: `wsm-${Date.now()}`,
+      workspaceId,
       user,
       role,
       joinedAt: new Date().toISOString(),
@@ -508,18 +542,20 @@ class MockStore {
 
   updateMemberRole(workspaceId: string, userId: string, role: WorkspaceRole): WorkspaceMember {
     const db = this.load();
-    const member = db.members.find((m) => m.user.id === userId);
+    const member = this.membersOf(db, workspaceId).find((m) => m.user.id === userId);
     if (member) {
       member.role = role;
       this.save(db);
       return member;
     }
-    return db.members[0];
+    return this.notFound('Member');
   }
 
   removeMember(workspaceId: string, userId: string): void {
     const db = this.load();
-    db.members = db.members.filter((m) => m.user.id !== userId);
+    db.members = db.members.filter(
+      (m) => !((m.workspaceId ?? workspaceId) === workspaceId && m.user.id === userId)
+    );
     const ws = db.workspaces.find((w) => w.id === workspaceId);
     if (ws && ws.memberCount && ws.memberCount > 1) {
       ws.memberCount -= 1;
@@ -545,7 +581,9 @@ class MockStore {
 
   getProject(id: string): Project {
     const db = this.load();
-    const p = db.projects.find((proj) => proj.id === id) || db.projects[0];
+    const found = db.projects.find((proj) => proj.id === id);
+    if (!found) this.notFound('Project');
+    const p = found;
     const pIssues = db.issues.filter((i) => i.projectId === p.id);
     return {
       ...p,
@@ -558,7 +596,8 @@ class MockStore {
   createProject(workspaceId: string, data: { name: string; key: string; description?: string }): Project {
     const db = this.load();
     const me = this.getMe();
-    const ws = db.workspaces.find((w) => w.id === workspaceId) || db.workspaces[0];
+    const ws = db.workspaces.find((w) => w.id === workspaceId);
+    if (!ws) this.notFound('Workspace');
     const newProj: Project = {
       id: `prj-${Date.now()}`,
       workspaceId,
@@ -589,7 +628,7 @@ class MockStore {
       this.save(db);
       return this.getProject(id);
     }
-    return db.projects[0];
+    return this.notFound('Project');
   }
 
   deleteProject(id: string): void {
@@ -605,10 +644,14 @@ class MockStore {
     params?: {
       status?: IssueStatus;
       priority?: IssuePriority;
+      priorities?: IssuePriority[];
       issueType?: IssueType;
       assigneeId?: string;
       labelId?: string;
+      labelIds?: string[];
       search?: string;
+      page?: number;
+      size?: number;
     }
   ): PagedResponse<Issue> {
     const db = this.load();
@@ -620,6 +663,9 @@ class MockStore {
     if (params?.priority) {
       filtered = filtered.filter((i) => i.priority === params.priority);
     }
+    if (params?.priorities?.length) {
+      filtered = filtered.filter((i) => params.priorities!.includes(i.priority));
+    }
     if (params?.issueType) {
       filtered = filtered.filter((i) => i.issueType === params.issueType);
     }
@@ -628,6 +674,11 @@ class MockStore {
     }
     if (params?.labelId) {
       filtered = filtered.filter((i) => i.labels?.some((l) => l.id === params.labelId));
+    }
+    if (params?.labelIds?.length) {
+      filtered = filtered.filter((i) =>
+        i.labels?.some((l) => params.labelIds!.includes(l.id))
+      );
     }
     if (params?.search) {
       const q = params.search.toLowerCase();
@@ -639,19 +690,24 @@ class MockStore {
       );
     }
 
+    const page = Math.max(0, params?.page ?? 0);
+    const size = params?.size && params.size > 0 ? params.size : filtered.length || 1;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / size));
     return {
-      content: filtered,
-      page: 0,
-      size: filtered.length,
+      content: filtered.slice(page * size, page * size + size),
+      page,
+      size,
       totalElements: filtered.length,
-      totalPages: 1,
-      last: true,
+      totalPages,
+      last: page >= totalPages - 1,
     };
   }
 
   getIssue(id: string): Issue {
     const db = this.load();
-    return db.issues.find((i) => i.id === id || i.issueKey === id) || db.issues[0];
+    const issue = db.issues.find((i) => i.id === id || i.issueKey === id);
+    if (!issue) this.notFound('Issue');
+    return issue;
   }
 
   createIssue(
@@ -667,9 +723,12 @@ class MockStore {
     }
   ): Issue {
     const db = this.load();
-    const project = db.projects.find((p) => p.id === projectId) || db.projects[0];
+    const project = db.projects.find((p) => p.id === projectId);
+    if (!project) this.notFound('Project');
     const projectIssues = db.issues.filter((i) => i.projectId === project.id);
-    const nextNumber = projectIssues.length + 1;
+    // Max sequence + 1, so deleting an issue never reuses its key.
+    const nextNumber =
+      projectIssues.reduce((max, i) => Math.max(max, i.sequenceNumber || 0), 0) + 1;
     const me = this.getMe();
     const assignee = data.assigneeId ? db.users.find((u) => u.id === data.assigneeId) : null;
     const selectedLabels = data.labelIds
@@ -740,7 +799,7 @@ class MockStore {
       this.save(db);
       return issue;
     }
-    return db.issues[0];
+    return this.notFound('Issue');
   }
 
   changeIssueStatus(id: string, status: IssueStatus): Issue {
@@ -764,7 +823,7 @@ class MockStore {
       this.save(db);
       return issue;
     }
-    return db.issues[0];
+    return this.notFound('Issue');
   }
 
   removeLabel(issueId: string, labelId: string): Issue {
@@ -776,7 +835,7 @@ class MockStore {
       this.save(db);
       return issue;
     }
-    return db.issues[0];
+    return this.notFound('Issue');
   }
 
   deleteIssue(id: string): void {
@@ -821,7 +880,7 @@ class MockStore {
       this.save(db);
       return comment;
     }
-    return db.comments[0];
+    return this.notFound('Comment');
   }
 
   deleteComment(id: string): void {
@@ -856,7 +915,92 @@ class MockStore {
     return newLbl;
   }
 
+  deleteLabel(projectId: string, labelId: string): void {
+    const db = this.load();
+    db.labels = db.labels.filter((l) => !(l.projectId === projectId && l.id === labelId));
+    db.issues.forEach((i) => {
+      if (i.labels) i.labels = i.labels.filter((l) => l.id !== labelId);
+    });
+    this.save(db);
+  }
+
+  // GitHub (demo): persisted in the mock DB like everything else, so
+  // connect/disconnect stick and nothing hardcoded reappears. Sync is
+  // honest: the demo never talks to GitHub, so it links 0 commits.
+  getGitHubRepo(projectId: string): GitHubRepository | null {
+    const db = this.load();
+    return db.githubRepos.find((r) => r.projectId === projectId) || null;
+  }
+
+  connectGitHub(
+    projectId: string,
+    data: { owner: string; name: string; webhookSecret?: string }
+  ): GitHubRepository {
+    const db = this.load();
+    const project = db.projects.find((p) => p.id === projectId);
+    if (!project) this.notFound('Project');
+    const owner = data.owner.trim();
+    const name = data.name.trim();
+    const repo: GitHubRepository = {
+      id: `gh-${Date.now()}`,
+      projectId,
+      repoOwner: owner,
+      repoName: name,
+      repoUrl: `https://github.com/${owner}/${name}`,
+      defaultBranch: 'main',
+      webhookConfigured: Boolean(data.webhookSecret),
+      connectedAt: new Date().toISOString(),
+      // Demo-only secret, returned once like a real connect response.
+      // If the user supplied their own, it is not echoed back.
+      ...(data.webhookSecret
+        ? {}
+        : {
+            webhookSecret:
+              'demo_whsec_' +
+              Math.random().toString(36).slice(2, 10) +
+              Math.random().toString(36).slice(2, 10),
+          }),
+    };
+    db.githubRepos = db.githubRepos.filter((r) => r.projectId !== projectId);
+    const stored: GitHubRepository = { ...repo };
+    delete stored.webhookSecret;
+    db.githubRepos.push(stored);
+    project.githubConnected = true;
+    this.save(db);
+    return repo;
+  }
+
+  disconnectGitHub(projectId: string): void {
+    const db = this.load();
+    db.githubRepos = db.githubRepos.filter((r) => r.projectId !== projectId);
+    const project = db.projects.find((p) => p.id === projectId);
+    if (project) project.githubConnected = false;
+    this.save(db);
+  }
+
+  syncGitHub(projectId: string): { newlyLinkedCommits: number } {
+    const db = this.load();
+    if (!db.githubRepos.some((r) => r.projectId === projectId)) {
+      throw new Error('No GitHub repository is connected to this project.');
+    }
+    return { newlyLinkedCommits: 0 };
+  }
+
+  getGitHubActivities(issueId: string): GitHubActivity[] {
+    const db = this.load();
+    return db.githubActivities.filter((a) => a.issueId === issueId);
+  }
+
   initDemoSandbox(): { accessToken: string; tokenType: string; user: User } {
+    // Re-entering the sandbox keeps your demo work instead of wiping it.
+    const existing = this.load();
+    if (existing.currentUser?.id === 'demo-user' && existing.workspaces.length > 0) {
+      return {
+        accessToken: 'demo-guest-token',
+        tokenType: 'Bearer',
+        user: existing.currentUser,
+      };
+    }
     const demoUser: User = {
       id: 'demo-user',
       email: 'guest@devflow.io',
@@ -902,11 +1046,11 @@ class MockStore {
       updatedAt: new Date().toISOString(),
     };
 
-    const members: WorkspaceMember[] = [
-      { id: 'wsm-demo', user: demoUser, role: 'ADMIN', joinedAt: ws.createdAt },
-      { id: 'wsm-sarah', user: userSarah, role: 'OWNER', joinedAt: ws.createdAt },
-      { id: 'wsm-alex', user: userAlex, role: 'MEMBER', joinedAt: ws.createdAt },
-      { id: 'wsm-elena', user: userElena, role: 'MEMBER', joinedAt: ws.createdAt },
+    const members: MockMember[] = [
+      { id: 'wsm-demo', workspaceId: ws.id, user: demoUser, role: 'ADMIN', joinedAt: ws.createdAt },
+      { id: 'wsm-sarah', workspaceId: ws.id, user: userSarah, role: 'OWNER', joinedAt: ws.createdAt },
+      { id: 'wsm-alex', workspaceId: ws.id, user: userAlex, role: 'MEMBER', joinedAt: ws.createdAt },
+      { id: 'wsm-elena', workspaceId: ws.id, user: userElena, role: 'MEMBER', joinedAt: ws.createdAt },
     ];
 
     const pQe: Project = {
@@ -1312,7 +1456,28 @@ class MockStore {
       issues,
       comments,
       labels,
-      githubRepos: [],
+      githubRepos: [
+        {
+          id: 'gh-prj-qe',
+          projectId: pQe.id,
+          repoOwner: 'demo',
+          repoName: 'devflow-api',
+          repoUrl: 'https://github.com/demo/devflow-api',
+          defaultBranch: 'main',
+          webhookConfigured: false,
+          connectedAt: pQe.createdAt,
+        },
+        {
+          id: 'gh-prj-ds',
+          projectId: pDs.id,
+          repoOwner: 'demo',
+          repoName: 'devflow-web',
+          repoUrl: 'https://github.com/demo/devflow-web',
+          defaultBranch: 'main',
+          webhookConfigured: false,
+          connectedAt: pDs.createdAt,
+        },
+      ],
       githubActivities: [],
     };
 

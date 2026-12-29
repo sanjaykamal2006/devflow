@@ -61,14 +61,16 @@ class GitHubWebhookAutomationIntegrationTest {
     @DisplayName("Commits with fixes/closes/resolves and merged PRs must transition referenced issues to DONE")
     void testGitHubAutomationStatusTransitions() throws Exception {
         long ts = System.currentTimeMillis();
-        String secret = "test-secret-" + ts;
+        String repoName = "test-repo-" + ts;
 
         User owner = userRepository.save(new User("gh." + ts + "@devflow.local", "hash", "GitHub Tester"));
         WorkspaceResponse ws = workspaceService.createWorkspace(owner.getId(), new CreateWorkspaceRequest("GH WS " + ts, "ghws-" + ts, "Desc"));
         ProjectResponse proj = projectService.createProject(ws.getId(), owner.getId(), new CreateProjectRequest("Auto Project", "AUTO", "Desc"));
 
-        // Connect GitHub Repo
-        gitHubService.connectRepository(proj.getId(), owner.getId(), new ConnectGitHubRepoRequest("test-org", "test-repo", secret));
+        // Connect GitHub Repo: secret is server-generated and returned once.
+        String secret = gitHubService.connectRepository(proj.getId(), owner.getId(),
+                new ConnectGitHubRepoRequest("test-org", repoName, null)).getWebhookSecret();
+        assertThat(secret).isNotBlank();
 
         // Create 5 issues
         IssueResponse issue1 = issueService.createIssue(proj.getId(), owner.getId(), new CreateIssueRequest(
@@ -101,7 +103,7 @@ class GitHubWebhookAutomationIntegrationTest {
             }
           ]
         }
-        """;
+        """.replace("test-org/test-repo", "test-org/" + repoName);
         gitHubService.processWebhook(pushPayload1, calculateHmac(pushPayload1, secret), "push");
 
         Issue updated1 = issueRepository.findById(issue1.getId()).orElseThrow();
@@ -120,7 +122,7 @@ class GitHubWebhookAutomationIntegrationTest {
             }
           ]
         }
-        """;
+        """.replace("test-org/test-repo", "test-org/" + repoName);
         gitHubService.processWebhook(pushPayload2, calculateHmac(pushPayload2, secret), "push");
 
         Issue updated2 = issueRepository.findById(issue2.getId()).orElseThrow();
@@ -139,7 +141,7 @@ class GitHubWebhookAutomationIntegrationTest {
             }
           ]
         }
-        """;
+        """.replace("test-org/test-repo", "test-org/" + repoName);
         gitHubService.processWebhook(pushPayload3, calculateHmac(pushPayload3, secret), "push");
 
         Issue updated3 = issueRepository.findById(issue3.getId()).orElseThrow();
@@ -158,7 +160,7 @@ class GitHubWebhookAutomationIntegrationTest {
             }
           ]
         }
-        """;
+        """.replace("test-org/test-repo", "test-org/" + repoName);
         gitHubService.processWebhook(pushPayload4, calculateHmac(pushPayload4, secret), "push");
 
         Issue updated4 = issueRepository.findById(issue4.getId()).orElseThrow();
@@ -178,7 +180,7 @@ class GitHubWebhookAutomationIntegrationTest {
             "user": { "login": "devlead", "avatar_url": null }
           }
         }
-        """;
+        """.replace("test-org/test-repo", "test-org/" + repoName);
         gitHubService.processWebhook(prPayloadMerged, calculateHmac(prPayloadMerged, secret), "pull_request");
 
         Issue updated5 = issueRepository.findById(issue5.getId()).orElseThrow();

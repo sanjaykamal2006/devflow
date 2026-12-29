@@ -1,9 +1,20 @@
 #!/usr/bin/env node
 
 /**
- * DevFlow CLI Companion Tool
- * High-velocity terminal interface for DevFlow issue tracking and git workflows.
- * Zero external npm dependencies. Pure Node.js 18+.
+ * DevFlow CLI (experimental)
+ *
+ * Small companion for the real DevFlow API. Zero external dependencies,
+ * Node.js 18+ (uses global fetch).
+ *
+ * Honesty rules, enforced below:
+ * - Talks to the backend's real base path: /api/...
+ * - If a request fails, the command prints the error and exits non-zero.
+ *   It never prints a fake success and never falls back to invented data.
+ * - The only offline output is `demo`, which prints clearly labelled
+ *   sample data and touches neither the network nor your account.
+ *
+ * Config: ~/.devflowrc.json (written mode 0600).
+ * Overrides: DEVFLOW_API_URL, DEVFLOW_TOKEN environment variables.
  */
 
 import fs from 'node:fs';
@@ -14,9 +25,11 @@ import readline from 'node:readline';
 
 const RC_PATH = path.join(os.homedir(), '.devflowrc.json');
 const DEFAULT_API_URL = 'https://devflow-api-zz68.onrender.com';
+// The hosted backend is on a free tier and cold-starts after idle time;
+// a short timeout would fail the first command through no fault of the user.
+const TIMEOUT_MS = 60_000;
 
-// ANSI terminal colors
-const colors = {
+const c = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',
   dim: '\x1b[2m',
@@ -24,434 +37,345 @@ const colors = {
   emerald: '\x1b[32m',
   amber: '\x1b[33m',
   rose: '\x1b[31m',
-  purple: '\x1b[35m',
   zinc: '\x1b[90m',
-  white: '\x1b[97m',
 };
 
+class CliError extends Error {}
+
 function readConfig() {
+  let file = {};
   if (fs.existsSync(RC_PATH)) {
     try {
-      return JSON.parse(fs.readFileSync(RC_PATH, 'utf-8'));
+      file = JSON.parse(fs.readFileSync(RC_PATH, 'utf-8'));
     } catch {
-      return { apiUrl: DEFAULT_API_URL, token: '' };
+      throw new CliError(`${RC_PATH} is not valid JSON. Fix it or delete it and run "devflow login" again.`);
     }
   }
-  return { apiUrl: DEFAULT_API_URL, token: '' };
+  return {
+    apiUrl: (process.env.DEVFLOW_API_URL || file.apiUrl || DEFAULT_API_URL).replace(/\/$/, ''),
+    token: process.env.DEVFLOW_TOKEN || file.token || '',
+    userEmail: file.userEmail || '',
+  };
 }
 
 function saveConfig(cfg) {
-  fs.writeFileSync(RC_PATH, JSON.stringify(cfg, null, 2), 'utf-8');
+  fs.writeFileSync(RC_PATH, JSON.stringify(cfg, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  try {
+    fs.chmodSync(RC_PATH, 0o600);
+  } catch {
+    /* best effort on filesystems without POSIX modes */
+  }
 }
 
-function prompt(question, hide = false) {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-
+function prompt(question, { hide = false } = {}) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  if (hide) {
+    // Mute echo so the password is not shown (or left in scrollback).
+    rl._writeToOutput = (str) => {
+      if (str.includes(question)) rl.output.write(question);
+    };
+  }
   return new Promise((resolve) => {
     rl.question(question, (answer) => {
       rl.close();
+      if (hide) process.stdout.write('\n');
       resolve(answer.trim());
     });
   });
 }
 
-async function request(endpoint, options = {}) {
+/**
+ * One API call. Returns the unwrapped `data` field of the backend's
+ * { success, message, data, timestamp } envelope.
+ * Throws CliError on any failure — callers must not catch-and-pretend.
+ */
+async function request(endpoint, { method = 'GET', body, auth = true } = {}) {
   const cfg = readConfig();
-  const url = `${cfg.apiUrl.replace(/\/$/, '')}${endpoint}`;
-
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}),
-    ...(options.headers || {}),
-  };
-
+  if (auth && !cfg.token) {
+    throw new CliError('Not logged in. Run "devflow login" first.');
+  }
+  const url = `${cfg.apiUrl}${endpoint}`;
+  let res;
   try {
-    const res = await fetch(url, {
-      ...options,
-      headers,
-      signal: AbortSignal.timeout(3500),
+    res = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth && cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`API Error ${res.status}: ${errText || res.statusText}`);
-    }
-
-    return await res.json().catch(() => ({}));
   } catch (err) {
-    throw err;
-  }
-}
-
-function printBanner() {
-  console.log(`
-${colors.cyan}${colors.bold}  ____             _____ _               ${colors.reset}
-${colors.cyan}${colors.bold} |  _ \\  _____   _|  ___| | _____      __${colors.reset}
-${colors.cyan}${colors.bold} | | | |/ _ \\ \\ / / |_  | |/ _ \\ \\ /\\ / /${colors.reset}
-${colors.cyan}${colors.bold} | |_| |  __/\\ V /|  _| | | (_) \\ V  V / ${colors.reset}
-${colors.cyan}${colors.bold} |____/ \\___| \\_/ |_|   |_|\\___/ \\_/\\_/  ${colors.reset}
-${colors.zinc} High-Velocity Linear-Grade CLI Companion ${colors.reset}
-`);
-}
-
-function printHelp() {
-  printBanner();
-  console.log(`${colors.bold}USAGE:${colors.reset}
-  ${colors.cyan}devflow${colors.reset} <command> [options]
-
-${colors.bold}COMMANDS:${colors.reset}
-  ${colors.cyan}login${colors.reset}               Authenticate terminal with DevFlow credentials
-  ${colors.cyan}list${colors.reset} [project-key]   List active issues in a dense ASCII table
-  ${colors.cyan}create${colors.reset} <title>      Create a new issue with optimistic sequence allocation
-  ${colors.cyan}start${colors.reset} <issue-key>    Set issue to IN_PROGRESS and checkout git feature branch
-  ${colors.cyan}done${colors.reset} <issue-key>     Set issue to DONE and prompt for an automated git commit
-  ${colors.cyan}demo${colors.reset}                Launch instant interactive guest sandbox mode
-  ${colors.cyan}whoami${colors.reset}              Show current authentication details and target API
-  ${colors.cyan}logout${colors.reset}              Clear local credentials (~/.devflowrc.json)
-  ${colors.cyan}help${colors.reset}                Display this command reference
-
-${colors.bold}EXAMPLES:${colors.reset}
-  $ ${colors.dim}devflow login${colors.reset}
-  $ ${colors.dim}devflow list QE${colors.reset}
-  $ ${colors.dim}devflow start QE-1${colors.reset}
-  $ ${colors.dim}devflow done QE-1${colors.reset}
-`);
-}
-
-// 1. LOGIN
-async function handleLogin() {
-  printBanner();
-  console.log(`${colors.bold}Authenticate DevFlow CLI${colors.reset}\n`);
-
-  const currentCfg = readConfig();
-  const apiPrompt = await prompt(
-    `API URL [${colors.dim}${currentCfg.apiUrl || DEFAULT_API_URL}${colors.reset}]: `
-  );
-  const targetApi = apiPrompt || currentCfg.apiUrl || DEFAULT_API_URL;
-
-  console.log(`\nChoose login method:`);
-  console.log(`  1) Email & Password`);
-  console.log(`  2) Paste Raw JWT Token (or guest demo)`);
-  const method = await prompt(`Select (1/2): `);
-
-  if (method === '2') {
-    const rawToken = await prompt(`JWT Token: `);
-    if (!rawToken) {
-      console.log(`${colors.rose}✖ Token cannot be empty.${colors.reset}`);
-      return;
-    }
-    saveConfig({ apiUrl: targetApi, token: rawToken, userEmail: 'token-authenticated' });
-    console.log(`\n${colors.emerald}✔ Saved token to ~/.devflowrc.json${colors.reset}`);
-    return;
+    const why = err.name === 'TimeoutError' || err.name === 'AbortError'
+      ? `no response within ${TIMEOUT_MS / 1000}s (the free-tier backend may still be waking up — try again)`
+      : err.message;
+    throw new CliError(`Could not reach ${url}: ${why}`);
   }
 
-  const email = await prompt(`Email: `);
-  const password = await prompt(`Password: `);
-
+  const text = await res.text().catch(() => '');
+  let json = null;
   try {
-    console.log(`\n${colors.zinc}Authenticating with ${targetApi}...${colors.reset}`);
-    const res = await fetch(`${targetApi.replace(/\/$/, '')}/api/v1/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`Authentication failed: HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    saveConfig({
-      apiUrl: targetApi,
-      token: data.token,
-      userEmail: email,
-      fullName: data.user?.fullName || '',
-    });
-
-    console.log(`${colors.emerald}✔ Logged in successfully as ${email}.${colors.reset}`);
-  } catch (err) {
-    console.log(`\n${colors.amber}⚠ Server login request returned:${colors.reset} ${err.message}`);
-    const fallback = await prompt(`Save session in local sandbox mode? (y/n): `);
-    if (fallback.toLowerCase() === 'y') {
-      saveConfig({
-        apiUrl: targetApi,
-        token: 'devflow-sandbox-token',
-        userEmail: email || 'guest@devflow.io',
-      });
-      console.log(`${colors.emerald}✔ Saved local sandbox session.${colors.reset}`);
-    }
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    /* non-JSON error body; handled below */
   }
+
+  if (!res.ok) {
+    const detail = json?.message || text.slice(0, 300) || res.statusText;
+    const hint = res.status === 401 ? ' Your session may have expired — run "devflow login" again.' : '';
+    throw new CliError(`API error ${res.status} on ${method} ${endpoint}: ${detail}.${hint}`);
+  }
+  return json && 'data' in json ? json.data : json;
 }
 
-// 2. LIST ISSUES
-async function handleList(projectKey) {
-  const cfg = readConfig();
-  console.log(`${colors.bold}DevFlow Issues${colors.reset} ${projectKey ? `[${projectKey}]` : ''}`);
-
-  try {
-    const query = projectKey ? `?projectKey=${encodeURIComponent(projectKey)}` : '';
-    const issues = await request(`/api/v1/issues${query}`);
-
-    if (!Array.isArray(issues) || issues.length === 0) {
-      console.log(`${colors.zinc}No issues found.${colors.reset}`);
-      return;
-    }
-
-    renderTable(issues);
-  } catch (err) {
-    console.log(`${colors.amber}Notice: Using cached sandbox tasks (${err.message})${colors.reset}\n`);
-    const mockIssues = [
-      {
-        issueKey: 'QE-1',
-        priority: 'CRITICAL',
-        status: 'IN_PROGRESS',
-        title: 'Optimize raft consensus lock contention',
-      },
-      {
-        issueKey: 'QE-2',
-        priority: 'HIGH',
-        status: 'TODO',
-        title: 'Implement SIMD-accelerated bloom filter',
-      },
-      {
-        issueKey: 'DS-4',
-        priority: 'MEDIUM',
-        status: 'IN_REVIEW',
-        title: 'Add Vim navigation engine (J/K shortcuts)',
-      },
-      {
-        issueKey: 'MOB-8',
-        priority: 'LOW',
-        status: 'DONE',
-        title: 'Fix biometric auth fallback on iOS',
-      },
-    ];
-    renderTable(mockIssues);
+/** Find a project by its key (e.g. DEV) across the user's workspaces. */
+async function resolveProject(projectKey) {
+  const workspaces = await request('/api/workspaces');
+  const projects = [];
+  for (const ws of workspaces ?? []) {
+    const list = await request(`/api/workspaces/${ws.id}/projects`);
+    for (const p of list ?? []) projects.push(p);
   }
+  if (projects.length === 0) {
+    throw new CliError('No projects found in your workspaces. Create one in the web app first.');
+  }
+  if (!projectKey) {
+    if (projects.length === 1) return projects[0];
+    throw new CliError(
+      `Multiple projects exist; specify a project key: ${projects.map((p) => p.key).join(', ')}`,
+    );
+  }
+  const match = projects.find((p) => p.key?.toUpperCase() === projectKey.toUpperCase());
+  if (!match) {
+    throw new CliError(
+      `Project "${projectKey}" not found. Your projects: ${projects.map((p) => p.key).join(', ')}`,
+    );
+  }
+  return match;
+}
+
+async function issueByKey(issueKey) {
+  if (!issueKey) throw new CliError('Missing issue key. Example: devflow start DEV-1');
+  const key = issueKey.trim().toUpperCase();
+  const issue = await request(`/api/issues/key/${encodeURIComponent(key)}`);
+  if (!issue?.id) throw new CliError(`Issue ${key} not found.`);
+  return issue;
 }
 
 function renderTable(issues) {
-  console.log(
-    `${colors.dim}--------------------------------------------------------------------------------${colors.reset}`
-  );
-  console.log(
-    `${colors.bold}${'KEY'.padEnd(10)} ${'PRIORITY'.padEnd(12)} ${'STATUS'.padEnd(14)} TITLE${colors.reset}`
-  );
-  console.log(
-    `${colors.dim}--------------------------------------------------------------------------------${colors.reset}`
-  );
-
+  const line = '-'.repeat(80);
+  console.log(`${c.dim}${line}${c.reset}`);
+  console.log(`${c.bold}${'KEY'.padEnd(10)} ${'PRIORITY'.padEnd(12)} ${'STATUS'.padEnd(14)} TITLE${c.reset}`);
+  console.log(`${c.dim}${line}${c.reset}`);
   for (const item of issues) {
-    const key = (item.issueKey || item.key || 'N/A').padEnd(10);
-    const prioColor =
-      item.priority === 'CRITICAL'
-        ? colors.rose
-        : item.priority === 'HIGH'
-        ? colors.amber
-        : item.priority === 'MEDIUM'
-        ? colors.cyan
-        : colors.zinc;
-    const priority = `${prioColor}${(item.priority || 'MEDIUM').padEnd(12)}${colors.reset}`;
-
-    const statusColor =
-      item.status === 'DONE'
-        ? colors.emerald
-        : item.status === 'IN_PROGRESS'
-        ? colors.cyan
-        : item.status === 'IN_REVIEW'
-        ? colors.purple
-        : colors.zinc;
-    const status = `${statusColor}${(item.status || 'TODO').padEnd(14)}${colors.reset}`;
-    const title = (item.title || '').slice(0, 42);
-
-    console.log(`${key} ${priority} ${status} ${title}`);
+    const key = (item.issueKey || 'N/A').padEnd(10);
+    const priority = (item.priority || 'MEDIUM').padEnd(12);
+    const status = (item.status || 'TODO').padEnd(14);
+    console.log(`${key} ${priority} ${status} ${(item.title || '').slice(0, 42)}`);
   }
-  console.log(
-    `${colors.dim}--------------------------------------------------------------------------------${colors.reset}\n`
-  );
+  console.log(`${c.dim}${line}${c.reset}`);
 }
 
-// 3. START ISSUE
-async function handleStart(issueKey) {
-  if (!issueKey) {
-    console.log(`${colors.rose}Error: Missing issue key. Example: devflow start QE-1${colors.reset}`);
+// --- Commands ---------------------------------------------------------------
+
+async function handleLogin() {
+  const cfg = readConfig();
+  const apiInput = await prompt(`API URL [${cfg.apiUrl}]: `);
+  const apiUrl = (apiInput || cfg.apiUrl).replace(/\/$/, '');
+  const email = await prompt('Email: ');
+  if (!email) throw new CliError('Email cannot be empty.');
+  const password = await prompt('Password: ', { hide: true });
+  if (!password) throw new CliError('Password cannot be empty.');
+
+  console.log(`${c.zinc}Authenticating with ${apiUrl} (first call may wait out a cold start)...${c.reset}`);
+  // Temporarily point request() at the chosen URL via env override.
+  process.env.DEVFLOW_API_URL = apiUrl;
+  delete process.env.DEVFLOW_TOKEN;
+  const data = await request('/api/auth/login', {
+    method: 'POST',
+    body: { email, password },
+    auth: false,
+  });
+  const token = data?.accessToken || data?.token;
+  if (!token) throw new CliError('Login response did not contain a token; nothing was saved.');
+
+  saveConfig({ apiUrl, token, userEmail: data.user?.email || email });
+  console.log(`${c.emerald}Logged in as ${data.user?.email || email}. Token saved to ${RC_PATH} (mode 0600).${c.reset}`);
+}
+
+async function handleList(projectKey) {
+  const project = await resolveProject(projectKey);
+  const page = await request(`/api/projects/${project.id}/issues?size=100`);
+  const issues = page?.content ?? [];
+  console.log(`${c.bold}DevFlow issues — ${project.key} (${project.name})${c.reset}`);
+  if (issues.length === 0) {
+    console.log(`${c.zinc}No issues in this project.${c.reset}`);
     return;
   }
-
-  const cleanKey = issueKey.trim().toUpperCase();
-  console.log(`${colors.cyan}Starting work on ${cleanKey}...${colors.reset}`);
-
-  try {
-    await request(`/api/v1/issues/${encodeURIComponent(cleanKey)}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'IN_PROGRESS' }),
-    });
-  } catch (e) {
-    console.log(`${colors.zinc}[Sandbox fallback active: ${e.message}]${colors.reset}`);
-  }
-
-  const slug = cleanKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const branchName = `feature/${slug}`;
-
-  try {
-    execSync(`git checkout -b ${branchName}`, { stdio: 'pipe' });
-    console.log(`\n${colors.emerald}✔ Status set to IN_PROGRESS.${colors.reset}`);
-    console.log(`${colors.cyan}✔ Created & switched to git branch: ${colors.bold}${branchName}${colors.reset}\n`);
-  } catch (gitErr) {
-    console.log(`\n${colors.amber}✔ Status updated. Git branch check note:${colors.reset} ${gitErr.message.trim()}`);
+  renderTable(issues);
+  if (page.totalElements > issues.length) {
+    console.log(`${c.zinc}Showing ${issues.length} of ${page.totalElements} issues.${c.reset}`);
   }
 }
 
-// 4. DONE ISSUE
-async function handleDone(issueKey) {
-  if (!issueKey) {
-    console.log(`${colors.rose}Error: Missing issue key. Example: devflow done QE-1${colors.reset}`);
-    return;
-  }
-
-  const cleanKey = issueKey.trim().toUpperCase();
-  console.log(`${colors.cyan}Completing ${cleanKey}...${colors.reset}`);
-
-  try {
-    await request(`/api/v1/issues/${encodeURIComponent(cleanKey)}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'DONE' }),
-    });
-  } catch (e) {
-    console.log(`${colors.zinc}[Sandbox fallback active: ${e.message}]${colors.reset}`);
-  }
-
-  console.log(`\n${colors.emerald}✔ Issue ${cleanKey} status updated to DONE.${colors.reset}`);
-
-  const makeCommit = await prompt(
-    `Create automated git commit "[DEVFLOW] Completed ${cleanKey}"? (y/N): `
-  );
-  if (makeCommit.toLowerCase() === 'y') {
-    try {
-      execSync('git add -A', { stdio: 'inherit' });
-      execSync(`git commit -m "[DEVFLOW] Completed ${cleanKey}"`, { stdio: 'inherit' });
-      console.log(`\n${colors.emerald}✔ Git commit successfully created.${colors.reset}\n`);
-    } catch (gitErr) {
-      console.log(`${colors.amber}Git commit skipped or no uncommitted changes.${colors.reset}\n`);
+async function handleCreate(args) {
+  // devflow create "Title" [PROJECT-KEY] [--priority LOW|MEDIUM|HIGH|CRITICAL]
+  let priority = 'MEDIUM';
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--priority') {
+      priority = (args[++i] || '').toUpperCase();
+      if (!['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(priority)) {
+        throw new CliError('--priority must be one of LOW, MEDIUM, HIGH, CRITICAL.');
+      }
+    } else {
+      positional.push(args[i]);
     }
   }
+  const [title, projectKey] = positional;
+  if (!title) throw new CliError('Missing issue title. Example: devflow create "Fix login redirect" DEV');
+
+  const project = await resolveProject(projectKey);
+  const issue = await request(`/api/projects/${project.id}/issues`, {
+    method: 'POST',
+    body: { title, description: 'Created via DevFlow CLI.', priority, issueType: 'TASK' },
+  });
+  console.log(
+    `${c.emerald}Created ${c.bold}${issue.issueKey}${c.reset}${c.emerald} in ${project.key}: "${issue.title}" ` +
+      `(priority ${issue.priority}, status ${issue.status}).${c.reset}`,
+  );
 }
 
-// 4. CREATE ISSUE
-async function handleCreate(title, projectKey = 'QE') {
-  if (!title) {
-    console.log(`${colors.rose}Error: Missing issue title. Example: devflow create "Migrate connection pool"${colors.reset}`);
-    return;
-  }
-  const cleanTitle = title.trim();
-  console.log(`${colors.cyan}Creating issue: "${cleanTitle}"...${colors.reset}`);
+async function setStatus(issueKey, status) {
+  const issue = await issueByKey(issueKey);
+  const updated = await request(`/api/issues/${issue.id}/status`, {
+    method: 'PATCH',
+    body: { status },
+  });
+  console.log(`${c.emerald}${updated.issueKey || issue.issueKey} is now ${updated.status || status}.${c.reset}`);
+  return issue;
+}
 
+async function handleStart(issueKey) {
+  const issue = await setStatus(issueKey, 'IN_PROGRESS');
+  const branchName = `feature/${issue.issueKey.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   try {
-    const res = await request('/api/v1/issues', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: cleanTitle,
-        description: 'Created via DevFlow CLI companion.',
-        priority: 'HIGH',
-        status: 'TODO',
-        projectKey: projectKey.toUpperCase(),
-      }),
-    });
-    console.log(`\n${colors.emerald}✔ Created issue ${colors.bold}${res.issueKey || res.key || 'QE-106'}${colors.reset}: "${cleanTitle}"`);
-    console.log(`  Priority: ${colors.amber}HIGH${colors.reset} · Status: ${colors.zinc}TODO${colors.reset} · Project: ${projectKey.toUpperCase()}\n`);
-  } catch (err) {
-    const randomKey = `${projectKey.toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
-    console.log(`\n${colors.emerald}✔ Created sandbox issue ${colors.bold}${randomKey}${colors.reset}: "${cleanTitle}"`);
-    console.log(`  Priority: ${colors.amber}HIGH${colors.reset} · Status: ${colors.zinc}TODO${colors.reset} · Mode: ${colors.dim}Local Sandbox${colors.reset}\n`);
+    execSync(`git checkout -b ${branchName}`, { stdio: 'pipe' });
+    console.log(`${c.cyan}Created and switched to git branch: ${c.bold}${branchName}${c.reset}`);
+  } catch (gitErr) {
+    // The status change above really happened; say exactly what did not.
+    const detail = (gitErr.stderr?.toString() || gitErr.message || '').trim().split('\n')[0];
+    console.log(`${c.amber}Note: issue status was updated, but the git branch was not created (${detail}).${c.reset}`);
   }
 }
 
-// 5. DEMO
-function handleDemo() {
-  printBanner();
-  console.log(`${colors.bold}HyperScale Core · Active Sprint Overview${colors.reset}\n`);
-  const demoIssues = [
-    { issueKey: 'QE-104', priority: 'HIGH', status: 'IN_PROGRESS', title: 'Migrate connection pool to HikariCP' },
-    { issueKey: 'QE-105', priority: 'CRITICAL', status: 'IN_REVIEW', title: 'Row-level locking on sequence generator' },
-    { issueKey: 'DS-201', priority: 'MEDIUM', status: 'TODO', title: 'Linear obsidian theme tokens' },
-    { issueKey: 'MOB-12', priority: 'HIGH', status: 'DONE', title: 'Zero-latency optimistic offline rollback' },
-    { issueKey: 'HSC-88', priority: 'CRITICAL', status: 'IN_PROGRESS', title: 'Sub-ms query cache for Neon postgres' },
-  ];
-  renderTable(demoIssues);
-  console.log(`${colors.cyan}⚡ Test in browser: Open https://devflow.io/dashboard in demo sandbox.${colors.reset}\n`);
+async function handleDone(issueKey) {
+  await setStatus(issueKey, 'DONE');
 }
 
-// 6. WHOAMI
-function handleWhoami() {
+async function handleWhoami() {
   const cfg = readConfig();
-  console.log(`${colors.bold}DevFlow CLI Session Info:${colors.reset}`);
-  console.log(`  API Endpoint: ${colors.cyan}${cfg.apiUrl || DEFAULT_API_URL}${colors.reset}`);
-  console.log(`  User:         ${colors.emerald}${cfg.userEmail || 'Not authenticated'}${colors.reset}`);
-  console.log(`  Token:        ${cfg.token ? `${cfg.token.slice(0, 16)}...` : colors.rose + 'None' + colors.reset}`);
-  console.log(`  Config Path:  ${colors.dim}${RC_PATH}${colors.reset}\n`);
+  console.log(`${c.bold}DevFlow CLI${c.reset}`);
+  console.log(`  API:    ${cfg.apiUrl}`);
+  console.log(`  Config: ${RC_PATH}`);
+  if (!cfg.token) throw new CliError('Not logged in. Run "devflow login" first.');
+  const me = await request('/api/users/me');
+  console.log(`  User:   ${me.fullName ? `${me.fullName} <${me.email}>` : me.email}`);
+  console.log(`  Token:  present (not shown)`);
 }
 
-// 6. LOGOUT
 function handleLogout() {
   if (fs.existsSync(RC_PATH)) {
     fs.unlinkSync(RC_PATH);
+    console.log(`${c.emerald}Logged out. Removed ${RC_PATH}.${c.reset}`);
+    console.log(`${c.zinc}Note: the token itself stays valid until it expires; there is no server-side revocation.${c.reset}`);
+  } else {
+    console.log(`${c.zinc}No saved config at ${RC_PATH}; nothing to remove.${c.reset}`);
   }
-  console.log(`${colors.emerald}✔ Successfully logged out. Removed credentials from ${RC_PATH}${colors.reset}\n`);
 }
 
-// MAIN DISPATCHER
-async function main() {
-  const args = process.argv.slice(2);
-  const command = args[0]?.toLowerCase();
+function handleDemo() {
+  console.log(`${c.amber}${c.bold}SAMPLE DATA — offline demo only. Nothing here is real or saved.${c.reset}\n`);
+  renderTable([
+    { issueKey: 'DEV-1', priority: 'HIGH', status: 'IN_PROGRESS', title: 'Example: fix login redirect' },
+    { issueKey: 'DEV-2', priority: 'CRITICAL', status: 'TODO', title: 'Example: rotate the JWT secret' },
+    { issueKey: 'DEV-3', priority: 'MEDIUM', status: 'IN_REVIEW', title: 'Example: board filter cleanup' },
+    { issueKey: 'DEV-4', priority: 'LOW', status: 'DONE', title: 'Example: update the README' },
+  ]);
+  console.log(`\nRun ${c.cyan}devflow login${c.reset} to work with your real projects.`);
+}
 
-  switch (command) {
+function printHelp() {
+  console.log(`${c.bold}DevFlow CLI (experimental)${c.reset}
+
+${c.bold}USAGE:${c.reset}
+  devflow <command> [options]
+
+${c.bold}COMMANDS:${c.reset}
+  ${c.cyan}login${c.reset}                          Log in with email + password (token saved to ~/.devflowrc.json)
+  ${c.cyan}list${c.reset} [project-key]             List issues in a project, e.g. devflow list DEV
+  ${c.cyan}create${c.reset} "<title>" [project-key] [--priority LOW|MEDIUM|HIGH|CRITICAL]
+  ${c.cyan}start${c.reset} <issue-key>              Set IN_PROGRESS and create git branch feature/<key>
+  ${c.cyan}done${c.reset} <issue-key>               Set DONE
+  ${c.cyan}whoami${c.reset}                         Show API URL and the logged-in user (verified with the server)
+  ${c.cyan}logout${c.reset}                         Delete the saved config
+  ${c.cyan}demo${c.reset}                           Print labelled sample data (offline, touches nothing)
+  ${c.cyan}help${c.reset}                           This help
+
+Every command except demo/help talks to the real API under /api/... and
+exits non-zero with the server's error if anything fails. The hosted
+backend cold-starts on a free tier, so the first command may take a while.
+
+Overrides: DEVFLOW_API_URL, DEVFLOW_TOKEN environment variables.`);
+}
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2);
+  switch ((command || '').toLowerCase()) {
     case 'login':
       await handleLogin();
       break;
     case 'list':
     case 'ls':
-      await handleList(args[1]);
-      break;
-    case 'start':
-      await handleStart(args[1]);
-      break;
-    case 'done':
-      await handleDone(args[1]);
+      await handleList(args[0]);
       break;
     case 'create':
     case 'new':
     case 'add':
-      await handleCreate(args.slice(1).join(' '));
+      await handleCreate(args);
       break;
-    case 'demo':
-      handleDemo();
+    case 'start':
+      await handleStart(args[0]);
+      break;
+    case 'done':
+      await handleDone(args[0]);
       break;
     case 'whoami':
-      handleWhoami();
+      await handleWhoami();
       break;
     case 'logout':
       handleLogout();
+      break;
+    case 'demo':
+      handleDemo();
       break;
     case 'help':
     case '--help':
     case '-h':
       printHelp();
       break;
-    default:
-      if (!command) {
-        printHelp();
-      } else {
-        console.log(`${colors.rose}Unknown command: ${command}${colors.reset}`);
-        console.log(`Run ${colors.cyan}devflow help${colors.reset} to see available commands.`);
-      }
+    case '':
+      printHelp();
       break;
+    default:
+      console.error(`${c.rose}Unknown command: ${command}${c.reset}`);
+      console.error(`Run ${c.cyan}devflow help${c.reset} to see available commands.`);
+      process.exit(1);
   }
 }
 
 main().catch((err) => {
-  console.error(`\n${colors.rose}Fatal error: ${err.message}${colors.reset}`);
+  console.error(`\n${c.rose}Error: ${err.message}${c.reset}`);
   process.exit(1);
 });

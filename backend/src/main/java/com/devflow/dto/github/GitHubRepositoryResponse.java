@@ -15,6 +15,8 @@ public class GitHubRepositoryResponse implements Serializable {
     private String repoUrl;
     private String defaultBranch;
     private boolean webhookConfigured;
+    /** Server-generated webhook secret, populated ONLY in the connect response (shown once). */
+    private String webhookSecret;
     private Instant connectedAt;
 
     // Optional live stats fetched from GitHub API
@@ -105,6 +107,14 @@ public class GitHubRepositoryResponse implements Serializable {
 
     public void setDefaultBranch(String defaultBranch) {
         this.defaultBranch = defaultBranch;
+    }
+
+    public String getWebhookSecret() {
+        return webhookSecret;
+    }
+
+    public void setWebhookSecret(String webhookSecret) {
+        this.webhookSecret = webhookSecret;
     }
 
     public boolean isWebhookConfigured() {

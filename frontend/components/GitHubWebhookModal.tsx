@@ -9,12 +9,18 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { API_BASE_URL, isDemoMode } from '@/lib/api';
 
 interface GitHubWebhookModalProps {
   isOpen: boolean;
   onClose: () => void;
   projectName: string;
   projectKey: string;
+  /**
+   * Secret returned by the server on the connect response. Shown once,
+   * only when provided. DevFlow never derives a secret in the browser.
+   */
+  webhookSecret?: string | null;
 }
 
 export function GitHubWebhookModal({
@@ -22,6 +28,7 @@ export function GitHubWebhookModal({
   onClose,
   projectName,
   projectKey,
+  webhookSecret,
 }: GitHubWebhookModalProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -36,8 +43,8 @@ export function GitHubWebhookModal({
 
   if (!isOpen) return null;
 
-  const webhookUrl = 'https://devflow-api-zz68.onrender.com/api/webhooks/github';
-  const secretKey = 'devflow_gh_' + projectKey.toLowerCase() + '_sec256';
+  const webhookUrl = `${API_BASE_URL}/api/webhooks/github`;
+  const demo = isDemoMode();
 
   const handleCopy = (val: string, field: string) => {
     navigator.clipboard.writeText(val);
@@ -98,17 +105,39 @@ export function GitHubWebhookModal({
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-300">Secret (X-Hub-Signature-256)</label>
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs">
-              <span className="text-zinc-300 truncate mr-2">{secretKey}</span>
-              <button
-                onClick={() => handleCopy(secretKey, 'secret')}
-                className="text-zinc-400 hover:text-zinc-300 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-              >
-                {copiedField === 'secret' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              </button>
-            </div>
+            {webhookSecret ? (
+              <>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs">
+                  <span className="text-zinc-300 truncate mr-2">{webhookSecret}</span>
+                  <button
+                    onClick={() => handleCopy(webhookSecret, 'secret')}
+                    aria-label="Copy webhook secret"
+                    className="text-zinc-400 hover:text-zinc-300 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                  >
+                    {copiedField === 'secret' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-amber-300">
+                  Shown once, from the connect response. Copy it into GitHub now — it will not be displayed again.
+                </p>
+              </>
+            ) : (
+              <p className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] text-xs text-zinc-400 leading-relaxed">
+                Use the secret from the connect response, or the secret you entered when
+                connecting this repository — paste that same value into GitHub. DevFlow does
+                not display it again. If you connected without a secret, disconnect and
+                reconnect with one, then use it here.
+              </p>
+            )}
           </div>
         </div>
+
+        {demo && (
+          <p role="status" className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs text-zinc-300">
+            Demo mode: GitHub webhooks cannot reach the demo sandbox. This setup only takes
+            effect for a real account with a connected repository.
+          </p>
+        )}
 
         {/* Keyword guide */}
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2 text-xs">

@@ -24,10 +24,15 @@ public class JwtTokenProvider {
     private final String issuer;
 
     public JwtTokenProvider(
-            @Value("${devflow.jwt.secret}") String jwtSecret,
+            @Value("${devflow.jwt.secret:}") String jwtSecret,
             @Value("${devflow.jwt.expiration-ms:86400000}") long jwtExpirationInMs,
             @Value("${devflow.jwt.issuer:devflow}") String issuer) {
-        this.key = getSigningKey(jwtSecret);
+        if (jwtSecret == null || jwtSecret.isBlank() || jwtSecret.trim().length() < 32) {
+            // No public default: a missing/weak secret must fail startup, never fall back.
+            throw new IllegalStateException(
+                    "JWT_SECRET (devflow.jwt.secret) must be set to at least 32 characters");
+        }
+        this.key = getSigningKey(jwtSecret.trim());
         this.jwtExpirationInMs = jwtExpirationInMs;
         this.issuer = issuer;
     }

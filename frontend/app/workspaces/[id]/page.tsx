@@ -140,7 +140,16 @@ export default function WorkspaceDetailPage({
   if (!workspace) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">Workspace not found.</p>
+        <p className="text-sm text-zinc-400">{error || 'Workspace not found.'}</p>
+        {error && (
+          <button
+            type="button"
+            onClick={loadData}
+            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
         <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>

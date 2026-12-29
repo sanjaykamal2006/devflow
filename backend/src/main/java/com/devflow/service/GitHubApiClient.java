@@ -22,12 +22,14 @@ public class GitHubApiClient {
     private final RestTemplate restTemplate;
     private final String apiUrl;
     private final String githubToken;
+    private final boolean useServerToken;
     private final ObjectMapper objectMapper;
 
     public GitHubApiClient(
             RestTemplateBuilder builder,
             @Value("${devflow.github.api-url:https://api.github.com}") String apiUrl,
             @Value("${devflow.github.token:}") String githubToken,
+            @Value("${devflow.github.use-server-token:false}") boolean useServerToken,
             ObjectMapper objectMapper) {
         this.restTemplate = builder
                 .setConnectTimeout(Duration.ofSeconds(5))
@@ -35,7 +37,13 @@ public class GitHubApiClient {
                 .build();
         this.apiUrl = apiUrl;
         this.githubToken = githubToken;
+        this.useServerToken = useServerToken;
         this.objectMapper = objectMapper;
+    }
+
+    /** True when an operator token is configured (regardless of whether it may be lent). */
+    public boolean hasToken() {
+        return githubToken != null && !githubToken.isBlank();
     }
 
     public record RepoMeta(
@@ -118,7 +126,10 @@ public class GitHubApiClient {
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.ACCEPT, "application/vnd.github.v3+json");
         headers.set(HttpHeaders.USER_AGENT, "DevFlow-Workspace");
-        if (githubToken != null && !githubToken.isBlank()) {
+        // The server token is not lent to user-triggered calls by default: any user could
+        // otherwise spend its rate limit / reach repos it can access. Operators may opt in
+        // with GITHUB_USE_SERVER_TOKEN=true, and should then use a read-only token only.
+        if (useServerToken && hasToken()) {
             headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + githubToken.trim());
         }
         return headers;

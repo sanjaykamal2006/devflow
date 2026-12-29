@@ -19,6 +19,7 @@ import { PriorityBadge } from '@/components/PriorityBadge';
 import { TypeBadge } from '@/components/TypeBadge';
 import { MarkdownContent, MarkdownEditor } from '@/components/MarkdownContent';
 import { getWebhookConfig, sendWebhookNotification } from '@/lib/webhook-dispatcher';
+import { safeExternalUrl } from '@/lib/safe-url';
 import {
   MessageSquare,
   GitCommit,
@@ -97,7 +98,7 @@ export default function IssueDetailPage({
 
       const [commentsData, actsData, labelsData] = await Promise.all([
         api.comments.list(issueId),
-        api.github.getActivities(issueId).catch(() => []),
+        api.github.getActivities(issueId),
         api.labels.list(issueData.projectId),
       ]);
       setComments(commentsData);
@@ -137,6 +138,10 @@ export default function IssueDetailPage({
           issuePriority: issue.priority,
           issueStatus: newStatus,
           authorName: user?.fullName || 'Engineer',
+        }).then((res) => {
+          if (!res.success && !res.message.startsWith('Skipped')) {
+            toast.error(`Webhook not delivered: ${res.message}`);
+          }
         }).catch(() => {});
       }
     } catch (err: unknown) {
@@ -266,6 +271,10 @@ export default function IssueDetailPage({
           issueTitle: issue.title,
           authorName: user?.fullName || 'Engineer',
           commentBody: newComment.trim(),
+        }).then((res) => {
+          if (!res.success && !res.message.startsWith('Skipped')) {
+            toast.error(`Webhook not delivered: ${res.message}`);
+          }
         }).catch(() => {});
       }
 
@@ -393,7 +402,16 @@ export default function IssueDetailPage({
   if (!issue) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">Issue not found.</p>
+        <p className="text-sm text-zinc-400">{error || 'Issue not found.'}</p>
+        {error && (
+          <button
+            type="button"
+            onClick={loadData}
+            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
         <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
@@ -734,15 +752,19 @@ export default function IssueDetailPage({
                             <GitPullRequest className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0">
-                            <a
-                              href={act.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-medium text-zinc-200 hover:underline hover:text-white flex items-center gap-1.5 truncate"
-                            >
-                              <span>{act.title}</span>
-                              <ExternalLink className="w-3 h-3 text-zinc-500" />
-                            </a>
+                            {safeExternalUrl(act.url) ? (
+                              <a
+                                href={safeExternalUrl(act.url) as string}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-zinc-200 hover:underline hover:text-white flex items-center gap-1.5 truncate"
+                              >
+                                <span>{act.title}</span>
+                                <ExternalLink className="w-3 h-3 text-zinc-500" />
+                              </a>
+                            ) : (
+                              <span className="font-medium text-zinc-200 truncate">{act.title}</span>
+                            )}
                             <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono mt-1">
                               <span>Author: {act.authorName || 'Unknown'}</span>
                               <span>•</span>
@@ -801,12 +823,12 @@ export default function IssueDetailPage({
                             <div className="text-xs text-zinc-300 pt-0.5">
                               <MarkdownContent content={evt.description} />
                             </div>
-                          ) : evt.url ? (
+                          ) : evt.url && safeExternalUrl(evt.url) ? (
                             <div className="text-xs text-zinc-300 flex items-center gap-2">
                               <a
-                                href={evt.url}
+                                href={safeExternalUrl(evt.url) as string}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="text-zinc-100 underline underline-offset-4 hover:text-white flex items-center gap-1 text-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                               >
                                 <span>{evt.description}</span>
