@@ -313,7 +313,8 @@ export default function LandingPage() {
           </section>
         </main>
 
-        <footer className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/[0.08] py-8">
+        <footer className="border-t border-white/[0.08] py-8">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <span className="flex items-center gap-2.5">
             <BrandLogo size="sm" showText={false} />
             <span className="text-sm font-semibold tracking-tight text-white">DevFlow</span>
@@ -338,6 +339,13 @@ export default function LandingPage() {
               Sign in
             </Link>
           </nav>
+          </div>
+          <p className="mt-6 text-sm leading-relaxed text-zinc-400">
+            Built by <span className="font-medium text-zinc-200">Sanjay Kamal S</span>.{' '}
+            <a href="https://github.com/sanjaykamal2006" target="_blank" rel="noopener noreferrer" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>GitHub</a>
+            {' · '}
+            <a href="mailto:sanjaykamal1908@gmail.com" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>sanjaykamal1908@gmail.com</a>
+          </p>
         </footer>
       </div>
 
