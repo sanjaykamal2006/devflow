@@ -29,3 +29,9 @@ devflow:
     webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
   cors:
     allowed-origins: http://localhost:3000
+  rate-limit:
+    login-per-minute: 10000
+    register-per-minute: 10000
+    account-per-minute: 10000
+    webhook-per-minute: 10000
+    general-per-minute: 100000
