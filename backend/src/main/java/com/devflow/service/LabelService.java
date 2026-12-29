@@ -68,8 +68,9 @@ public class LabelService {
 
         workspaceSecurityService.validateProjectAccess(project, userId);
 
-        Label label = labelRepository.findById(labelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Label", "id", labelId));
+        // Scoped to the path project: a label from another project is simply not found here.
+        Label label = labelRepository.findByIdAndProjectId(labelId, projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Label not found in this project"));
 
         labelRepository.delete(label);
     }

@@ -13,6 +13,10 @@ public interface LabelRepository extends JpaRepository<Label, UUID> {
 
     List<Label> findByProjectIdOrderByNameAsc(UUID projectId);
 
+    Optional<Label> findByIdAndProjectId(UUID id, UUID projectId);
+
+    List<Label> findAllByProjectIdAndIdIn(UUID projectId, java.util.Collection<UUID> ids);
+
     Optional<Label> findByProjectIdAndNameIgnoreCase(UUID projectId, String name);
 
     boolean existsByProjectIdAndNameIgnoreCase(UUID projectId, String name);

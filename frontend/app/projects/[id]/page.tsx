@@ -4,7 +4,7 @@ import React, { useEffect, useState, use, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Project, GitHubRepository, Workspace } from '@/types';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { GitHubPanel } from '@/components/GitHubPanel';
 import { WebhookSettingsCard } from '@/components/WebhookSettingsCard';
 import { GitHubWebhookModal } from '@/components/GitHubWebhookModal';
@@ -35,6 +35,7 @@ export default function ProjectOverviewPage({
   const [webhookModalOpen, setWebhookModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [githubLoadError, setGithubLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -48,8 +49,18 @@ export default function ProjectOverviewPage({
       try {
         const repo = await api.github.getRepo(projectId);
         setGitHubRepo(repo);
-      } catch {
+        setGithubLoadError(null);
+      } catch (err: unknown) {
         setGitHubRepo(null);
+        // 404 = simply not connected. Anything else is a real failure and
+        // must not masquerade as "not connected".
+        if (!(err instanceof ApiError && err.status === 404)) {
+          setGithubLoadError(
+            err instanceof Error ? err.message : 'Could not load GitHub connection status.'
+          );
+        } else {
+          setGithubLoadError(null);
+        }
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load project');
@@ -99,7 +110,16 @@ export default function ProjectOverviewPage({
   if (!project) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">Project not found.</p>
+        <p className="text-sm text-zinc-400">{error || 'Project not found.'}</p>
+        {error && (
+          <button
+            type="button"
+            onClick={loadData}
+            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
         <Link href="/dashboard" className="mt-4 inline-block text-xs font-mono text-zinc-300 underline">
           Back to Dashboard
         </Link>
@@ -236,12 +256,25 @@ export default function ProjectOverviewPage({
           <GitBranch className="w-3.5 h-3.5 text-zinc-300" />
           <span>GitHub Integration</span>
         </h2>
-        <GitHubPanel
-          projectId={projectId}
-          repository={gitHubRepo}
-          canManage={canManage}
-          onRepoUpdated={loadData}
-        />
+        {githubLoadError ? (
+          <div role="alert" className="rounded-xl border border-rose-900/60 bg-[#101012] p-4 text-xs text-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span>GitHub connection status could not be loaded: {githubLoadError}</span>
+            <button
+              type="button"
+              onClick={loadData}
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <GitHubPanel
+            projectId={projectId}
+            repository={gitHubRepo}
+            canManage={canManage}
+            onRepoUpdated={loadData}
+          />
+        )}
       </div>
 
       {/* Webhook Notifications Panel */}

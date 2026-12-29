@@ -2,6 +2,7 @@ package com.devflow.config;
 
 import com.devflow.security.JwtAuthenticationEntryPoint;
 import com.devflow.security.JwtAuthenticationFilter;
+import com.devflow.security.RateLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,15 +32,22 @@ public class SecurityConfig {
 
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(
             JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            @Value("${devflow.cors.allowed-origins:http://localhost:3000,http://localhost:3001}") String allowedOriginsStr) {
+            RateLimitFilter rateLimitFilter,
+            // No localhost default: origins must be configured explicitly per environment.
+            @Value("${devflow.cors.allowed-origins:}") String allowedOriginsStr) {
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.allowedOrigins = Arrays.asList(allowedOriginsStr.split(","));
+        this.rateLimitFilter = rateLimitFilter;
+        this.allowedOrigins = allowedOriginsStr == null || allowedOriginsStr.isBlank()
+                ? List.of()
+                : Arrays.stream(allowedOriginsStr.split(","))
+                        .map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
     @Bean
@@ -68,9 +76,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/health/**", "/actuator/health").permitAll()
                         .requestMatchers("/api/webhooks/github").permitAll()
+                        // Metrics are not exposed (see management config); deny explicitly too.
+                        // /actuator/info falls through to authenticated-only below.
+                        .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
                         .anyRequest().authenticated()
                 );
 
+        http.addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

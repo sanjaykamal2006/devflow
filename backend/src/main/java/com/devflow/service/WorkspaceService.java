@@ -121,22 +121,28 @@ public class WorkspaceService {
 
     @Transactional
     public WorkspaceMemberResponse addMember(UUID workspaceId, UUID userId, AddMemberRequest request) {
-        workspaceSecurityService.requireRole(workspaceId, userId, WorkspaceRole.ADMIN);
+        WorkspaceMember requester = workspaceSecurityService.requireRole(workspaceId, userId, WorkspaceRole.ADMIN);
 
         Workspace workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Workspace", "id", workspaceId));
 
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        // Generic failure: do not confirm whether an account exists for the email.
         User targetUser = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("No user found with email " + email));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Unable to add member with the provided details"));
 
         if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.getId())) {
-            throw new ConflictException("User is already a member of this workspace");
+            throw new ConflictException("Unable to add member with the provided details");
         }
 
         WorkspaceRole roleToAdd = request.getRole() != null ? request.getRole() : WorkspaceRole.MEMBER;
         if (roleToAdd == WorkspaceRole.OWNER) {
             throw new BadRequestException("Cannot add user directly as OWNER. Transfer ownership instead.");
+        }
+        // Only the OWNER can grant ADMIN.
+        if (roleToAdd == WorkspaceRole.ADMIN && requester.getRole() != WorkspaceRole.OWNER) {
+            throw new ForbiddenException("Only the workspace owner can add an admin");
         }
 
         WorkspaceMember newMember = new WorkspaceMember(workspace, targetUser, roleToAdd);
@@ -181,6 +187,17 @@ public class WorkspaceService {
 
         if (!isSelf && !isAdminOrOwner) {
             throw new ForbiddenException("You do not have permission to remove members from this workspace");
+        }
+
+        // Only the OWNER can remove an ADMIN (self-removal/leaving is still allowed).
+        if (!isSelf && requester.getRole() != WorkspaceRole.OWNER) {
+            boolean targetIsAdmin = workspaceMemberRepository
+                    .findByWorkspaceIdAndUserId(workspaceId, targetUserId)
+                    .map(m -> m.getRole() == WorkspaceRole.ADMIN)
+                    .orElse(false);
+            if (targetIsAdmin) {
+                throw new ForbiddenException("Only the workspace owner can remove an admin");
+            }
         }
 
         workspaceMemberRepository.deleteByWorkspaceIdAndUserId(workspaceId, targetUserId);

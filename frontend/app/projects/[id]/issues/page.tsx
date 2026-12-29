@@ -54,6 +54,7 @@ export default function ProjectIssuesPage({
   const [typeFilter, setTypeFilter] = useState<IssueType | ''>('');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('');
   const [labelFilter, setLabelFilter] = useState<string>('');
+  const [prioritiesFilter, setPrioritiesFilter] = useState<IssuePriority[]>([]);
 
   // Pagination for table view
   const [page, setPage] = useState(0);
@@ -96,23 +97,31 @@ export default function ProjectIssuesPage({
 
   const fetchIssues = useCallback(async () => {
     try {
+      const multiPriority = prioritiesFilter.length > 0;
       const res = await api.issues.list(projectId, {
         status: statusFilter || undefined,
         priority: priorityFilter || undefined,
+        priorities: multiPriority ? prioritiesFilter : undefined,
         issueType: typeFilter || undefined,
         assigneeId: assigneeFilter || undefined,
         labelId: labelFilter || undefined,
         search: search.trim() || undefined,
-        page: viewMode === 'table' ? page : 0,
-        size: viewMode === 'table' ? 20 : 100, // Fetch up to 100 for Kanban
+        // Multi-priority presets load one big page and filter client-side
+        // too, so they stay correct even if the backend ignores the param.
+        page: viewMode === 'table' && !multiPriority ? page : 0,
+        size: viewMode === 'table' && !multiPriority ? 20 : 100,
       });
-      setIssues(res.content);
-      setTotalPages(res.totalPages);
-      setTotalElements(res.totalElements);
+      const content = multiPriority
+        ? (res.content || []).filter((i) => prioritiesFilter.includes(i.priority))
+        : res.content;
+      setIssues(content);
+      setTotalPages(multiPriority ? 1 : res.totalPages);
+      setTotalElements(multiPriority ? content.length : res.totalElements);
+      setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to fetch issues');
     }
-  }, [projectId, statusFilter, priorityFilter, typeFilter, assigneeFilter, labelFilter, search, page, viewMode]);
+  }, [projectId, statusFilter, priorityFilter, prioritiesFilter, typeFilter, assigneeFilter, labelFilter, search, page, viewMode]);
 
   useEffect(() => {
     loadInitialData();
@@ -146,9 +155,25 @@ export default function ProjectIssuesPage({
     setActivePresetId(preset.id);
     setStatusFilter(preset.statusFilter || '');
     setPriorityFilter(preset.priorityFilter || '');
+    setPrioritiesFilter(preset.prioritiesFilter || []);
+    setTypeFilter((preset.typeFilter as IssueType) || '');
+    setLabelFilter(preset.labelFilter || '');
+    setSearch(preset.searchFilter || '');
     setAssigneeFilter(preset.assigneeFilter || '');
     setPage(0);
   };
+
+  // Command palette "Create Issue" lands here with ?create=1.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('create') === '1') {
+      setCreateModalOpen(true);
+      params.delete('create');
+      const qs = params.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    }
+  }, []);
 
   const handleStatusChange = async (issueId: string, newStatus: IssueStatus) => {
     try {
@@ -170,7 +195,7 @@ export default function ProjectIssuesPage({
   };
 
   const hasActiveFilters = Boolean(
-    search || statusFilter || priorityFilter || typeFilter || assigneeFilter || labelFilter || activePresetId !== 'all'
+    search || statusFilter || priorityFilter || prioritiesFilter.length > 0 || typeFilter || assigneeFilter || labelFilter || activePresetId !== 'all'
   );
 
   const clearFilters = () => {
@@ -178,6 +203,7 @@ export default function ProjectIssuesPage({
     setSearch('');
     setStatusFilter('');
     setPriorityFilter('');
+    setPrioritiesFilter([]);
     setTypeFilter('');
     setAssigneeFilter('');
     setLabelFilter('');
@@ -208,7 +234,16 @@ export default function ProjectIssuesPage({
   if (!project) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">Project not found.</p>
+        <p className="text-sm text-zinc-400">{error || 'Project not found.'}</p>
+        {error && (
+          <button
+            type="button"
+            onClick={loadInitialData}
+            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
         <Link href="/dashboard" className="mt-4 inline-block text-xs font-mono text-zinc-300 underline">
           Back to Dashboard
         </Link>
@@ -243,8 +278,8 @@ export default function ProjectIssuesPage({
               {totalElements} total
             </span>
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 px-2 py-0.5 rounded-md border border-white/[0.08]">
-              <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-zinc-500' : 'bg-emerald-400'}`} aria-hidden="true" />
-              <span>{isDemo ? 'Demo · local' : 'Auto-refresh · 15s'}</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-zinc-500' : error ? 'bg-rose-400' : 'bg-emerald-400'}`} aria-hidden="true" />
+              <span>{isDemo ? 'Demo · local' : error ? 'Connection error' : 'Auto-refresh · 15s'}</span>
             </span>
             <button
               type="button"
@@ -330,6 +365,10 @@ export default function ProjectIssuesPage({
           currentFilters={{
             status: statusFilter,
             priority: priorityFilter,
+            priorities: prioritiesFilter,
+            type: typeFilter,
+            label: labelFilter,
+            search,
             assignee: assigneeFilter,
           }}
         />
@@ -345,6 +384,7 @@ export default function ProjectIssuesPage({
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
+                setActivePresetId('');
                 setPage(0);
               }}
               className="w-full h-9 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-lg pl-9 pr-3 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
@@ -359,6 +399,7 @@ export default function ProjectIssuesPage({
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as IssueStatus | '');
+                setActivePresetId('');
                 setPage(0);
               }}
               className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-2.5 text-xs text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
@@ -376,6 +417,8 @@ export default function ProjectIssuesPage({
               value={priorityFilter}
               onChange={(e) => {
                 setPriorityFilter(e.target.value as IssuePriority | '');
+                setPrioritiesFilter([]);
+                setActivePresetId('');
                 setPage(0);
               }}
               className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-2.5 text-xs text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
@@ -393,6 +436,7 @@ export default function ProjectIssuesPage({
               value={typeFilter}
               onChange={(e) => {
                 setTypeFilter(e.target.value as IssueType | '');
+                setActivePresetId('');
                 setPage(0);
               }}
               className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-2.5 text-xs text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
@@ -409,6 +453,7 @@ export default function ProjectIssuesPage({
               value={assigneeFilter}
               onChange={(e) => {
                 setAssigneeFilter(e.target.value);
+                setActivePresetId('');
                 setPage(0);
               }}
               className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-2.5 text-xs text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
@@ -428,6 +473,7 @@ export default function ProjectIssuesPage({
                 value={labelFilter}
                 onChange={(e) => {
                   setLabelFilter(e.target.value);
+                  setActivePresetId('');
                   setPage(0);
                 }}
                 className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-2.5 text-xs text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
@@ -456,6 +502,13 @@ export default function ProjectIssuesPage({
           </div>
         </div>
       </div>
+
+      {viewMode === 'kanban' && totalElements > issues.length && (
+        <div role="status" className="p-3 rounded-lg bg-[#101012] border border-white/[0.08] text-xs text-zinc-300">
+          Board shows the first {issues.length} of {totalElements} matching issues.
+          Use filters or the List view to see the rest.
+        </div>
+      )}
 
       {/* Main View: Kanban or Table */}
       {viewMode === 'kanban' ? (

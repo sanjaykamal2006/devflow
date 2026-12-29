@@ -100,6 +100,8 @@ export interface GitHubRepository {
   defaultBranch: string;
   webhookConfigured: boolean;
   connectedAt: string;
+  /** Only present on the connect response, shown once. Never stored/displayed later. */
+  webhookSecret?: string;
   starsCount?: number | null;
   forksCount?: number | null;
   openIssuesCount?: number | null;

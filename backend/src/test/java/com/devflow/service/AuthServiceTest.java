@@ -80,7 +80,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.register(request))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("already exists");
+                .hasMessageContaining("Unable to register with the provided details");
 
         verify(userRepository, never()).save(any(User.class));
     }

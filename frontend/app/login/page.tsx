@@ -22,8 +22,6 @@ export default function LoginPage() {
 
   const selectDemo = () => {
     setActivePersona('demo');
-    setEmail('demo@devflow.io');
-    setPassword('demo123');
     setError(null);
   };
 
@@ -36,6 +34,11 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Demo is the local sandbox, not a shared account with a known password.
+    if (activePersona === 'demo') {
+      handleInstantSandbox();
+      return;
+    }
     if (!email || !password) return;
 
     setLoading(true);
@@ -55,7 +58,7 @@ export default function LoginPage() {
   const handleForgotPassword = (e: React.MouseEvent) => {
     e.preventDefault();
     toast.info('Password reset is not available', {
-      description: 'Use the demo account or the sandbox to look around.',
+      description: 'Use the demo sandbox to look around.',
     });
   };
 
@@ -90,7 +93,7 @@ export default function LoginPage() {
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            Demo account
+            Demo sandbox
           </button>
           <button
             type="button"
@@ -185,13 +188,13 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading || !email || !password}
+            disabled={loading || (activePersona !== 'demo' && (!email || !password))}
             className="w-full h-10 bg-white hover:bg-zinc-200 text-zinc-950 font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <span>Sign in</span>
+              <span>{activePersona === 'demo' ? 'Open demo sandbox' : 'Sign in'}</span>
             )}
           </button>
         </form>

@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { Navbar } from '@/components/Navbar';
 import { CommandPalette } from '@/components/CommandPalette';
+import { RouteGuard } from '@/components/RouteGuard';
 import { Toaster } from 'sonner';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
@@ -41,7 +42,7 @@ export default function RootLayout({
             }}
             closeButton
           />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1"><RouteGuard>{children}</RouteGuard></main>
         </AuthProvider>
       </body>
     </html>

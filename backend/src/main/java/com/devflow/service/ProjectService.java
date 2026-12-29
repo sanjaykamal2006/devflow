@@ -116,7 +116,8 @@ public class ProjectService {
         Project project = projectRepository.findByIdWithWorkspace(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project", "id", projectId));
 
-        workspaceSecurityService.requireRole(project.getWorkspace().getId(), userId, WorkspaceRole.ADMIN);
+        // Only the workspace OWNER may delete a project (workspace delete is already OWNER-only).
+        workspaceSecurityService.requireRole(project.getWorkspace().getId(), userId, WorkspaceRole.OWNER);
         deleteProjectInternal(projectId);
     }
 

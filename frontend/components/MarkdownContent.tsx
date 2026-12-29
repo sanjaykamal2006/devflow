@@ -11,6 +11,7 @@ import {
   List,
   Link as LinkIcon,
 } from 'lucide-react';
+import { safeExternalUrl } from '@/lib/safe-url';
 
 interface MarkdownContentProps {
   content: string;
@@ -219,15 +220,20 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
         );
       }
 
-      // Links: [text](url)
+      // Links: [text](url) — only http(s)/mailto become clickable.
+      // javascript:/data: etc. render as plain text.
       const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (linkMatch) {
+        const safeUrl = safeExternalUrl(linkMatch[2], { allowMailto: true });
+        if (!safeUrl) {
+          return <span key={index}>{linkMatch[1]}</span>;
+        }
         return (
           <a
             key={index}
-            href={linkMatch[2]}
+            href={safeUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="text-zinc-400 hover:text-zinc-300 underline underline-offset-2 inline-flex items-center gap-0.5"
           >
             <span>{linkMatch[1]}</span>

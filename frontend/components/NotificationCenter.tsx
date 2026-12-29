@@ -13,21 +13,40 @@ import {
   MoreVertical,
 } from 'lucide-react';
 
+const LAST_SEEN_KEY = 'devflow_notifications_last_seen';
+
 export function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<LiveEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const isOpenRef = useRef(false);
 
   useEffect(() => {
     const list = liveEvents.getNotifications();
     setNotifications(list);
-    setUnreadCount(list.length > 0 ? Math.min(list.length, 3) : 0);
+    // Unread = events newer than the last time the panel was opened in
+    // this browser. Nothing is fabricated.
+    let lastSeen = 0;
+    try {
+      lastSeen = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
+    } catch {
+      lastSeen = 0;
+    }
+    setUnreadCount(
+      list.filter((n) => new Date(n.timestamp).getTime() > lastSeen).length
+    );
 
     const unsubscribe = liveEvents.subscribe((newEvent) => {
       setNotifications((prev) => [newEvent, ...prev.filter((p) => p.id !== newEvent.id)].slice(0, 50));
-      setUnreadCount((prev) => prev + 1);
+      if (!isOpenRef.current) {
+        setUnreadCount((prev) => prev + 1);
+      } else {
+        try {
+          localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
+        } catch {}
+      }
     });
 
     return () => unsubscribe();
@@ -102,8 +121,15 @@ export function NotificationCenter() {
       <button
         type="button"
         onClick={() => {
-          setIsOpen(!isOpen);
-          if (!isOpen) setUnreadCount(0);
+          const next = !isOpen;
+          setIsOpen(next);
+          isOpenRef.current = next;
+          if (next) {
+            setUnreadCount(0);
+            try {
+              localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
+            } catch {}
+          }
         }}
         className="relative p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         aria-label="Notifications"
@@ -123,6 +149,7 @@ export function NotificationCenter() {
               <span className="text-xs font-semibold text-white tracking-tight">
                 Notifications
               </span>
+              <span className="text-[10px] text-zinc-500">this browser only</span>
               {unreadCount > 0 && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               )}

@@ -89,6 +89,10 @@ export function CreateIssueModal({
           issuePriority: newIssue.priority,
           issueStatus: newIssue.status,
           authorName: 'Engineering Team',
+        }).then((res) => {
+          if (!res.success && !res.message.startsWith('Skipped')) {
+            toast.error(`Webhook not delivered: ${res.message}`);
+          }
         }).catch(() => {});
       }
 

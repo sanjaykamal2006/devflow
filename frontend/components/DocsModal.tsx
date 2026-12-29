@@ -189,14 +189,14 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Row Selection Down / Up</span>
-                      <span className="text-[11px] text-zinc-500">Cycle through issue list rows</span>
+                      <span className="text-[11px] text-zinc-500">Cycle through issue rows in list view</span>
                     </div>
                     <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">J / K</kbd>
                   </div>
                   <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Create New Issue</span>
-                      <span className="text-[11px] text-zinc-500">Opens quick issue creation modal</span>
+                      <span className="text-[11px] text-zinc-500">Opens issue creation on the dashboard and board</span>
                     </div>
                     <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">C</kbd>
                   </div>
@@ -209,8 +209,8 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   </div>
                   <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
-                      <span className="text-zinc-200 block font-sans font-semibold">Mark Completed / Archive</span>
-                      <span className="text-[11px] text-zinc-500">Transition status to Done</span>
+                      <span className="text-zinc-200 block font-sans font-semibold">Toggle Selection</span>
+                      <span className="text-[11px] text-zinc-500">Select or deselect the focused row in list view</span>
                     </div>
                     <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">X</kbd>
                   </div>
@@ -223,7 +223,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                 <div>
                   <h3 className="text-lg font-semibold text-white font-heading">CLI</h3>
                   <p className="text-xs text-zinc-400 mt-1">
-                    A small CLI in this repo for working with issues from your terminal. Run it from the frontend folder; it is not published to npm.
+                    An experimental CLI in this repo. It is not published to npm and may not match the current API — treat it as a starting point, not a supported tool.
                   </p>
                 </div>
 
@@ -265,7 +265,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   </div>
                   <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
                     <span className="font-semibold text-zinc-200 font-mono">2. Slow or sleeping backend</span>
-                    <p className="text-zinc-400">If the backend does not answer in time, the UI falls back to local demo data instead of hanging. That data is not your real workspace.</p>
+                    <p className="text-zinc-400">Requests wait up to 60 seconds and show a waking-up notice. If the backend still does not answer, you get an honest error and can retry — real data is never silently replaced with demo data.</p>
                   </div>
                   <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
                     <span className="font-semibold text-zinc-200 font-mono">3. Auth</span>
@@ -273,7 +273,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   </div>
                   <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
                     <span className="font-semibold text-zinc-200 font-mono">4. Database</span>
-                    <p className="text-zinc-400">PostgreSQL holds workspaces, projects, issues, comments and webhook settings.</p>
+                    <p className="text-zinc-400">PostgreSQL holds workspaces, projects, issues and comments. Outgoing Discord/Slack webhook settings are per-browser (localStorage), not stored on the server.</p>
                   </div>
                 </div>
               </div>
@@ -284,7 +284,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                 <div>
                   <h3 className="text-lg font-semibold text-white font-heading">Discord and Slack webhooks</h3>
                   <p className="text-xs text-zinc-400 mt-1">
-                    When an issue changes, DevFlow can post a message to a Discord or Slack webhook URL you provide. Example payload:
+                    When an issue changes in this browser, DevFlow can post a message to a Discord or Slack webhook URL you provide. The configuration is saved per-browser only and is not shared with your team. Example payload:
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs space-y-2">

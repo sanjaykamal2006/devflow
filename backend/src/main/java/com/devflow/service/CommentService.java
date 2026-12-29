@@ -71,6 +71,10 @@ public class CommentService {
         IssueComment comment = commentRepository.findByIdWithDetails(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", commentId));
 
+        // Removed members lose edit rights: current membership is required first.
+        workspaceSecurityService.requireMembership(
+                comment.getIssue().getProject().getWorkspace().getId(), userId);
+
         // Only comment author can edit comment content
         if (!comment.getAuthor().getId().equals(userId)) {
             throw new ForbiddenException("You can only edit your own comments");
@@ -86,6 +90,10 @@ public class CommentService {
     public void deleteComment(UUID commentId, UUID userId) {
         IssueComment comment = commentRepository.findByIdWithDetails(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", commentId));
+
+        // Removed members lose delete rights too, even on their own comments.
+        workspaceSecurityService.requireMembership(
+                comment.getIssue().getProject().getWorkspace().getId(), userId);
 
         boolean isAuthor = comment.getAuthor().getId().equals(userId);
         boolean isAdminOrOwner = workspaceSecurityService.getUserRoleInWorkspace(

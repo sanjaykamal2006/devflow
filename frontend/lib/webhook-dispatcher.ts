@@ -183,16 +183,23 @@ export async function sendWebhookNotification(
     return { success: false, message: 'Webhook is disabled or URL is missing' };
   }
 
-  // Filter based on triggers
+  // Filter based on triggers. A trigger that is OFF means never send for
+  // that event; a trigger that is ON still requires the event to match.
   if (event.eventType === 'ISSUE_CREATED') {
+    if (!config.triggers.criticalHighCreated) {
+      return { success: false, message: 'Skipped: Critical/High trigger is off' };
+    }
     const isCritical = event.issuePriority === 'CRITICAL' || event.issuePriority === 'HIGH';
-    if (config.triggers.criticalHighCreated && !isCritical) {
+    if (!isCritical) {
       return { success: false, message: 'Skipped: Issue priority does not match trigger' };
     }
   }
 
-  if (event.eventType === 'STATUS_CHANGED' && event.issueStatus !== 'DONE') {
-    if (config.triggers.issueCompleted) {
+  if (event.eventType === 'STATUS_CHANGED') {
+    if (!config.triggers.issueCompleted) {
+      return { success: false, message: 'Skipped: Completion trigger is off' };
+    }
+    if (event.issueStatus !== 'DONE') {
       return { success: false, message: 'Skipped: Not a completion event' };
     }
   }
@@ -201,29 +208,49 @@ export async function sendWebhookNotification(
     return { success: false, message: 'Skipped: Comment notifications disabled' };
   }
 
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(config.url.trim());
+    if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+      return { success: false, message: 'Webhook URL must be an http(s) link.' };
+    }
+  } catch {
+    return { success: false, message: 'Webhook URL is not a valid link.' };
+  }
+
   try {
     const payload =
-      config.platform === 'slack' ? formatSlackPayload(event) : formatDiscordPayload(event);
+      config.platform === 'slack'
+        ? formatSlackPayload(event)
+        : config.platform === 'discord'
+          ? formatDiscordPayload(event)
+          : { event: event.eventType, ...event };
 
-    await fetch(config.url.trim(), {
+    // Real fetch, real result: no no-cors, no simulated success.
+    const response = await fetch(parsedUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
-      mode: 'no-cors',
     });
 
+    if (!response.ok) {
+      return {
+        success: false,
+        message: `Webhook endpoint rejected the request (HTTP ${response.status}).`,
+      };
+    }
     return {
       success: true,
-      message: `Successfully dispatched to ${config.platform.toUpperCase()}`,
+      message: `Delivered to ${config.platform.toUpperCase()} (HTTP ${response.status}).`,
     };
   } catch (err: unknown) {
-    console.warn('[DevFlow Webhook] Outgoing notification caught:', err);
-    // Graceful fallback for browser environments
+    console.warn('[DevFlow Webhook] Outgoing notification failed:', err);
     return {
-      success: true,
-      message: `Simulated webhook dispatch (${config.platform.toUpperCase()})`,
+      success: false,
+      message:
+        'Request failed (network or CORS). The webhook may not have received it — check the URL and try again.',
     };
   }
 }
