@@ -147,6 +147,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Change-password does a BCrypt verify per attempt: dedicated tight
+        // bucket (per IP + per token) so a stolen token / free account
+        // cannot turn it into a CPU or guessing lever.
+        if (path.startsWith("/api/users/me/change-password")) {
+            if (!tryAcquire("chpw:ip:" + clientIp, 10)) { reject(response); return; }
+            String auth = request.getHeader("Authorization");
+            if (auth != null && !tryAcquire("chpw:tok:" + sha256Hex(auth), 10)) { reject(response); return; }
+        }
+
         String category;
         int limit;
         if (path.startsWith("/api/webhooks/")) {
