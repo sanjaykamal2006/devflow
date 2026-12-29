@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { warmBackend } from '@/lib/api';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { DotsLoader } from '@/components/ui-bits';
 import { toast } from 'sonner';
 
 export default function LoginPage() {
@@ -75,7 +76,7 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-[100dvh] w-full bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[380px]">
+      <div className="ui-fade-up w-full max-w-[380px]">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size="md" showText={false} />
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white">
@@ -186,10 +187,10 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || (activePersona !== 'demo' && (!email || !password))}
-            className="w-full h-10 bg-white hover:bg-zinc-200 text-zinc-950 font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="pressable w-full h-10 bg-white hover:bg-zinc-200 text-zinc-950 font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <DotsLoader label="Please wait" />
             ) : (
               <span>{activePersona === 'demo' ? 'Open demo sandbox' : 'Sign in'}</span>
             )}
@@ -199,7 +200,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={handleInstantSandbox}
-          className="mt-3 w-full h-10 rounded-lg border border-white/[0.08] bg-transparent hover:bg-white/[0.04] text-zinc-200 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="pressable mt-3 w-full h-10 rounded-lg border border-white/[0.08] bg-transparent hover:bg-white/[0.04] text-zinc-200 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         >
           Try the demo sandbox
         </button>

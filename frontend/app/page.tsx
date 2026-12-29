@@ -150,7 +150,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={handleLaunchSandbox}
-              className={`whitespace-nowrap rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+              className={`pressable whitespace-nowrap rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
             >
               Try the sandbox
             </button>
@@ -159,7 +159,7 @@ export default function LandingPage() {
 
         <main id="main">
           {/* Hero */}
-          <section className="pb-16 pt-16 sm:pb-20 sm:pt-24">
+          <section className="ui-fade-up pb-16 pt-16 sm:pb-20 sm:pt-24">
             <p className="flex items-center gap-2 text-sm text-zinc-500">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               Issue tracking for solo developers and small teams
@@ -175,13 +175,13 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={handleLaunchSandbox}
-                className={`rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+                className={`pressable rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
               >
                 Try the sandbox
               </button>
               <Link
                 href="/register"
-                className={`rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/35 hover:text-white ${focusRing}`}
+                className={`pressable rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/35 hover:text-white ${focusRing}`}
               >
                 Create an account
               </Link>
@@ -192,7 +192,7 @@ export default function LandingPage() {
           </section>
 
           {/* Product surface: the list itself */}
-          <section aria-labelledby="board-heading" className="pb-20 sm:pb-24">
+          <section aria-labelledby="board-heading" className="ui-fade-up pb-20 sm:pb-24" style={{ '--ui-delay': '90ms' } as React.CSSProperties}>
             <div className="overflow-hidden rounded-xl border border-white/[0.08]">
               <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-5">
                 <h2 id="board-heading" className="whitespace-nowrap text-sm font-medium text-zinc-200">
@@ -211,6 +211,7 @@ export default function LandingPage() {
                   Reset
                 </button>
               </div>
+              <div className="ui-progress" aria-hidden="true"><div style={{ width: `${(doneCount / issues.length) * 100}%` }} /></div>
               <p className="sr-only" aria-live="polite">
                 {announcement}
               </p>
@@ -224,7 +225,7 @@ export default function LandingPage() {
                     >
                       <span className="order-2 flex shrink-0 items-center gap-2 text-[13px] text-zinc-400 sm:order-none sm:w-28">
                         <span
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS[issue.status].dot}`}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${STATUS[issue.status].dot}`}
                           aria-hidden="true"
                         />
                         {STATUS[issue.status].name}
@@ -250,7 +251,7 @@ export default function LandingPage() {
                           type="button"
                           onClick={() => advanceIssue(issue)}
                           aria-label={`Move ${issue.key} to ${STATUS[next].name}`}
-                          className={`order-4 ml-auto shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white sm:order-none sm:ml-0 ${focusRing}`}
+                          className={`pressable order-4 ml-auto shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white sm:order-none sm:ml-0 ${focusRing}`}
                         >
                           {STATUS[next].name}
                         </button>

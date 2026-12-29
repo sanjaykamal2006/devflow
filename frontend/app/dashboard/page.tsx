@@ -8,6 +8,7 @@ import { Workspace, Project, Issue, WorkspaceMember, IssueStatus } from '@/types
 import { api } from '@/lib/api';
 import { generateDemoActivities } from '@/lib/demo-data';
 import { NeonGlassLogo } from '@/components/NeonGlassLogo';
+import { SkeletonRows } from '@/components/ui-bits';
 import { NotificationCenter } from '@/components/NotificationCenter';
 import { CreateIssueModal } from '@/components/CreateIssueModal';
 import { CreateProjectModal } from '@/components/CreateProjectModal';
@@ -36,7 +37,6 @@ import {
   Inbox,
   ListOrdered,
   LogOut,
-  Loader2,
   Calendar,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -923,7 +923,7 @@ export default function DashboardPage() {
           </div>
 
           {/* ----------------- 4 Clean Metric KPI Cards ----------------- */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="ui-fade-up grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: Open Issues */}
             <div className="p-5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none">
               <div className="flex items-center justify-between mb-4">
@@ -1051,12 +1051,9 @@ export default function DashboardPage() {
               {/* Table Content */}
               <div className="overflow-x-auto mt-5">
                 {loading ? (
-                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-500">
-                    <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-zinc-300" />
-                    <span className="text-xs font-mono">Loading issues...</span>
-                  </div>
+                  <SkeletonRows rows={5} />
                 ) : filteredIssues.length === 0 ? (
-                  <div className="py-14 text-center space-y-2.5">
+                  <div className="ui-empty ui-fade-up mt-4 px-4 py-14 text-center space-y-2.5">
                     <p className="text-xs text-zinc-400">
                       {activeTab === 'assigned' ? 'No active issues assigned to you.' : 'No issues found in this workspace.'}
                     </p>
