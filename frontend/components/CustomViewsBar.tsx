@@ -227,7 +227,7 @@ export function CustomViewsBar({
                 <button
                   type="submit"
                   disabled={!customViewName.trim()}
-                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800"
                 >
                   Save Preset
                 </button>

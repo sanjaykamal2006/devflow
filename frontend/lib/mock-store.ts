@@ -332,13 +332,33 @@ function getInitialDatabase(): MockDatabase {
   };
 }
 
+
+function refreshDemoDates(db: MockDatabase): MockDatabase {
+  // Persisted demo data ages in localStorage; shift seed dates so the
+  // sandbox always looks current instead of stale/past.
+  const now = Date.now();
+  const shift = (iso?: string | null) => {
+    if (!iso) return iso;
+    const t = new Date(iso).getTime();
+    if (Number.isNaN(t)) return iso;
+    const ageDays = (now - t) / 86400000;
+    if (ageDays <= 7) return iso;
+    const keepDays = Math.min(6, Math.max(0, Math.floor(ageDays) % 7));
+    return new Date(now - keepDays * 86400000).toISOString();
+  };
+  db.issues.forEach((i) => { i.createdAt = shift(i.createdAt) as string; i.updatedAt = shift(i.updatedAt) as string; if (i.dueDate) { const d=new Date(i.dueDate).getTime(); if (!Number.isNaN(d) && d < now) i.dueDate = new Date(now + 3*86400000).toISOString(); } });
+  db.projects.forEach((p) => { p.createdAt = shift(p.createdAt) as string; p.updatedAt = shift(p.updatedAt) as string; });
+  db.comments.forEach((c) => { c.createdAt = shift(c.createdAt) as string; c.updatedAt = shift(c.updatedAt) as string; });
+  return db;
+}
+
 class MockStore {
   private load(): MockDatabase {
     if (typeof window === 'undefined') return getInitialDatabase();
     try {
       const data = localStorage.getItem(STORAGE_KEY);
       if (data) {
-        return JSON.parse(data);
+        return refreshDemoDates(JSON.parse(data));
       }
     } catch {
       // fallback

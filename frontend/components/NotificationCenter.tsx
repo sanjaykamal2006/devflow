@@ -169,7 +169,7 @@ export function NotificationCenter() {
                   <button
                     onClick={handleClearAll}
                     disabled={notifications.length === 0}
-                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   >
                     Clear all
                   </button>

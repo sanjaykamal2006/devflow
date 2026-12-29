@@ -378,18 +378,18 @@ export default function DashboardPage() {
   if (!loading && !loadError && hasLoaded && workspaces.length === 0) {
     return (
       <main className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
-        <header className="h-20 px-6 sm:px-10 flex items-center justify-between border-b border-white/[0.08]">
+        <header className="min-h-[72px] py-3 px-6 sm:px-8 flex items-center justify-between border-b border-white/[0.08]">
           <Link href="/" className="flex items-center gap-3">
             <NeonGlassLogo size="sm" />
             <span className="text-xl font-semibold tracking-tight text-white">DevFlow</span>
           </Link>
           {isDemo && (
-            <button type="button" onClick={exitDemoSandbox} className="btn-ghost !min-h-[48px] !py-3 !px-6 text-base">Exit demo</button>
+            <button type="button" onClick={exitDemoSandbox} className="btn-ghost text-sm">Exit demo</button>
           )}
         </header>
         <div className="flex-1 flex items-center justify-center px-6 py-16">
           <div className="w-full max-w-xl text-center">
-            <h1 className="text-4xl sm:text-5xl font-semibold font-heading tracking-tight text-white leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-semibold font-heading tracking-tight text-white leading-tight">
               Create your first workspace
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-zinc-400">
@@ -426,7 +426,7 @@ export default function DashboardPage() {
         {/* Sidebar Top: Logo & Main Navigation */}
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           {/* Logo & Brand Header */}
-          <div className="h-20 px-7 flex items-center justify-between border-b border-white/[0.08]">
+          <div className="min-h-[72px] py-3 px-6 flex items-center justify-between border-b border-white/[0.08]">
             <Link href="/" className="flex items-center gap-3.5 group">
               <NeonGlassLogo size="sm" />
               <div className="flex flex-col">
@@ -642,7 +642,7 @@ export default function DashboardPage() {
       {/* ----------------- Main Content Stage ----------------- */}
       <div className="flex-1 min-w-0 flex flex-col h-full overflow-y-auto relative z-10">
         {/* Unified Top Navigation Bar */}
-        <header className="h-20 border-b border-white/[0.08] px-6 sm:px-10 flex items-center justify-between gap-8 bg-[#09090b] sticky top-0 z-30">
+        <header className="min-h-[72px] py-3 border-b border-white/[0.08] px-6 sm:px-10 flex items-center justify-between gap-8 bg-[#09090b] sticky top-0 z-30">
           {/* Left: Mobile Toggle & Workspace Switcher */}
           <div className="flex items-center gap-4">
             <button
@@ -784,7 +784,7 @@ export default function DashboardPage() {
                     : 'Create a project first'
                   : `Create a new issue in ${currentProject?.key ?? 'the current project'}`
               }
-              className="h-11 px-4 rounded-xl bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-sm flex items-center gap-3 transition-colors motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-11 px-4 rounded-xl bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-sm flex items-center gap-3 transition-colors motion-reduce:transition-none cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 disabled:cursor-not-allowed"
             >
               <Plus className="w-5 h-5" />
               <span className="hidden sm:inline">New Issue</span>
@@ -885,7 +885,7 @@ export default function DashboardPage() {
           {/* Greeting & Date Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div>
-              <h1 className="text-4xl sm:text-5xl font-semibold font-heading tracking-tight text-white">
+              <h1 className="text-3xl sm:text-4xl font-semibold font-heading tracking-tight text-white">
                 {greetingTime()}, {userDisplayName}
               </h1>
               <p className="text-base text-zinc-400 mt-1">
@@ -917,7 +917,7 @@ export default function DashboardPage() {
                   Open Issues
                 </span>
               </div>
-              <div className="text-5xl font-semibold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {openIssuesCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
@@ -932,7 +932,7 @@ export default function DashboardPage() {
                   In Progress
                 </span>
               </div>
-              <div className="text-5xl font-semibold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {inProgressCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
@@ -947,7 +947,7 @@ export default function DashboardPage() {
                   High priority
                 </span>
               </div>
-              <div className="text-5xl font-semibold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {dueSoonCount}
               </div>
               <div className="text-sm text-zinc-500 mt-1">
@@ -962,7 +962,7 @@ export default function DashboardPage() {
                   Completed
                 </span>
               </div>
-              <div className="text-5xl font-semibold font-heading text-white">
+              <div className="text-3xl font-semibold font-heading text-white">
                 {completedCount}
               </div>
               <div className="text-sm text-zinc-300 mt-1">
@@ -1030,7 +1030,7 @@ export default function DashboardPage() {
                   placeholder="Search issues in this workspace…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-12 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder-zinc-500 transition-colors"
+                  className="w-full h-11 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder-zinc-500 transition-colors"
                 />
               </div>
 
@@ -1062,16 +1062,16 @@ export default function DashboardPage() {
                     )}
                   </div>
                 ) : (
-                  <table className="w-full text-left text-sm">
+                  <table className="w-full min-w-[640px] text-left text-sm">
                     <thead>
                       <tr className="text-[13px] font-semibold text-zinc-500 border-b border-white/[0.08]">
                         <th className="pb-3 pl-2 w-8"></th>
                         <th className="pb-3 pr-4 min-w-[80px]">ID</th>
-                        <th className="pb-3 pr-4 min-w-[200px] sm:min-w-[280px]">Title</th>
-                        <th className="pb-3 pr-4">Project</th>
+                        <th className="pb-3 pr-4">Title</th>
+                        <th className="pb-3 pr-4 hidden xl:table-cell">Project</th>
                         <th className="pb-3 pr-4">Priority</th>
                         <th className="pb-3 pr-4">Status</th>
-                        <th className="pb-3 text-right pr-2">Updated</th>
+                        <th className="pb-3 text-right pr-2 hidden lg:table-cell">Updated</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.08]">
@@ -1083,7 +1083,7 @@ export default function DashboardPage() {
                           <td className="py-3 pl-2">
                             <button
                               onClick={() => handleToggleIssueStatus(issue)}
-                              className={`w-5 h-5 rounded border flex items-center justify-center transition-colors motion-reduce:transition-none ${
+                              className={`w-5 h-5 min-h-0 shrink-0 rounded border flex items-center justify-center transition-colors motion-reduce:transition-none ${
                                 issue.status === 'DONE'
                                   ? 'bg-white border-white text-zinc-950'
                                   : 'border-zinc-600 hover:border-zinc-400 bg-black/40'
@@ -1100,7 +1100,7 @@ export default function DashboardPage() {
                               {issue.issueKey}
                             </Link>
                           </td>
-                          <td className="py-3 pr-4 font-medium text-zinc-200 max-w-[320px] truncate" title={issue.title}>
+                          <td className="py-3 pr-4 font-medium text-zinc-200 max-w-[260px] truncate" title={issue.title}>
                             <Link
                               href={`/issues/${issue.id}`}
                               className="hover:text-white transition"
@@ -1108,29 +1108,29 @@ export default function DashboardPage() {
                               {issue.title}
                             </Link>
                           </td>
-                          <td className="py-3 pr-4">
+                          <td className="py-3 pr-4 hidden xl:table-cell max-w-[140px] truncate">
                             <span className="text-[13px] text-zinc-400">
                               {issue.projectName || 'General'}
                             </span>
                           </td>
                           <td className="py-3 pr-4">
-                            <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300">
+                            <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-zinc-300">
                               <span className={`w-2 h-2 rounded-full ${PRIORITY_DOT_CLASS[issue.priority]}`} />
                               {PRIORITY_LABEL[issue.priority]}
                             </span>
                           </td>
                           <td className="py-3 pr-4">
                             {issue.status === 'DONE' ? (
-                              <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Done</span>
+                              <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Done</span>
                             ) : issue.status === 'IN_PROGRESS' ? (
-                              <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />In Progress</span>
+                              <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />In Progress</span>
                             ) : issue.status === 'IN_REVIEW' ? (
-                              <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Review</span>
+                              <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Review</span>
                             ) : (
-                              <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Todo</span>
+                              <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Todo</span>
                             )}
                           </td>
-                          <td className="py-3 text-right pr-2 font-mono text-zinc-500 text-[13px]">
+                          <td className="py-3 text-right pr-2 font-mono hidden lg:table-cell text-zinc-500 text-[13px]">
                             {issue.updatedAt ? new Date(issue.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recent'}
                           </td>
                         </tr>

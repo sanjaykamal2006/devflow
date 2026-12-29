@@ -218,7 +218,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
       {/* Floating Bulk Action Bar */}
       {selectedIds.size > 0 && (
         <div className="sticky top-0 z-30 bg-[#101012] border-b border-white/[0.08] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="px-3.5 py-0.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-zinc-200 text-[13px] tabular-nums">
               {selectedIds.size} selected
             </span>
@@ -352,7 +352,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
 
       {/* Main Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-sm">
+        <table className="w-full min-w-[680px] text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-white/[0.08] bg-[#101012] text-zinc-500 text-[13px] select-none">
               <th className="py-3 px-4 w-10 text-center">
@@ -360,7 +360,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   type="button"
                   onClick={toggleSelectAll}
                   aria-label={allSelected ? 'Deselect all issues' : 'Select all issues'}
-                  className="p-1 hover:text-white transition-colors"
+                  className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors"
                 >
                   {allSelected ? (
                     <CheckSquare className="w-5 h-5 text-white" />
@@ -375,9 +375,9 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
               <th className="py-3 px-5 font-medium">Title</th>
               <th className="py-3 px-5 font-medium">Status</th>
               <th className="py-3 px-5 font-medium">Priority</th>
-              <th className="py-3 px-5 font-medium">Type</th>
+              <th className="py-3 px-5 font-medium hidden xl:table-cell">Type</th>
               <th className="py-3 px-5 font-medium">Assignee</th>
-              <th className="py-3 px-5 font-medium text-right">Created</th>
+              <th className="py-3 px-5 font-medium text-right hidden lg:table-cell">Created</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.08]">
@@ -404,7 +404,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                       type="button"
                       onClick={(e) => toggleSelectOne(issue.id, e)}
                       aria-label={`Select issue ${issue.issueKey}`}
-                      className="p-1 hover:text-white transition-colors"
+                      className="inline-flex h-8 w-8 min-h-0 items-center justify-center rounded-md p-1 hover:text-white transition-colors"
                     >
                       {isSelected ? (
                         <CheckSquare className="w-5 h-5 text-white" />
@@ -426,12 +426,12 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   </td>
 
                   {/* Title & Labels */}
-                  <td className="py-3 px-5 max-w-md">
-                    <div className="flex items-center gap-3.5">
+                  <td className="py-3 px-5 max-w-[280px]">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Link
                         href={`/issues/${issue.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-sm font-medium text-zinc-200 group-hover:text-white truncate"
+                        className="text-sm font-medium text-zinc-200 group-hover:text-white truncate min-w-0"
                       >
                         {issue.title}
                       </Link>
@@ -454,7 +454,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                     </div>
 
                     {issue.labels && issue.labels.length > 0 && (
-                      <div className="flex items-center gap-3 mt-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                         {issue.labels.map((lbl) => (
                           <span
                             key={lbl.id}
@@ -478,15 +478,15 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   </td>
 
                   {/* Type */}
-                  <td className="py-3 px-5 whitespace-nowrap">
+                  <td className="py-3 px-5 whitespace-nowrap hidden xl:table-cell">
                     <TypeBadge type={issue.issueType} size="sm" />
                   </td>
 
                   {/* Assignee */}
                   <td className="py-3 px-5 whitespace-nowrap text-zinc-400">
                     {issue.assignee ? (
-                      <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-xs font-mono font-medium text-zinc-300 tabular-nums">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 shrink-0 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-xs font-mono font-medium text-zinc-300 tabular-nums">
                           {issue.assignee.fullName.charAt(0).toUpperCase()}
                         </div>
                         <span className="truncate max-w-[120px] text-sm text-zinc-300">{issue.assignee.fullName}</span>
@@ -497,7 +497,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                   </td>
 
                   {/* Created Date */}
-                  <td className="py-3 px-5 whitespace-nowrap text-right font-mono text-[13px] text-zinc-500 tabular-nums">
+                  <td className="py-3 px-5 whitespace-nowrap text-right hidden lg:table-cell font-mono text-[13px] text-zinc-500 tabular-nums">
                     {new Date(issue.createdAt).toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',

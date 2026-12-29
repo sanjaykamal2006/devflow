@@ -406,7 +406,7 @@ export default function WorkspaceDetailPage({
                 <button
                   type="submit"
                   disabled={inviting || !inviteEmail.trim()}
-                  className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   {inviting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                   <span>Add Member</span>
@@ -515,7 +515,7 @@ export default function WorkspaceDetailPage({
                       value={transferTargetId}
                       onChange={(e) => setTransferTargetId(e.target.value)}
                       disabled={transferring}
-                      className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors disabled:opacity-50"
+                      className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800"
                     >
                       <option value="">Choose a member…</option>
                       {transferTargets.map((m) => (
@@ -527,7 +527,7 @@ export default function WorkspaceDetailPage({
                     <button
                       type="submit"
                       disabled={transferring || !transferTargetId}
-                      className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       {transferring && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                       <span>{transferring ? 'Transferring…' : 'Transfer Ownership'}</span>

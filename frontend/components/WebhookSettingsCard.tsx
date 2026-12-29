@@ -116,7 +116,7 @@ export function WebhookSettingsCard({
               onChange={(e) => handleUrlChange(e.target.value)}
               disabled={!canManage}
               placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/services/..."
-              className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors disabled:opacity-50"
+              className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800"
             />
             <div className="flex items-center gap-3">
               <button
@@ -225,7 +225,7 @@ export function WebhookSettingsCard({
               type="button"
               onClick={handleTestPing}
               disabled={testing || !config.url.trim()}
-              className="px-4.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] transition-colors flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-4.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] transition-colors flex items-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {testing ? (
                 <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />

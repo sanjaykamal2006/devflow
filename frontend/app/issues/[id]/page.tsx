@@ -60,6 +60,7 @@ export default function IssueDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const resolvedParams = use(params);
   const issueId = resolvedParams.id;
   const { user } = useAuth();
@@ -712,7 +713,7 @@ export default function IssueDetailPage({
                     <button
                       type="submit"
                       disabled={postingComment || !newComment.trim()}
-                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm transition-all flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm transition-all flex items-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       {postingComment ? (
                         <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
