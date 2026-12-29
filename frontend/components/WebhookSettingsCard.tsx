@@ -70,15 +70,15 @@ export function WebhookSettingsCard({
   };
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#101012] p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400">
-            <BellRing className="w-4 h-4" />
+    <div className="rounded-2xl border border-white/10 bg-[#101012] p-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+        <div className="flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400">
+            <BellRing className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Notifications Webhook (this browser)</h3>
-            <p className="text-xs text-zinc-400">
+            <h3 className="text-base font-semibold text-white">Notifications Webhook (this browser)</h3>
+            <p className="text-sm text-zinc-400">
               Post updates for {projectName} ({projectKey}) to a Discord or Slack channel when
               issues change in this browser. The URL and triggers are saved per-browser only
               (localStorage) — they are not stored on the server or shared with your team.
@@ -86,7 +86,7 @@ export function WebhookSettingsCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <label className="relative inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
             <input
               type="checkbox"
@@ -96,33 +96,33 @@ export function WebhookSettingsCard({
               className="sr-only peer"
             />
             <div className="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-transform after:duration-150 peer-checked:bg-white peer-checked:after:bg-zinc-950 peer-checked:after:border-zinc-950 peer-focus-visible:ring-2 peer-focus-visible:ring-white/50"></div>
-            <span className="ml-2 text-xs font-mono text-zinc-300">
+            <span className="ml-2 text-sm font-mono text-zinc-300">
               {config.enabled ? 'Enabled' : 'Disabled'}
             </span>
           </label>
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         {/* Webhook URL Input */}
         <div>
-          <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
             Webhook URL <span className="text-zinc-500 font-mono">(Discord or Slack Webhook)</span>
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="url"
               value={config.url}
               onChange={(e) => handleUrlChange(e.target.value)}
               disabled={!canManage}
               placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/services/..."
-              className="flex-1 h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors disabled:opacity-50"
+              className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors disabled:opacity-50"
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setConfig((prev) => ({ ...prev, platform: 'discord' }))}
-                className={`px-3 py-1.5 text-xs rounded-lg border font-mono transition-colors cursor-pointer ${
+                className={`px-4 py-2.5 text-sm rounded-xl border font-mono transition-colors cursor-pointer ${
                   config.platform === 'discord'
                     ? 'bg-[#5865F2]/20 border-[#5865F2]/50 text-zinc-300 font-semibold'
                     : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
@@ -133,7 +133,7 @@ export function WebhookSettingsCard({
               <button
                 type="button"
                 onClick={() => setConfig((prev) => ({ ...prev, platform: 'slack' }))}
-                className={`px-3 py-1.5 text-xs rounded-lg border font-mono transition-colors cursor-pointer ${
+                className={`px-4 py-2.5 text-sm rounded-xl border font-mono transition-colors cursor-pointer ${
                   config.platform === 'slack'
                     ? 'bg-[#4A154B]/30 border-[#E01E5A]/50 text-pink-300 font-semibold'
                     : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
@@ -147,9 +147,9 @@ export function WebhookSettingsCard({
 
         {/* Trigger Matrix */}
         <div>
-          <label className="block text-xs font-medium text-zinc-300 mb-2">Notification Triggers</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+          <label className="block text-sm font-medium text-zinc-300 mb-2">Notification Triggers</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <label className="flex items-start gap-3.5 p-3 rounded-2xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
               <input
                 type="checkbox"
                 checked={config.triggers.criticalHighCreated}
@@ -162,15 +162,15 @@ export function WebhookSettingsCard({
                 disabled={!canManage}
                 className="mt-0.5 rounded bg-zinc-900 border-zinc-700 accent-white focus-visible:ring-2 focus-visible:ring-white/40"
               />
-              <div className="text-xs">
+              <div className="text-sm">
                 <span className="font-medium text-zinc-200 block">Critical / High Issues</span>
-                <span className="text-[11px] text-zinc-500 block">
+                <span className="text-[13px] text-zinc-500 block">
                   Alert when urgent priority tasks are opened
                 </span>
               </div>
             </label>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+            <label className="flex items-start gap-3.5 p-3 rounded-2xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
               <input
                 type="checkbox"
                 checked={config.triggers.issueCompleted}
@@ -183,15 +183,15 @@ export function WebhookSettingsCard({
                 disabled={!canManage}
                 className="mt-0.5 rounded bg-zinc-900 border-zinc-700 accent-white focus-visible:ring-2 focus-visible:ring-white/40"
               />
-              <div className="text-xs">
+              <div className="text-sm">
                 <span className="font-medium text-zinc-200 block">Status: DONE</span>
-                <span className="text-[11px] text-zinc-500 block">
+                <span className="text-[13px] text-zinc-500 block">
                   Broadcast whenever an issue is closed
                 </span>
               </div>
             </label>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+            <label className="flex items-start gap-3.5 p-3 rounded-2xl bg-[#09090b] border border-white/[0.06] hover:border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
               <input
                 type="checkbox"
                 checked={config.triggers.commentAdded}
@@ -204,9 +204,9 @@ export function WebhookSettingsCard({
                 disabled={!canManage}
                 className="mt-0.5 rounded bg-zinc-900 border-zinc-700 accent-white focus-visible:ring-2 focus-visible:ring-white/40"
               />
-              <div className="text-xs">
+              <div className="text-sm">
                 <span className="font-medium text-zinc-200 block">Discussion Comments</span>
-                <span className="text-[11px] text-zinc-500 block">
+                <span className="text-[13px] text-zinc-500 block">
                   Relay engineer comments to team channel
                 </span>
               </div>
@@ -215,22 +215,22 @@ export function WebhookSettingsCard({
         </div>
 
         {/* Card Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/[0.06]">
-          <div className="text-[11px] text-zinc-500 font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
+          <div className="text-[13px] text-zinc-500 font-mono">
             Format: {config.platform === 'discord' ? 'Discord Rich Embed (Cyan/Rose)' : 'Slack Block Kit (Header & Sections)'}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleTestPing}
               disabled={testing || !config.url.trim()}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-4.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] transition-colors flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {testing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-400" />
+                <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />
               ) : (
-                <Send className="w-3.5 h-3.5 text-zinc-400" />
+                <Send className="w-5 h-5 text-zinc-400" />
               )}
               <span>Send Test Ping</span>
             </button>
@@ -239,9 +239,9 @@ export function WebhookSettingsCard({
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-zinc-200 text-zinc-950 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-white hover:bg-zinc-200 text-zinc-950 transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
-                {saved ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : null}
+                {saved ? <Check className="w-5 h-5 text-emerald-600" /> : null}
                 <span>{saved ? 'Saved' : 'Save Webhook'}</span>
               </button>
             )}

@@ -13,33 +13,33 @@ export function BrandLogo({ size = 'md', showText = true, className = '' }: Bran
     sm: {
       width: 24,
       height: 24,
-      imgClass: 'h-5 w-auto',
-      textClass: 'text-xs',
+      imgClass: 'h-7 w-auto',
+      textClass: 'text-base',
     },
     md: {
       width: 32,
       height: 32,
-      imgClass: 'h-6 sm:h-7 w-auto',
-      textClass: 'text-sm',
+      imgClass: 'h-9 sm:h-10 w-auto',
+      textClass: 'text-xl',
     },
     lg: {
       width: 64,
       height: 64,
       imgClass: 'h-12 w-auto',
-      textClass: 'text-lg',
+      textClass: 'text-xl',
     },
     xl: {
       width: 96,
       height: 96,
       imgClass: 'h-16 sm:h-20 w-auto',
-      textClass: 'text-2xl',
+      textClass: 'text-3xl',
     },
   };
 
   const current = sizeConfig[size] || sizeConfig.md;
 
   return (
-    <div className={`inline-flex items-center gap-2.5 select-none group ${className}`}>
+    <div className={`inline-flex items-center gap-3.5 select-none group ${className}`}>
       {/* DevFlow logo mark */}
       <div className="relative flex items-center justify-center shrink-0">
         <Image
@@ -53,7 +53,7 @@ export function BrandLogo({ size = 'md', showText = true, className = '' }: Bran
       </div>
 
       {showText && (
-        <span className={`${current.textClass} font-semibold tracking-tight text-white font-sans flex items-center gap-1.5`}>
+        <span className={`${current.textClass} font-semibold tracking-tight text-white font-sans flex items-center gap-3`}>
           <span>DevFlow</span>
         </span>
       )}

@@ -81,11 +81,11 @@ export function PriorityBadge({ priority, className = '', showIcon = true, size 
   };
 
   const current = meta[priority] || meta.MEDIUM;
-  const padding = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-xs';
+  const padding = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3.5 py-0.5 text-sm';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
+      className={`inline-flex items-center gap-3 rounded-lg font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
     >
       {showIcon && current.icon}
       <span>{current.label}</span>

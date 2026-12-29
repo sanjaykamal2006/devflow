@@ -45,25 +45,25 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85">
-      <div role="dialog" aria-modal="true" aria-label="DevFlow documentation" className="relative w-full max-w-4xl max-h-[88vh] rounded-xl bg-[#101012] border border-white/10 flex flex-col overflow-hidden text-zinc-100 select-text font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 sm:p-8 bg-black/85">
+      <div role="dialog" aria-modal="true" aria-label="DevFlow documentation" className="relative w-full max-w-4xl max-h-[88vh] rounded-2xl bg-[#101012] border border-white/10 flex flex-col overflow-hidden text-zinc-100 select-text font-sans">
         {/* Header */}
         <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#09090b]">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400">
-              <BookOpen className="w-4 h-4" />
+          <div className="flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400">
+              <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-heading font-semibold text-lg text-white">DevFlow guide</h2>
-              <p className="text-xs text-zinc-400">Shortcuts, CLI, architecture basics, webhooks and the REST API</p>
+              <h2 className="font-heading font-semibold text-xl text-white">DevFlow guide</h2>
+              <p className="text-sm text-zinc-400">Shortcuts, CLI, architecture basics, webhooks and the REST API</p>
             </div>
           </div>
           <button
             onClick={onClose}
             aria-label="Close documentation"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -73,101 +73,101 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
           <div className="w-full md:w-56 p-3 border-b md:border-b-0 md:border-r border-white/[0.08] bg-[#09090b] flex md:flex-col gap-1 overflow-x-auto shrink-0">
             <button
               onClick={() => setActiveTab('quickstart')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'quickstart'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 text-zinc-400" />
+              <Layers className="w-5 h-5 text-zinc-400" />
               <span>Quickstart</span>
             </button>
             <button
               onClick={() => setActiveTab('vim')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'vim'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Keyboard className="w-3.5 h-3.5 text-zinc-400" />
+              <Keyboard className="w-5 h-5 text-zinc-400" />
               <span>Vim Shortcuts</span>
             </button>
             <button
               onClick={() => setActiveTab('cli')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'cli'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+              <Terminal className="w-5 h-5 text-emerald-400" />
               <span>CLI Companion</span>
             </button>
             <button
               onClick={() => setActiveTab('architecture')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'architecture'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Cpu className="w-3.5 h-3.5 text-amber-400" />
+              <Cpu className="w-5 h-5 text-amber-400" />
               <span>Architecture</span>
             </button>
             <button
               onClick={() => setActiveTab('webhooks')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'webhooks'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Webhook className="w-3.5 h-3.5 text-rose-400" />
+              <Webhook className="w-5 h-5 text-rose-400" />
               <span>Webhooks</span>
             </button>
             <button
               onClick={() => setActiveTab('api')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
+              className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition-colors cursor-pointer text-left whitespace-nowrap ${
                 activeTab === 'api'
                   ? 'bg-white/10 text-white font-semibold border border-white/10'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
               }`}
             >
-              <Terminal className="w-3.5 h-3.5 text-zinc-400" />
+              <Terminal className="w-5 h-5 text-zinc-400" />
               <span>REST API</span>
             </button>
           </div>
 
           {/* Tab Content Body */}
-          <div className="flex-1 p-6 overflow-y-auto space-y-6">
+          <div className="flex-1 p-8 overflow-y-auto space-y-6">
             {activeTab === 'quickstart' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">Getting started</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">Getting started</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     DevFlow is a small issue tracker for developers: workspaces, projects, and issues on a board or in a list.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2">
-                    <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">1. Demo</span>
-                    <p className="text-xs text-zinc-300 leading-relaxed">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
+                    <span className="text-sm font-semibold text-zinc-300 uppercase tracking-wider">1. Demo</span>
+                    <p className="text-sm text-zinc-300 leading-relaxed">
                       No account needed. The demo runs entirely in your browser, so anything you change stays on this device and is not shared.
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2">
-                    <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">2. Account workspaces</span>
-                    <p className="text-xs text-zinc-300 leading-relaxed">
+                  <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
+                    <span className="text-sm font-semibold text-zinc-300 uppercase tracking-wider">2. Account workspaces</span>
+                    <p className="text-sm text-zinc-300 leading-relaxed">
                       Sign in to keep workspaces on the server instead of in this browser, and to connect GitHub and webhooks.
                     </p>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-2">
-                  <span className="text-xs font-mono font-semibold text-zinc-300">How it is built:</span>
-                  <ul className="text-xs text-zinc-400 space-y-1.5 list-disc list-inside">
+                <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] space-y-3">
+                  <span className="text-sm font-mono font-semibold text-zinc-300">How it is built:</span>
+                  <ul className="text-sm text-zinc-400 space-y-1.5.5 list-disc list-inside">
                     <li><strong className="text-white">Frontend:</strong> Next.js (App Router), with a local demo mode that needs no backend</li>
                     <li><strong className="text-white">Backend API:</strong> Spring Boot (Java) REST API</li>
                     <li><strong className="text-white">Database:</strong> PostgreSQL</li>
@@ -177,68 +177,68 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
             )}
 
             {activeTab === 'vim' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">Keyboard shortcuts</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">Keyboard shortcuts</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     Move through issues and act on them without the mouse.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs">
-                  <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-sm">
+                  <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Row Selection Down / Up</span>
-                      <span className="text-[11px] text-zinc-500">Cycle through issue rows in list view</span>
+                      <span className="text-[13px] text-zinc-500">Cycle through issue rows in list view</span>
                     </div>
-                    <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">J / K</kbd>
+                    <kbd className="px-2 py-2 rounded bg-white/10 text-zinc-200 font-semibold text-sm">J / K</kbd>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Create New Issue</span>
-                      <span className="text-[11px] text-zinc-500">Opens issue creation on the dashboard and board</span>
+                      <span className="text-[13px] text-zinc-500">Opens issue creation on the dashboard and board</span>
                     </div>
-                    <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">C</kbd>
+                    <kbd className="px-2 py-2 rounded bg-white/10 text-zinc-200 font-semibold text-sm">C</kbd>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Command palette</span>
-                      <span className="text-[11px] text-zinc-500">Search projects and issues, or jump to an action</span>
+                      <span className="text-[13px] text-zinc-500">Search projects and issues, or jump to an action</span>
                     </div>
-                    <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">⌘K</kbd>
+                    <kbd className="px-2 py-2 rounded bg-white/10 text-zinc-200 font-semibold text-sm">⌘K</kbd>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                     <div>
                       <span className="text-zinc-200 block font-sans font-semibold">Toggle Selection</span>
-                      <span className="text-[11px] text-zinc-500">Select or deselect the focused row in list view</span>
+                      <span className="text-[13px] text-zinc-500">Select or deselect the focused row in list view</span>
                     </div>
-                    <kbd className="px-2 py-1 rounded bg-white/10 text-zinc-200 font-semibold text-xs">X</kbd>
+                    <kbd className="px-2 py-2 rounded bg-white/10 text-zinc-200 font-semibold text-sm">X</kbd>
                   </div>
                 </div>
               </div>
             )}
 
             {activeTab === 'cli' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">CLI</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">CLI</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     An experimental CLI in this repo. It is not published to npm and may not match the current API — treat it as a starting point, not a supported tool.
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-3 font-mono text-xs">
+                <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] space-y-4 font-mono text-sm">
                   <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                     <span className="text-zinc-400 font-sans font-semibold">CLI Commands</span>
                     <button
                       onClick={() => handleCopy('devflow start QE-101', 'cli-all')}
-                      className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-300"
+                      className="flex items-center gap-1 text-[13px] text-zinc-400 hover:text-zinc-300"
                     >
                       {copiedCode === 'cli-all' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                       <span>Copy</span>
                     </button>
                   </div>
-                  <div className="space-y-2 text-zinc-300">
+                  <div className="space-y-3 text-zinc-300">
                     <div><span className="text-zinc-500"># Start an issue</span></div>
                     <div>$ devflow start QE-101</div>
                     <div className="pt-2"><span className="text-zinc-500"># List issues in a project</span></div>
@@ -251,27 +251,27 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
             )}
 
             {activeTab === 'architecture' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">Architecture basics</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">Architecture basics</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     The moving parts, without the sales pitch. No uptime or latency promises here — this is a small project, and free-tier hosting can be slow to wake up.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1.5">
                     <span className="font-semibold text-zinc-200 font-mono">1. Frontend cache</span>
                     <p className="text-zinc-400">Responses are cached briefly in the browser so repeat views do not refetch everything; writes clear the related entries.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1.5">
                     <span className="font-semibold text-zinc-200 font-mono">2. Slow or sleeping backend</span>
                     <p className="text-zinc-400">Requests wait up to 60 seconds and show a waking-up notice. If the backend still does not answer, you get an honest error and can retry — real data is never silently replaced with demo data.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1.5">
                     <span className="font-semibold text-zinc-200 font-mono">3. Auth</span>
                     <p className="text-zinc-400">The API uses token-based auth (Spring Security). Workspaces are scoped to their members.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1.5">
                     <span className="font-semibold text-zinc-200 font-mono">4. Database</span>
                     <p className="text-zinc-400">PostgreSQL holds workspaces, projects, issues and comments. Outgoing Discord/Slack webhook settings are per-browser (localStorage), not stored on the server.</p>
                   </div>
@@ -280,16 +280,16 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
             )}
 
             {activeTab === 'webhooks' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">Discord and Slack webhooks</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">Discord and Slack webhooks</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     When an issue changes in this browser, DevFlow can post a message to a Discord or Slack webhook URL you provide. The configuration is saved per-browser only and is not shared with your team. Example payload:
                   </p>
                 </div>
-                <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs space-y-2">
+                <div className="p-6 rounded-2xl bg-[#09090b] border border-white/[0.08] font-mono text-sm space-y-3">
                   <div className="text-zinc-300">Discord — POST https://discord.com/api/webhooks/...</div>
-                  <pre className="text-zinc-300 text-[11px] pt-2 overflow-x-auto">
+                  <pre className="text-zinc-300 text-[13px] pt-2 overflow-x-auto">
 {`{
   "username": "DevFlow Automation",
   "embeds": [{
@@ -304,11 +304,11 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
   }]
 }`}
                   </pre>
-                  <div className="text-zinc-400 font-sans text-[11px] pt-2">
+                  <div className="text-zinc-400 font-sans text-[13px] pt-2">
                     Slack gets a Block Kit message with the same details. A custom
                     webhook URL receives the raw event instead:
                   </div>
-                  <pre className="text-zinc-300 text-[11px] overflow-x-auto">
+                  <pre className="text-zinc-300 text-[13px] overflow-x-auto">
 {`{
   "event": "ISSUE_CREATED",
   "eventType": "ISSUE_CREATED",
@@ -326,43 +326,43 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
             )}
 
             {activeTab === 'api' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white font-heading">REST API</h3>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h3 className="text-xl font-semibold text-white font-heading">REST API</h3>
+                  <p className="text-sm text-zinc-400 mt-1">
                     A few of the main endpoints. Requests need an auth token, except in demo mode where nothing leaves the browser.
                   </p>
                 </div>
-                <div className="space-y-2 font-mono text-xs">
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
+                <div className="space-y-3 font-mono text-sm">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">GET</span>
                     <span className="text-zinc-300">/api/workspaces</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">List all workspaces</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">List all workspaces</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">POST</span>
                     <span className="text-zinc-300">/api/projects/{'{projectId}'}/issues</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">Create an issue in a project</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Create an issue in a project</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">PATCH</span>
                     <span className="text-zinc-300">/api/issues/{'{id}'}</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">Update status or priority</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Update status or priority</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">GET</span>
                     <span className="text-zinc-300">/api/projects/{'{projectId}'}/issues</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">List a project&apos;s issues</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">List a project&apos;s issues</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
                     <span className="text-zinc-200 font-semibold">POST</span>
                     <span className="text-zinc-300">/api/users/me/change-password</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">Change your password (current password required; no reset email yet)</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Change your password (current password required; no reset email yet)</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
                     <span className="text-zinc-200 font-semibold">POST</span>
                     <span className="text-zinc-300">/api/workspaces/{'{id}'}/transfer-ownership</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">Owner hands the workspace to another member</span>
+                    <span className="text-zinc-500 font-sans text-[13px]">Owner hands the workspace to another member</span>
                   </div>
                 </div>
               </div>
@@ -371,7 +371,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#09090b] flex items-center justify-between text-xs text-zinc-400">
+        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#09090b] flex items-center justify-between text-sm text-zinc-400">
           <span>DevFlow</span>
           {onLaunchDemo && (
             <button
@@ -379,7 +379,7 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                 onClose();
                 onLaunchDemo();
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 flex items-center gap-1.5 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-4.5 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 flex items-center gap-3 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               <span>Open demo</span>
             </button>

@@ -129,8 +129,8 @@ export function CustomViewsBar({
   const allPresets = [...DEFAULT_PRESETS, ...customPresets];
 
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs select-none scrollbar-none">
-      <span className="text-[11px] text-zinc-500 mr-1 shrink-0">
+    <div className="flex items-center gap-3 overflow-x-auto pb-1 text-sm select-none scrollbar-none">
+      <span className="text-[13px] text-zinc-500 mr-1 shrink-0">
         Views:
       </span>
 
@@ -147,7 +147,7 @@ export function CustomViewsBar({
                 onSelectPreset(preset);
               }
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
               isActive
                 ? 'bg-white/[0.08] text-white border border-white/[0.16] font-medium'
                 : 'text-zinc-400 hover:text-zinc-200 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08]'
@@ -171,7 +171,7 @@ export function CustomViewsBar({
       <button
         type="button"
         onClick={() => setShowSaveModal(true)}
-        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium text-zinc-300 hover:text-white bg-transparent hover:bg-white/[0.06] border border-white/[0.08] transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        className="flex items-center gap-1 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-zinc-300 hover:text-white bg-transparent hover:bg-white/[0.06] border border-white/[0.08] transition-colors motion-reduce:transition-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         title="Save active filter as custom view"
       >
         <BookmarkPlus className="w-3 h-3" />
@@ -180,30 +180,30 @@ export function CustomViewsBar({
 
       {/* Save View Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-          <div className="bg-[#101012] border border-white/[0.08] rounded-xl max-w-sm w-full p-5 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl max-w-sm w-full p-7 space-y-5">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="text-sm font-semibold text-white">Save Custom View</h3>
+              <h3 className="text-base font-semibold text-white">Save Custom View</h3>
               <button
                 onClick={() => setShowSaveModal(false)}
-                className="text-zinc-400 hover:text-white rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="Close"
+                className="text-zinc-400 hover:text-white rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="Close"
               >
                 &times;
               </button>
             </div>
-            <form onSubmit={handleSaveView} className="space-y-3">
+            <form onSubmit={handleSaveView} className="space-y-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">View Name</label>
+                <label className="text-sm text-zinc-400 block mb-1">View Name</label>
                 <input
                   type="text"
                   placeholder="e.g. My Sprint Focus"
                   value={customViewName}
                   onChange={(e) => setCustomViewName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25]"
+                  className="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25]"
                   autoFocus
                 />
               </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-[11px] font-mono text-zinc-400 space-y-1">
+              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-[13px] font-mono text-zinc-400 space-y-1.5">
                 <div>Status: {currentFilters.status || 'Any'}</div>
                 <div>
                   Priority:{' '}
@@ -216,18 +216,18 @@ export function CustomViewsBar({
                 <div>Search: {currentFilters.search || 'Any'}</div>
                 <div>Assignee: {currentFilters.assignee ? 'Selected' : 'Any'}</div>
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowSaveModal(false)}
-                  className="px-3 py-1.5 rounded-md text-xs text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="px-4 py-2.5 rounded-lg text-sm text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!customViewName.trim()}
-                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Save Preset
                 </button>

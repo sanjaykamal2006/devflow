@@ -88,39 +88,39 @@ export default function ProjectOverviewPage({
 
   if (loading && !project) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 bg-[#09090b]">
-        <div className="pb-6 border-b border-white/[0.08] space-y-3">
+      <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6 bg-[#09090b]">
+        <div className="pb-6 border-b border-white/[0.08] space-y-4">
           <div className="h-4 bg-[#101012] rounded w-36" />
           <div className="flex justify-between items-center">
-            <div className="h-8 bg-[#101012] rounded-lg w-56" />
-            <div className="h-9 bg-[#101012] rounded-lg w-32" />
+            <div className="h-11 bg-[#101012] rounded-xl w-56" />
+            <div className="h-12 bg-[#101012] rounded-xl w-32" />
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-xl" />
-          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-xl" />
-          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-xl" />
-          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-xl" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-2xl" />
+          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-2xl" />
+          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-2xl" />
+          <div className="h-24 bg-[#101012] border border-white/[0.08] rounded-2xl" />
         </div>
-        <div className="h-64 bg-[#101012] border border-white/[0.08] rounded-xl" />
+        <div className="h-64 bg-[#101012] border border-white/[0.08] rounded-2xl" />
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">{error || 'Project not found.'}</p>
+      <div className="max-w-4xl mx-auto px-5 py-12 text-center">
+        <p className="text-base text-zinc-400">{error || 'Project not found.'}</p>
         {error && (
           <button
             type="button"
             onClick={loadData}
-            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+            className="mt-4 mr-4 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
           >
             Retry
           </button>
         )}
-        <Link href="/dashboard" className="mt-4 inline-block text-xs font-mono text-zinc-300 underline">
+        <Link href="/dashboard" className="mt-4 inline-block text-sm font-mono text-zinc-300 underline">
           Back to Dashboard
         </Link>
       </div>
@@ -132,10 +132,10 @@ export default function ProjectOverviewPage({
     : 0;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 bg-[#09090b]">
+    <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6 bg-[#09090b]">
       {/* Breadcrumb & Header */}
       <div className="pb-6 border-b border-white/[0.08]">
-        <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 mb-2">
+        <div className="flex items-center gap-3 text-sm font-mono text-zinc-500 mb-2">
           {workspace && (
             <>
               <Link href={`/workspaces/${workspace.id}`} className="hover:text-zinc-300 transition-colors">
@@ -147,43 +147,43 @@ export default function ProjectOverviewPage({
           <span className="text-zinc-200 font-semibold">{project.key}</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-white">{project.name}</h1>
-              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#101012] text-zinc-300 border border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-4 min-w-0">
+              <h1 className="text-3xl font-semibold tracking-tight text-white">{project.name}</h1>
+              <span className="font-mono text-sm font-semibold px-2 py-0.5 rounded-lg bg-[#101012] text-zinc-300 border border-white/[0.08]">
                 {project.key}
               </span>
               {project.githubConnected && (
-                <span className="flex items-center gap-1.5 text-xs text-zinc-300 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/[0.08]">
+                <span className="flex items-center gap-3 text-sm text-zinc-300 bg-white/[0.03] px-2 py-0.5 rounded-lg border border-white/[0.08]">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                   <span>GitHub linked</span>
                 </span>
               )}
             </div>
             {project.description && (
-              <p className="text-xs text-zinc-400 mt-1 max-w-2xl">{project.description}</p>
+              <p className="text-sm text-zinc-400 mt-1 max-w-2xl">{project.description}</p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => setWebhookModalOpen(true)}
-              className="h-9 px-3.5 bg-white/[0.03] hover:bg-white/[0.06] text-zinc-200 border border-white/[0.08] hover:border-white/[0.16] rounded-lg text-xs font-mono font-medium transition-colors motion-reduce:transition-none duration-150 flex items-center gap-2 cursor-pointer"
+              className="h-12 px-4.5 bg-white/[0.03] hover:bg-white/[0.06] text-zinc-200 border border-white/[0.08] hover:border-white/[0.16] rounded-xl text-sm font-mono font-medium transition-colors motion-reduce:transition-none duration-150 flex items-center gap-3 cursor-pointer"
               title="View Inbound GitHub Webhook Setup"
             >
-              <Webhook className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+              <Webhook className="w-5 h-5 text-zinc-400" aria-hidden="true" />
               <span>Inbound Webhooks</span>
             </button>
 
             <Link
               href={`/projects/${project.id}/issues`}
-              className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-2 cursor-pointer"
+              className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-3 cursor-pointer"
             >
-              <Kanban className="w-3.5 h-3.5" aria-hidden="true" />
+              <Kanban className="w-5 h-5" aria-hidden="true" />
               <span>Issues &amp; Board</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </Link>
 
             {canManage && (
@@ -191,10 +191,10 @@ export default function ProjectOverviewPage({
                 type="button"
                 onClick={handleDeleteProject}
                 aria-label="Delete project"
-                className="h-9 w-9 flex items-center justify-center rounded-lg bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.16] text-zinc-400 hover:text-zinc-300 transition-colors cursor-pointer"
+                className="h-12 w-9 flex items-center justify-center rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.16] text-zinc-400 hover:text-zinc-300 transition-colors cursor-pointer"
                 title="Delete project"
               >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <Trash2 className="w-5 h-5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -202,67 +202,67 @@ export default function ProjectOverviewPage({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-200 text-xs font-mono">
+        <div role="alert" className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-200 text-sm font-mono">
           {error}
         </div>
       )}
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-4">
-          <div className="text-xs text-zinc-500 mb-1.5 flex items-center gap-1.5">
-            <FolderGit2 className="w-3.5 h-3.5 text-zinc-400" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+        <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-6">
+          <div className="text-sm text-zinc-500 mb-1.5 flex items-center gap-3">
+            <FolderGit2 className="w-5 h-5 text-zinc-400" />
             <span>Total Issues</span>
           </div>
-          <div className="text-2xl font-semibold text-zinc-100 tabular-nums">
+          <div className="text-3xl font-semibold text-zinc-100 tabular-nums">
             {project.totalIssues}
           </div>
         </div>
 
-        <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-4">
-          <div className="text-xs text-zinc-500 mb-1.5 flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 text-zinc-300" aria-hidden="true" />
+        <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-6">
+          <div className="text-sm text-zinc-500 mb-1.5 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-zinc-300" aria-hidden="true" />
             <span>Open Issues</span>
           </div>
-          <div className="text-2xl font-semibold text-zinc-100 tabular-nums">
+          <div className="text-3xl font-semibold text-zinc-100 tabular-nums">
             {project.openIssues}
           </div>
         </div>
 
-        <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-4">
-          <div className="text-xs text-zinc-500 mb-1.5 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-zinc-300" aria-hidden="true" />
+        <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-6">
+          <div className="text-sm text-zinc-500 mb-1.5 flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-zinc-300" aria-hidden="true" />
             <span>Completed</span>
           </div>
-          <div className="text-2xl font-semibold text-zinc-100 tabular-nums">
+          <div className="text-3xl font-semibold text-zinc-100 tabular-nums">
             {project.doneIssues}
           </div>
         </div>
 
-        <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-4">
-          <div className="text-xs text-zinc-500 mb-1.5 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+        <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-6">
+          <div className="text-sm text-zinc-500 mb-1.5 flex items-center gap-3">
+            <Clock className="w-5 h-5 text-zinc-400" aria-hidden="true" />
             <span>Completion Rate</span>
           </div>
-          <div className="text-2xl font-semibold text-zinc-100 tabular-nums">
+          <div className="text-3xl font-semibold text-zinc-100 tabular-nums">
             {completionPercent}%
           </div>
         </div>
       </div>
 
       {/* GitHub Integration Panel */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-medium text-zinc-200 flex items-center gap-2">
-          <GitBranch className="w-3.5 h-3.5 text-zinc-300" />
+      <div className="space-y-4">
+        <h2 className="text-base font-medium text-zinc-200 flex items-center gap-3">
+          <GitBranch className="w-5 h-5 text-zinc-300" />
           <span>GitHub Integration</span>
         </h2>
         {githubLoadError ? (
-          <div role="alert" className="rounded-xl border border-rose-900/60 bg-[#101012] p-4 text-xs text-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div role="alert" className="rounded-2xl border border-rose-900/60 bg-[#101012] p-6 text-sm text-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <span>GitHub connection status could not be loaded: {githubLoadError}</span>
             <button
               type="button"
               onClick={loadData}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+              className="shrink-0 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
             >
               Retry
             </button>
@@ -278,7 +278,7 @@ export default function ProjectOverviewPage({
       </div>
 
       {/* Webhook Notifications Panel */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <WebhookSettingsCard
           projectId={projectId}
           projectKey={project.key}
