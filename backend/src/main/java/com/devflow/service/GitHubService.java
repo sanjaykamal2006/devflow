@@ -7,7 +7,11 @@ import com.devflow.entity.*;
 import com.devflow.exception.BadRequestException;
 import com.devflow.exception.ConflictException;
 import com.devflow.exception.ResourceNotFoundException;
+import com.devflow.exception.DevFlowException;
 import com.devflow.exception.UnauthorizedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.devflow.repository.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +29,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.time.Instant;
 import java.util.*;
@@ -88,20 +93,44 @@ public class GitHubService {
             throw new BadRequestException("This project already has a connected GitHub repository");
         }
 
-        String owner = request.getOwner() == null ? "" : request.getOwner().trim();
-        String name = request.getName() == null ? "" : request.getName().trim();
-        if (!OWNER_PATTERN.matcher(owner).matches()
-                || !REPO_NAME_PATTERN.matcher(name).matches()
-                || name.equals(".") || name.equals("..")) {
+        String rawOwner = request.getOwner() == null ? "" : request.getOwner().trim();
+        String rawName = request.getName() == null ? "" : request.getName().trim();
+        if (!OWNER_PATTERN.matcher(rawOwner).matches()
+                || !REPO_NAME_PATTERN.matcher(rawName).matches()
+                || rawName.equals(".") || rawName.equals("..")) {
             throw new BadRequestException("Invalid GitHub repository owner or name");
         }
+        // Normalized lowercase storage: the (repo_owner, repo_name) unique
+        // constraint then also closes the Foo/Bar vs foo/bar case race.
+        String owner = rawOwner.toLowerCase(Locale.ROOT);
+        String name = rawName.toLowerCase(Locale.ROOT);
 
         // One GitHub repo maps to exactly one project, so webhook routing is unambiguous.
         if (gitHubRepositoryRepository.existsByRepoOwnerIgnoreCaseAndRepoNameIgnoreCase(owner, name)) {
             throw new ConflictException("This GitHub repository is already connected to a project");
         }
 
-        String repoUrl = String.format("https://github.com/%s/%s", owner, name);
+        // Existence must be proven against the GitHub API before anything is
+        // saved (anti-squatting: previously any invented owner/name saved and
+        // then blocked the real owner via the uniqueness rule). The check is
+        // unauthenticated — the server token is never lent to an unverified
+        // repo — so only public repos can connect. Ownership is still NOT
+        // proven (that needs GitHub OAuth/App install); see README.
+        GitHubApiClient.RepoLookup lookup = gitHubApiClient.verifyRepositoryExists(owner, name);
+        if (lookup.status() == GitHubApiClient.RepoLookupStatus.NOT_FOUND) {
+            throw new BadRequestException(
+                    "GitHub repository not found. Only existing public repositories can be connected.");
+        }
+        if (lookup.status() != GitHubApiClient.RepoLookupStatus.EXISTS || lookup.meta() == null) {
+            // Fail honestly and save nothing rather than squatting on a guess.
+            throw new DevFlowException(
+                    "Could not verify the GitHub repository right now. Nothing was saved; please try again.",
+                    HttpStatus.BAD_GATEWAY, "GITHUB_UNAVAILABLE");
+        }
+        GitHubApiClient.RepoMeta meta = lookup.meta();
+        String repoUrl = meta.htmlUrl() != null && !meta.htmlUrl().isBlank()
+                ? meta.htmlUrl()
+                : String.format("https://github.com/%s/%s", owner, name);
 
         // Server-generated secret (never client-supplied or derived from the project key),
         // stored on the repo and returned once, below, to the connecting admin/owner.
@@ -109,36 +138,17 @@ public class GitHubService {
         SECURE_RANDOM.nextBytes(secretBytes);
         String webhookSecret = HexFormat.of().formatHex(secretBytes);
 
-        // Without a configured server token we make no GitHub API call on connect:
-        // the repo is stored as-is (webhooks still work once configured in GitHub
-        // with the returned secret). With a token, metadata is fetched but the
-        // token itself is only sent if the operator opted in (see GitHubApiClient).
-        Optional<GitHubApiClient.RepoMeta> metaOpt = gitHubApiClient.hasToken()
-                ? gitHubApiClient.fetchRepository(owner, name)
-                : Optional.empty();
-
-        GitHubRepository repo = new GitHubRepository(
-                project,
-                owner,
-                name,
-                metaOpt.map(GitHubApiClient.RepoMeta::htmlUrl).orElse(repoUrl),
-                webhookSecret
-        );
-
-        metaOpt.ifPresent(m -> repo.setDefaultBranch(m.defaultBranch()));
+        GitHubRepository repo = new GitHubRepository(project, owner, name, repoUrl, webhookSecret);
+        if (meta.defaultBranch() != null && !meta.defaultBranch().isBlank()) {
+            repo.setDefaultBranch(meta.defaultBranch());
+        }
         GitHubRepository saved = gitHubRepositoryRepository.save(repo);
 
-        if (gitHubApiClient.hasToken()) {
-            // Sync recent commits right away to find existing linked issues
-            syncCommitsInternal(saved, project);
-        }
-
-        Integer stars = metaOpt.map(GitHubApiClient.RepoMeta::stargazersCount).orElse(null);
-        Integer forks = metaOpt.map(GitHubApiClient.RepoMeta::forksCount).orElse(null);
-        Integer openIssues = metaOpt.map(GitHubApiClient.RepoMeta::openIssuesCount).orElse(null);
-
-        GitHubRepositoryResponse response =
-                GitHubRepositoryResponse.fromEntity(saved, stars, forks, openIssues);
+        // No automatic commit sync on connect: ownership is unproven, so a
+        // connect must not trigger server-token-backed reads. The explicit
+        // sync endpoint remains available to workspace members.
+        GitHubRepositoryResponse response = GitHubRepositoryResponse.fromEntity(
+                saved, meta.stargazersCount(), meta.forksCount(), meta.openIssuesCount());
         response.setWebhookSecret(webhookSecret);
         return response;
     }
@@ -246,64 +256,101 @@ public class GitHubService {
         return linkedCount;
     }
 
+    /** Hard cap on webhook bodies (GitHub push payloads are normally far
+     *  smaller; oversized deliveries are rejected 413 before any parsing). */
+    public static final int MAX_WEBHOOK_BODY_BYTES = 5_000_000;
+
+    private static final Pattern REPO_FULL_NAME_PATTERN =
+            Pattern.compile("\"full_name\"\\s*:\\s*\"([A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100})\"");
+
     @Transactional
     public void processWebhook(String payload, String signature, String eventType) {
-        processWebhook(payload, signature, eventType, null);
+        processWebhook(payload == null ? null : payload.getBytes(StandardCharsets.UTF_8),
+                signature, eventType, null);
+    }
+
+    @Transactional
+    public void processWebhook(String payload, String signature, String eventType, String deliveryId) {
+        processWebhook(payload == null ? null : payload.getBytes(StandardCharsets.UTF_8),
+                signature, eventType, deliveryId);
     }
 
     /**
-     * Signature verification is ALWAYS required. The per-repo server-generated
-     * secret is used when present, otherwise the global GITHUB_WEBHOOK_SECRET
-     * fallback if configured; with neither, the delivery is rejected (401) —
-     * legacy repos connected without a secret must reconnect to get one.
-     * Missing/invalid signatures are rejected with 401, never processed.
+     * Signature verification is ALWAYS required and happens over the raw
+     * bytes BEFORE the payload is parsed as JSON. The per-repo
+     * server-generated secret is used when present, otherwise the global
+     * GITHUB_WEBHOOK_SECRET fallback if configured; with neither, the
+     * delivery is rejected — legacy repos connected without a secret must
+     * reconnect to get one.
+     *
+     * Every failure that could distinguish tracked/untracked/malformed —
+     * unknown repo, missing repository field, invalid JSON, missing/invalid
+     * signature — is the same 401 with the same message (no oracle). Only
+     * an oversized body is distinct (413, reveals nothing but the cap).
+     *
+     * The repo is identified for secret lookup by a bounded regex over the
+     * raw bytes (not a JSON parse); after verification the parsed
+     * repository.full_name must match it, so a decoy first full_name cannot
+     * borrow another repo's secret.
      */
     @Transactional
-    public void processWebhook(String payload, String signature, String eventType, String deliveryId) {
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(payload);
-        } catch (Exception ex) {
-            throw new BadRequestException("Invalid webhook payload");
+    public void processWebhook(byte[] payloadBytes, String signature, String eventType, String deliveryId) {
+        if (payloadBytes != null && payloadBytes.length > MAX_WEBHOOK_BODY_BYTES) {
+            throw new DevFlowException("Webhook payload too large",
+                    HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE");
         }
-        String repoFullName = root.path("repository").path("full_name").asText("");
-        if (repoFullName.isBlank() || !repoFullName.contains("/")) {
-            throw new BadRequestException("Invalid webhook payload");
+        UnauthorizedException rejected = new UnauthorizedException("Invalid webhook signature");
+        if (payloadBytes == null || payloadBytes.length == 0) {
+            throw rejected;
         }
-
+        String raw = new String(payloadBytes, StandardCharsets.UTF_8);
+        Matcher matcher = REPO_FULL_NAME_PATTERN.matcher(raw);
+        if (!matcher.find()) {
+            throw rejected;
+        }
+        String repoFullName = matcher.group(1);
         String[] parts = repoFullName.split("/", 2);
         Optional<GitHubRepository> repoOpt =
                 gitHubRepositoryRepository.findByOwnerAndName(parts[0], parts[1]);
         if (repoOpt.isEmpty()) {
-            // Untracked repo: nothing to process. If a global secret is configured,
-            // still verify so forged deliveries are rejected rather than acked.
-            if (globalWebhookSecret != null && !globalWebhookSecret.isBlank()
-                    && !verifySignature(payload, signature, globalWebhookSecret)) {
-                throw new UnauthorizedException("Invalid webhook signature");
-            }
-            log.info("Received webhook for untracked repository: {}", repoFullName);
-            return;
+            // Untracked repo: same 401 as a bad signature, never acked.
+            throw rejected;
         }
 
         GitHubRepository repo = repoOpt.get();
         String secret = repo.getWebhookSecret() != null && !repo.getWebhookSecret().isBlank()
                 ? repo.getWebhookSecret()
                 : globalWebhookSecret;
-        if (secret == null || secret.isBlank() || !verifySignature(payload, signature, secret)) {
+        if (secret == null || secret.isBlank()
+                || !verifySignature(payloadBytes, signature, secret)) {
             log.warn("Rejected webhook with missing/invalid signature for repository: {}", repoFullName);
-            throw new UnauthorizedException("Invalid webhook signature");
+            throw rejected;
+        }
+
+        // Only now, with a verified signature, is the payload parsed.
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(payloadBytes);
+        } catch (Exception ex) {
+            throw rejected;
+        }
+        String parsedFullName = root.path("repository").path("full_name").asText("");
+        if (!parsedFullName.equalsIgnoreCase(repoFullName)) {
+            throw rejected;
         }
 
         // Replay protection, checked only after the signature is verified so an
-        // attacker cannot poison a delivery id they do not own.
+        // attacker cannot poison a delivery id they do not own. The delivery
+        // is marked seen only AFTER successful handling (and transaction
+        // commit), so a failed delivery can be redelivered and retried.
         String dedupeKey = deliveryId != null && !deliveryId.isBlank()
                 ? repo.getId() + ":" + deliveryId
-                : repo.getId() + ":payload:" + sha256Hex(payload + "\n" + signature);
+                : repo.getId() + ":payload:" + sha256Hex(raw + "\n" + signature);
         Instant now = Instant.now();
         if (seenDeliveries.size() > 10_000) {
             seenDeliveries.entrySet().removeIf(e -> e.getValue().isBefore(now.minus(DELIVERY_TTL)));
         }
-        if (seenDeliveries.putIfAbsent(dedupeKey, now) != null) {
+        if (seenDeliveries.containsKey(dedupeKey)) {
             log.info("Ignoring duplicate webhook delivery for repository: {}", repoFullName);
             return;
         }
@@ -312,6 +359,17 @@ public class GitHubService {
             handlePushWebhook(root, repo);
         } else if ("pull_request".equalsIgnoreCase(eventType)) {
             handlePullRequestWebhook(root, repo);
+        }
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    seenDeliveries.putIfAbsent(dedupeKey, Instant.now());
+                }
+            });
+        } else {
+            seenDeliveries.putIfAbsent(dedupeKey, Instant.now());
         }
     }
 
@@ -414,22 +472,21 @@ public class GitHubService {
         }
     }
 
-    private boolean verifySignature(String payload, String signatureHeader, String secret) {
-        if (signatureHeader == null || !signatureHeader.startsWith("sha256=")) {
-            return false;
-        }
-        String expectedHash = signatureHeader.substring(7);
+    private boolean verifySignature(byte[] payloadBytes, String signatureHeader, String secret) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-            mac.init(secretKey);
-            byte[] hmacBytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : hmacBytes) {
-                sb.append(String.format("%02x", b));
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] expectedMac = mac.doFinal(payloadBytes);
+            if (signatureHeader == null || !signatureHeader.startsWith("sha256=")) {
+                return false;
             }
-            return MessageDigest.isEqual(sb.toString().getBytes(StandardCharsets.UTF_8),
-                    expectedHash.getBytes(StandardCharsets.UTF_8));
+            byte[] providedMac;
+            try {
+                providedMac = HexFormat.of().parseHex(signatureHeader.substring(7).trim());
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+            return MessageDigest.isEqual(expectedMac, providedMac);
         } catch (Exception ex) {
             log.error("HMAC SHA256 calculation failed: {}", ex.getMessage());
             return false;

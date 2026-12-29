@@ -1,6 +1,25 @@
 import React from 'react';
 import { IssuePriority } from '@/types';
 
+/**
+ * Single source of truth for priority colours. The badge icons below
+ * and dashboard priority dots both use these, so MEDIUM/LOW cannot
+ * drift apart between screens again.
+ */
+export const PRIORITY_DOT_CLASS: Record<IssuePriority, string> = {
+  LOW: 'bg-zinc-400',
+  MEDIUM: 'bg-sky-400',
+  HIGH: 'bg-amber-400',
+  CRITICAL: 'bg-rose-400',
+};
+
+export const PRIORITY_LABEL: Record<IssuePriority, string> = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  CRITICAL: 'Critical',
+};
+
 interface PriorityBadgeProps {
   priority: IssuePriority;
   className?: string;

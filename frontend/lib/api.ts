@@ -16,6 +16,13 @@ import {
   GitHubActivity,
 } from '@/types';
 import { mockStore } from './mock-store';
+import {
+  clearUserLocalData,
+  preserveRealSession,
+  restorePreservedSession,
+  MOCK_DB_KEY,
+  PRESERVED_SESSION_KEY,
+} from './session-storage';
 import { toast } from 'sonner';
 
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
@@ -54,6 +61,18 @@ export class ApiError extends Error {
   }
 }
 
+/*
+ * Token storage: localStorage, deliberately for now. The backend issues
+ * a bearer JWT and has no cookie/session infrastructure (no httpOnly
+ * cookie, no CSRF handling, no server-side revocation), so moving the
+ * token to a cookie from the frontend alone is not possible without
+ * breaking auth. Residual risk, accepted until the backend grows cookie
+ * sessions: any XSS on this origin can read the token, and logout only
+ * clears it locally — the JWT stays valid server-side until it expires
+ * (24h). Mitigations in place: no token is ever rendered, safe-url
+ * checks on user-supplied links, and full localStorage clearing on
+ * logout/account switch (clearSession below).
+ */
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('devflow_token');
@@ -71,10 +90,24 @@ export function clearToken(): void {
   clearApiCache();
 }
 
-/** Clear every trace of a session: token, cached user, and the demo flag. */
+/**
+ * Clear every trace of a session: token, cached user, demo flag, parked
+ * pre-demo session, notifications, custom views, per-project webhook
+ * configs (secret URLs) and the demo mock DB. Only a theme preference
+ * survives. Used on logout, account switch (real login/register) and
+ * when the server says the session is invalid, so one user's local
+ * residue never leaks to the next person on this browser.
+ */
 export function clearSession(): void {
-  setDemoMode(false);
-  clearToken();
+  demoModeActive = false;
+  if (typeof window !== 'undefined') {
+    try {
+      clearUserLocalData(localStorage);
+    } catch {
+      // Storage unavailable: still drop the in-memory cache below.
+    }
+  }
+  clearApiCache();
 }
 
 let demoModeActive = false;
@@ -97,8 +130,19 @@ export function setDemoMode(active: boolean): void {
   }
 }
 
-export function enterDemoSandbox(): { accessToken: string; user: User } {
-  const result = mockStore.initDemoSandbox();
+export function enterDemoSandbox(
+  options: { reset?: boolean } = {}
+): { accessToken: string; user: User } {
+  // Park any real session first: trying the demo must not log the user
+  // out. It is restored by exitDemoSandbox.
+  if (typeof window !== 'undefined') {
+    try {
+      preserveRealSession(localStorage);
+    } catch {
+      // Storage unavailable; demo still opens, nothing to preserve.
+    }
+  }
+  const result = mockStore.initDemoSandbox(options.reset === true);
   setDemoMode(true);
   setToken(result.accessToken);
   if (typeof window !== 'undefined') {
@@ -108,16 +152,37 @@ export function enterDemoSandbox(): { accessToken: string; user: User } {
   return result;
 }
 
-export function exitDemoSandbox(): void {
+/**
+ * Leave the demo. Demo-only residue (notifications, custom views,
+ * webhook configs) is cleared so it cannot leak into a real session;
+ * the mock DB is kept so re-entering the demo keeps demo work. If a
+ * real session was parked on entry it is restored and returned.
+ */
+export function exitDemoSandbox(): { restored: boolean; token: string | null; user: User | null } {
   setDemoMode(false);
-  clearToken();
+  let restored: { token: string; user: string | null } | null = null;
   if (typeof window !== 'undefined') {
-    localStorage.removeItem('devflow_user');
+    try {
+      clearUserLocalData(localStorage, { keep: [MOCK_DB_KEY, PRESERVED_SESSION_KEY] });
+      restored = restorePreservedSession(localStorage);
+    } catch {
+      restored = null;
+    }
   }
   clearApiCache();
+  if (!restored) {
+    return { restored: false, token: null, user: null };
+  }
+  let user: User | null = null;
+  try {
+    user = restored.user ? (JSON.parse(restored.user) as User) : null;
+  } catch {
+    user = null;
+  }
+  return { restored: true, token: restored.token, user };
 }
 
-// In-Memory Fast Cache for sub-millisecond route transitions
+// In-memory cache for repeat route transitions
 interface CacheEntry {
   data: unknown;
   timestamp: number;
@@ -351,7 +416,13 @@ function handleDemoRequest<T>(endpoint: string, options: RequestInit = {}): T {
     }
   }
 
-  return [] as unknown as T;
+  // Unknown demo endpoint: fail honestly instead of returning [] and
+  // letting the caller render fake-empty data as if it were real.
+  throw new ApiError(
+    404,
+    'DEMO_NOT_IMPLEMENTED',
+    `The demo sandbox does not implement ${method} ${cleanEndpoint}.`
+  );
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -481,7 +552,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 export const api = {
   auth: {
     register: (data: { email: string; password: string; fullName: string }) =>
-      request<{ accessToken: string; tokenType: string; user: User }>('/api/auth/register', {
+      request<{ message: string }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -521,7 +592,7 @@ export const api = {
     getMembers: (id: string) =>
       request<WorkspaceMember[]>(`/api/workspaces/${id}/members`),
     addMember: (id: string, data: { email: string; role: WorkspaceRole }) =>
-      request<WorkspaceMember>(`/api/workspaces/${id}/members`, {
+      request<{ message: string }>(`/api/workspaces/${id}/members`, {
         method: 'POST',
         body: JSON.stringify(data),
       }),

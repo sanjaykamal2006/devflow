@@ -4,3 +4,6 @@ node_modules
 frontend
 backend/target
 *.md
+.env
+.env.*
+**/node_modules

@@ -1,4 +1,4 @@
-import {
+import type {
   User,
   Workspace,
   WorkspaceMember,
@@ -499,6 +499,7 @@ class MockStore {
 
   deleteWorkspace(id: string): void {
     const db = this.load();
+    if (!db.workspaces.some((w) => w.id === id)) this.notFound('Workspace');
     const projectIds = db.projects.filter((p) => p.workspaceId === id).map((p) => p.id);
     db.workspaces = db.workspaces.filter((w) => w.id !== id);
     db.projects = db.projects.filter((p) => p.workspaceId !== id);
@@ -517,9 +518,8 @@ class MockStore {
   addMember(workspaceId: string, email: string, role: WorkspaceRole): WorkspaceMember {
     const db = this.load();
     const ws = db.workspaces.find((w) => w.id === workspaceId);
-    if (ws) {
-      ws.memberCount = (ws.memberCount || 1) + 1;
-    }
+    if (!ws) this.notFound('Workspace');
+    ws.memberCount = (ws.memberCount || 1) + 1;
     const user: User = {
       id: `usr-${Date.now()}`,
       email,
@@ -553,6 +553,9 @@ class MockStore {
 
   removeMember(workspaceId: string, userId: string): void {
     const db = this.load();
+    if (!this.membersOf(db, workspaceId).some((m) => m.user.id === userId)) {
+      this.notFound('Member');
+    }
     db.members = db.members.filter(
       (m) => !((m.workspaceId ?? workspaceId) === workspaceId && m.user.id === userId)
     );
@@ -566,6 +569,7 @@ class MockStore {
   // Projects
   listProjects(workspaceId: string): Project[] {
     const db = this.load();
+    if (!db.workspaces.some((w) => w.id === workspaceId)) this.notFound('Workspace');
     return db.projects
       .filter((p) => p.workspaceId === workspaceId)
       .map((p) => {
@@ -633,8 +637,13 @@ class MockStore {
 
   deleteProject(id: string): void {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === id)) this.notFound('Project');
+    const issueIds = db.issues.filter((i) => i.projectId === id).map((i) => i.id);
     db.projects = db.projects.filter((p) => p.id !== id);
     db.issues = db.issues.filter((i) => i.projectId !== id);
+    db.comments = db.comments.filter((c) => !issueIds.includes(c.issueId));
+    db.labels = db.labels.filter((l) => l.projectId !== id);
+    db.githubRepos = db.githubRepos.filter((r) => r.projectId !== id);
     this.save(db);
   }
 
@@ -655,6 +664,7 @@ class MockStore {
     }
   ): PagedResponse<Issue> {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === projectId)) this.notFound('Project');
     let filtered = db.issues.filter((i) => i.projectId === projectId);
 
     if (params?.status) {
@@ -823,23 +833,23 @@ class MockStore {
       this.save(db);
       return issue;
     }
-    return this.notFound('Issue');
+    return this.notFound(issue ? 'Label' : 'Issue');
   }
 
   removeLabel(issueId: string, labelId: string): Issue {
     const db = this.load();
     const issue = db.issues.find((i) => i.id === issueId);
-    if (issue && issue.labels) {
-      issue.labels = issue.labels.filter((l) => l.id !== labelId);
-      issue.updatedAt = new Date().toISOString();
-      this.save(db);
-      return issue;
-    }
-    return this.notFound('Issue');
+    if (!issue) return this.notFound('Issue');
+    if (!issue.labels?.some((l) => l.id === labelId)) return this.notFound('Label');
+    issue.labels = issue.labels.filter((l) => l.id !== labelId);
+    issue.updatedAt = new Date().toISOString();
+    this.save(db);
+    return issue;
   }
 
   deleteIssue(id: string): void {
     const db = this.load();
+    if (!db.issues.some((i) => i.id === id)) this.notFound('Issue');
     db.issues = db.issues.filter((i) => i.id !== id);
     db.comments = db.comments.filter((c) => c.issueId !== id);
     this.save(db);
@@ -848,11 +858,13 @@ class MockStore {
   // Comments
   listComments(issueId: string): IssueComment[] {
     const db = this.load();
+    if (!db.issues.some((i) => i.id === issueId)) this.notFound('Issue');
     return db.comments.filter((c) => c.issueId === issueId);
   }
 
   createComment(issueId: string, content: string): IssueComment {
     const db = this.load();
+    if (!db.issues.some((i) => i.id === issueId)) this.notFound('Issue');
     const me = this.getMe();
     const comment: IssueComment = {
       id: `cmt-${Date.now()}`,
@@ -886,6 +898,7 @@ class MockStore {
   deleteComment(id: string): void {
     const db = this.load();
     const comment = db.comments.find((c) => c.id === id);
+    if (!comment) this.notFound('Comment');
     if (comment) {
       const issue = db.issues.find((i) => i.id === comment.issueId);
       if (issue && issue.commentCount && issue.commentCount > 0) {
@@ -899,11 +912,13 @@ class MockStore {
   // Labels
   listLabels(projectId: string): Label[] {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === projectId)) this.notFound('Project');
     return db.labels.filter((l) => l.projectId === projectId);
   }
 
   createLabel(projectId: string, data: { name: string; color?: string }): Label {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === projectId)) this.notFound('Project');
     const newLbl: Label = {
       id: `lbl-${Date.now()}`,
       projectId,
@@ -917,6 +932,9 @@ class MockStore {
 
   deleteLabel(projectId: string, labelId: string): void {
     const db = this.load();
+    if (!db.labels.some((l) => l.projectId === projectId && l.id === labelId)) {
+      this.notFound('Label');
+    }
     db.labels = db.labels.filter((l) => !(l.projectId === projectId && l.id === labelId));
     db.issues.forEach((i) => {
       if (i.labels) i.labels = i.labels.filter((l) => l.id !== labelId);
@@ -929,6 +947,7 @@ class MockStore {
   // honest: the demo never talks to GitHub, so it links 0 commits.
   getGitHubRepo(projectId: string): GitHubRepository | null {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === projectId)) this.notFound('Project');
     return db.githubRepos.find((r) => r.projectId === projectId) || null;
   }
 
@@ -972,6 +991,10 @@ class MockStore {
 
   disconnectGitHub(projectId: string): void {
     const db = this.load();
+    if (!db.projects.some((p) => p.id === projectId)) this.notFound('Project');
+    if (!db.githubRepos.some((r) => r.projectId === projectId)) {
+      throw new Error('No GitHub repository is connected to this project.');
+    }
     db.githubRepos = db.githubRepos.filter((r) => r.projectId !== projectId);
     const project = db.projects.find((p) => p.id === projectId);
     if (project) project.githubConnected = false;
@@ -988,13 +1011,19 @@ class MockStore {
 
   getGitHubActivities(issueId: string): GitHubActivity[] {
     const db = this.load();
+    if (!db.issues.some((i) => i.id === issueId)) this.notFound('Issue');
     return db.githubActivities.filter((a) => a.issueId === issueId);
   }
 
-  initDemoSandbox(): { accessToken: string; tokenType: string; user: User } {
-    // Re-entering the sandbox keeps your demo work instead of wiping it.
+  initDemoSandbox(reset = false): { accessToken: string; tokenType: string; user: User } {
+    // Re-entering the sandbox keeps your demo work instead of wiping it —
+    // including an emptied sandbox: deleting every workspace/project and
+    // re-entering must NOT silently reseed. Fresh seed data only comes
+    // from a first entry or an explicit reset (reset=true).
+    const hasStoredDb =
+      typeof window !== 'undefined' && localStorage.getItem(STORAGE_KEY) !== null;
     const existing = this.load();
-    if (existing.currentUser?.id === 'demo-user' && existing.workspaces.length > 0) {
+    if (!reset && hasStoredDb && existing.currentUser?.id === 'demo-user') {
       return {
         accessToken: 'demo-guest-token',
         tokenType: 'Bearer',
@@ -1011,7 +1040,7 @@ class MockStore {
 
     const userSarah: User = {
       id: 'usr-sarah',
-      email: 'sarah.k@hyperscale.io',
+      email: 'sarah.k@example.com',
       fullName: 'Sarah Connor',
       avatarUrl: null,
       createdAt: new Date().toISOString(),
@@ -1019,7 +1048,7 @@ class MockStore {
 
     const userAlex: User = {
       id: 'usr-alex',
-      email: 'alex.r@hyperscale.io',
+      email: 'alex.r@example.com',
       fullName: 'Alex Rivera',
       avatarUrl: null,
       createdAt: new Date().toISOString(),
@@ -1034,9 +1063,9 @@ class MockStore {
     };
 
     const ws: Workspace = {
-      id: 'ws-hyperscale',
+      id: 'ws-demo',
       name: 'Demo workspace',
-      slug: 'hyperscale-core',
+      slug: 'demo-workspace',
       description: 'Sample workspace for trying DevFlow boards, issues, and comments.',
       owner: demoUser,
       currentUserRole: 'ADMIN',
@@ -1142,7 +1171,7 @@ class MockStore {
         issueKey: 'QE-2',
         sequenceNumber: 2,
         title: 'Two people creating issues at once can get the same issue key',
-        description: `### 🎯 Objective\nPrevent race conditions and sequence collisions during burst parallel issue creation.\n\n### 📋 Acceptance Criteria\n- [x] Use SELECT FOR UPDATE row locking on ProjectKeySequence entity\n- [x] Zero duplicate key generation under 1,000 concurrent workers\n- [ ] Unit tests verifying rollback behavior on timeout`,
+        description: `### 🎯 Objective\nPrevent race conditions and sequence collisions during burst parallel issue creation.\n\n### 📋 Acceptance Criteria\n- [x] Use SELECT FOR UPDATE row locking on ProjectKeySequence entity\n- [ ] No duplicate keys when two people create issues at the same time\n- [ ] Unit tests verifying rollback behavior on timeout`,
         status: 'IN_PROGRESS',
         priority: 'HIGH',
         issueType: 'BUG',
@@ -1244,7 +1273,7 @@ class MockStore {
         issueKey: 'DS-1',
         sequenceNumber: 1,
         title: 'Command palette should find issues by title',
-        description: `Implement cmdk palette with instant sub-millisecond search across workspaces, projects, issues, and global actions.`,
+        description: `Search workspaces, projects, issues, and global actions from the command palette.`,
         status: 'DONE',
         priority: 'HIGH',
         issueType: 'FEATURE',
@@ -1406,7 +1435,7 @@ class MockStore {
         issueKey: 'MOB-4',
         sequenceNumber: 4,
         title: 'Notify me when an issue is assigned to me',
-        description: `Deliver instant push alerts when issues assigned to current user are marked Critical or moved to Done.`,
+        description: `Notify me in the app when an issue assigned to me is marked Critical or moved to Done. (Sample issue — DevFlow has no push notifications yet.)`,
         status: 'TODO',
         priority: 'MEDIUM',
         issueType: 'FEATURE',
@@ -1425,7 +1454,7 @@ class MockStore {
         id: 'cmt-qe-1',
         issueId: 'iss-qe-2',
         author: userAlex,
-        content: 'Benchmarked with 500 parallel threads: zero key collision recorded. Ready for merge.',
+        content: 'Tried creating a few issues at the same time locally; no duplicate keys seen. Ready for another look.',
         createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
         updatedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
       },
@@ -1433,7 +1462,7 @@ class MockStore {
         id: 'cmt-qe-2',
         issueId: 'iss-qe-2',
         author: demoUser,
-        content: 'Verified transaction rollback on deadlock timeout.',
+        content: 'Checked that a failed create does not leave a half-saved issue behind.',
         createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
         updatedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
       },
@@ -1441,7 +1470,7 @@ class MockStore {
         id: 'cmt-ds-1',
         issueId: 'iss-ds-5',
         author: demoUser,
-        content: 'AI Spec generation produces clean markdown with objective, test steps, and acceptance criteria.',
+        content: 'Drafted the acceptance criteria in markdown; please review the wording.',
         createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
         updatedAt: new Date(Date.now() - 3600000 * 1).toISOString(),
       },

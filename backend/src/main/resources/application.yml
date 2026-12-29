@@ -33,6 +33,10 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       timeout: 2000ms
+  data:
+    web:
+      pageable:
+        max-page-size: 200
   cache:
     type: ${CACHE_TYPE:none}
     redis:
@@ -53,12 +57,22 @@ devflow:
     use-server-token: ${GITHUB_USE_SERVER_TOKEN:false}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:https://devflow-eight-beta.vercel.app}
+  rate-limit:
+    # Separate per-IP login/register buckets + a per-account bucket.
+    login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:30}
+    register-per-minute: ${RATE_LIMIT_REGISTER_PER_MINUTE:20}
+    account-per-minute: ${RATE_LIMIT_ACCOUNT_PER_MINUTE:10}
+    webhook-per-minute: ${RATE_LIMIT_WEBHOOK_PER_MINUTE:120}
+    general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:1200}
+    # ONLY enable behind a trusted proxy that sanitizes X-Forwarded-For
+    # (e.g. Render: set TRUST_PROXY=true there). Directly exposed = spoofable.
+    trust-proxy: ${TRUST_PROXY:false}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health  # info/metrics are not exposed; /actuator/** is denied in SecurityConfig
   endpoint:
     health:
       show-details: never

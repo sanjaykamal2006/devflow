@@ -138,8 +138,15 @@ CREATE TABLE IF NOT EXISTS github_repositories (
     default_branch VARCHAR(100) DEFAULT 'main',
     webhook_secret VARCHAR(255),
     connected_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    -- Owner/name are stored lowercase by the app, so this is case-insensitive
+    -- in effect. Existing deployments: lowercase existing rows, then add the
+    -- functional index below (see README "GitHub connect" migration note).
+    CONSTRAINT uq_github_repo_owner_name UNIQUE (repo_owner, repo_name)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_github_repo_owner_name_lower
+    ON github_repositories (LOWER(repo_owner), LOWER(repo_name));
 
 -- 11. GitHub Activities Table (Commits and PRs linked to DevFlow issues)
 CREATE TABLE IF NOT EXISTS github_activities (

@@ -70,14 +70,21 @@ public class WorkspaceController {
         return ResponseEntity.ok(ApiResponse.ok(members));
     }
 
+    /**
+     * Identical 201 + generic message whether the email was added, already
+     * a member, or has no account (anti-enumeration). Clients should refresh
+     * the member list instead of expecting the member object here.
+     */
     @PostMapping("/{id}/members")
-    public ResponseEntity<ApiResponse<WorkspaceMemberResponse>> addMember(
+    public ResponseEntity<ApiResponse<String>> addMember(
             @PathVariable UUID id,
             @Valid @RequestBody AddMemberRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        WorkspaceMemberResponse member = workspaceService.addMember(id, currentUserId, request);
+        workspaceService.addMember(id, currentUserId, request);
         return new ResponseEntity<>(
-                ApiResponse.created("Member added successfully", member),
+                ApiResponse.created(
+                        "If that account exists and was not already a member, it has been added.",
+                        "Member list updated."),
                 HttpStatus.CREATED
         );
     }

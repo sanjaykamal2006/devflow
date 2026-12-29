@@ -1,8 +1,6 @@
 package com.devflow.config;
 
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,15 +34,20 @@ public class RedisConfig implements CachingConfigurer {
     @Value("${spring.cache.redis.time-to-live:600000ms}")
     private Duration defaultTtl;
 
+    /**
+     * No polymorphic default typing: LaissezFaireSubTypeValidator +
+     * activateDefaultTyping would deserialize arbitrary classes named in the
+     * cached JSON (classic Jackson gadget risk if Redis contents are ever
+     * attacker-influenced). Without type info, values deserialize as plain
+     * Maps/Lists/scalars. That is safe, and honest about the current state:
+     * nothing is @Cacheable today (only @CacheEvict), so no typed entity
+     * round-trip is relied on. Add per-cache typed serializers before
+     * caching entities.
+     */
     @Bean
     public ObjectMapper redisObjectMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
-        mapper.activateDefaultTyping(
-                LaissezFaireSubTypeValidator.instance,
-                ObjectMapper.DefaultTyping.NON_FINAL,
-                JsonTypeInfo.As.PROPERTY
-        );
         return mapper;
     }
 

@@ -20,11 +20,18 @@ public class AuthController {
         this.authService = authService;
     }
 
+    /**
+     * Always the same 201 + generic message for valid input, whether the
+     * email is new or already registered (anti-enumeration). No token is
+     * returned here any more: clients must call /login next.
+     */
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request);
+    public ResponseEntity<ApiResponse<String>> register(@Valid @RequestBody RegisterRequest request) {
+        authService.register(request);
         return new ResponseEntity<>(
-                ApiResponse.created("Account registered successfully", response),
+                ApiResponse.created(
+                        "If this email is new, your account has been created. Please sign in.",
+                        "Please sign in."),
                 HttpStatus.CREATED
         );
     }

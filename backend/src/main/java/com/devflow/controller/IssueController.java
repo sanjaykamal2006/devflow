@@ -55,9 +55,11 @@ public class IssueController {
     }
 
     @GetMapping("/issues/key/{key}")
-    public ResponseEntity<ApiResponse<IssueResponse>> getIssueByKey(@PathVariable String key) {
+    public ResponseEntity<ApiResponse<IssueResponse>> getIssueByKey(
+            @PathVariable String key,
+            @RequestParam(required = false) UUID projectId) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        IssueResponse issue = issueService.getIssueByKey(key, currentUserId);
+        IssueResponse issue = issueService.getIssueByKey(key, currentUserId, projectId);
         return ResponseEntity.ok(ApiResponse.ok(issue));
     }
 

@@ -4,6 +4,7 @@ import com.devflow.common.BaseEntity;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "github_repositories",
@@ -38,8 +39,10 @@ public class GitHubRepository extends BaseEntity {
 
     public GitHubRepository(Project project, String repoOwner, String repoName, String repoUrl, String webhookSecret) {
         this.project = project;
-        this.repoOwner = repoOwner;
-        this.repoName = repoName;
+        // Stored lowercase so the unique constraint is case-insensitive in
+        // effect (Foo/Bar and foo/bar cannot both be inserted).
+        this.repoOwner = normalize(repoOwner);
+        this.repoName = normalize(repoName);
         this.repoUrl = repoUrl;
         this.webhookSecret = webhookSecret;
         this.connectedAt = Instant.now();
@@ -58,7 +61,7 @@ public class GitHubRepository extends BaseEntity {
     }
 
     public void setRepoOwner(String repoOwner) {
-        this.repoOwner = repoOwner;
+        this.repoOwner = normalize(repoOwner);
     }
 
     public String getRepoName() {
@@ -66,7 +69,18 @@ public class GitHubRepository extends BaseEntity {
     }
 
     public void setRepoName(String repoName) {
-        this.repoName = repoName;
+        this.repoName = normalize(repoName);
+    }
+
+    private static String normalize(String value) {
+        return value == null ? null : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    @PrePersist
+    @PreUpdate
+    void normalizeOwnerAndName() {
+        this.repoOwner = normalize(this.repoOwner);
+        this.repoName = normalize(this.repoName);
     }
 
     public String getRepoUrl() {

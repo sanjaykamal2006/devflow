@@ -3,7 +3,6 @@ package com.devflow.service;
 import com.devflow.dto.workspace.*;
 import com.devflow.entity.*;
 import com.devflow.exception.BadRequestException;
-import com.devflow.exception.ConflictException;
 import com.devflow.exception.ForbiddenException;
 import com.devflow.exception.ResourceNotFoundException;
 import com.devflow.repository.*;
@@ -119,22 +118,17 @@ public class WorkspaceService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Anti-enumeration: unknown email and already-a-member produce the same
+     * generic success response as a real add (controller returns an identical
+     * 201 + message, no member object/UUID/email echoed back). Role misuse
+     * (OWNER grant, non-owner granting ADMIN) is still an explicit error —
+     * that reveals nothing about the target account, and is checked before
+     * the target lookup so it behaves identically for unknown emails.
+     */
     @Transactional
-    public WorkspaceMemberResponse addMember(UUID workspaceId, UUID userId, AddMemberRequest request) {
+    public void addMember(UUID workspaceId, UUID userId, AddMemberRequest request) {
         WorkspaceMember requester = workspaceSecurityService.requireRole(workspaceId, userId, WorkspaceRole.ADMIN);
-
-        Workspace workspace = workspaceRepository.findById(workspaceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Workspace", "id", workspaceId));
-
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
-        // Generic failure: do not confirm whether an account exists for the email.
-        User targetUser = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Unable to add member with the provided details"));
-
-        if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.getId())) {
-            throw new ConflictException("Unable to add member with the provided details");
-        }
 
         WorkspaceRole roleToAdd = request.getRole() != null ? request.getRole() : WorkspaceRole.MEMBER;
         if (roleToAdd == WorkspaceRole.OWNER) {
@@ -145,10 +139,16 @@ public class WorkspaceService {
             throw new ForbiddenException("Only the workspace owner can add an admin");
         }
 
-        WorkspaceMember newMember = new WorkspaceMember(workspace, targetUser, roleToAdd);
-        WorkspaceMember saved = workspaceMemberRepository.save(newMember);
+        Workspace workspace = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
-        return WorkspaceMemberResponse.fromEntity(saved);
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        java.util.Optional<User> targetUser = userRepository.findByEmail(email);
+        if (targetUser.isEmpty()
+                || workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.get().getId())) {
+            return;
+        }
+        workspaceMemberRepository.save(new WorkspaceMember(workspace, targetUser.get(), roleToAdd));
     }
 
     @Transactional

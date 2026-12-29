@@ -18,6 +18,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.BeforeEach;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -27,6 +31,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 class GitHubWebhookAutomationIntegrationTest {
+
+    // Connect now verifies the repo exists via the GitHub API; tests use
+    // invented owner/names, so the API client is mocked to report EXISTS.
+    @MockBean
+    private GitHubApiClient gitHubApiClient;
+
+    @BeforeEach
+    void stubGitHubExistence() {
+        when(gitHubApiClient.verifyRepositoryExists(anyString(), anyString()))
+                .thenAnswer(invocation -> GitHubApiClient.RepoLookup.exists(
+                        new GitHubApiClient.RepoMeta(
+                                invocation.getArgument(0), invocation.getArgument(1),
+                                "https://github.com/" + invocation.getArgument(0) + "/" + invocation.getArgument(1),
+                                "main", 0, 0, 0)));
+        when(gitHubApiClient.hasToken()).thenReturn(false);
+    }
+
 
     @Autowired
     private UserRepository userRepository;

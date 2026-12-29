@@ -17,7 +17,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [activePersona, setActivePersona] = useState<'demo' | 'custom'>('custom');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +127,7 @@ export default function LoginPage() {
             <input
               id="login-email"
               type="email"
-              required
+              required={activePersona !== 'demo'}
               autoComplete="email"
               spellCheck={false}
               inputMode="email"
@@ -150,7 +149,7 @@ export default function LoginPage() {
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
-                required
+                required={activePersona !== 'demo'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
@@ -171,16 +170,10 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 cursor-pointer text-zinc-400 hover:text-zinc-200">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-[#101012] accent-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-              />
-              <span>Keep me signed in</span>
-            </label>
+          {/* No "Keep me signed in" toggle: sessions always persist in
+              this browser until logout/token expiry, so the checkbox
+              would be a dead control. */}
+          <div className="flex items-center justify-end text-sm">
             <button
               type="button"
               onClick={handleForgotPassword}

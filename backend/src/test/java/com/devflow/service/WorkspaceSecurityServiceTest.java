@@ -5,6 +5,7 @@ import com.devflow.entity.Workspace;
 import com.devflow.entity.WorkspaceMember;
 import com.devflow.entity.WorkspaceRole;
 import com.devflow.exception.ForbiddenException;
+import com.devflow.exception.ResourceNotFoundException;
 import com.devflow.repository.WorkspaceMemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -79,14 +80,15 @@ class WorkspaceSecurityServiceTest {
     }
 
     @Test
-    @DisplayName("Should throw ForbiddenException for cross-workspace non-member")
+    @DisplayName("Non-member gets 404 (same as nonexistent), not a 403 existence oracle")
     void testNonMemberForbidden() {
         UUID outsiderId = UUID.randomUUID();
         when(workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, outsiderId))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> securityService.requireMembership(workspaceId, outsiderId))
-                .isInstanceOf(ForbiddenException.class)
-                .hasMessageContaining("You are not a member of this workspace");
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> securityService.requireRole(workspaceId, outsiderId, WorkspaceRole.MEMBER))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

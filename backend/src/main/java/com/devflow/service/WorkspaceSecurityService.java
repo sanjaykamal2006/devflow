@@ -4,6 +4,7 @@ import com.devflow.entity.Project;
 import com.devflow.entity.WorkspaceMember;
 import com.devflow.entity.WorkspaceRole;
 import com.devflow.exception.ForbiddenException;
+import com.devflow.exception.ResourceNotFoundException;
 import com.devflow.repository.WorkspaceMemberRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,10 +21,16 @@ public class WorkspaceSecurityService {
         this.workspaceMemberRepository = workspaceMemberRepository;
     }
 
+    /**
+     * Non-members get the same 404 as a nonexistent workspace/project/issue,
+     * so probing IDs cannot distinguish "exists but not yours" (403) from
+     * "does not exist" (404). Members with an insufficient role still get
+     * 403 from requireRole — they already know the workspace exists.
+     */
     @Transactional(readOnly = true)
     public WorkspaceMember requireMembership(UUID workspaceId, UUID userId) {
         return workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, userId)
-                .orElseThrow(() -> new ForbiddenException("You are not a member of this workspace"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
     }
 
     @Transactional(readOnly = true)

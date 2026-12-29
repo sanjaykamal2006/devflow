@@ -66,7 +66,9 @@ export function Navbar() {
 
   // Find active workspace from path if present: /workspaces/[id] or /projects/[id]
   const currentWorkspaceId = workspaces.find((ws) => pathname.includes(ws.id))?.id;
-  const currentWorkspace = workspaces.find((ws) => ws.id === currentWorkspaceId) || workspaces[0];
+  // No silent first-workspace fallback: off a workspace/project page
+  // the switcher honestly says "Select Workspace".
+  const currentWorkspace = workspaces.find((ws) => ws.id === currentWorkspaceId);
 
   const handleOpenCommandPalette = () => {
     window.dispatchEvent(new CustomEvent('devflow:open-command-palette'));

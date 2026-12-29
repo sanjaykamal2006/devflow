@@ -16,6 +16,12 @@ public final class IssueSpecifications {
     private IssueSpecifications() {
     }
 
+    /** Escapes LIKE wildcards so a search for "100%" or "a_b" matches
+     *  literally instead of acting as a pattern (paired with ESCAPE '\'). */
+    public static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     public static Specification<Issue> withFilters(UUID projectId, IssueFilterParams params) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -46,10 +52,10 @@ public final class IssueSpecifications {
                 }
 
                 if (StringUtils.hasText(params.getSearch())) {
-                    String pattern = "%" + params.getSearch().trim().toLowerCase(Locale.ROOT) + "%";
-                    Predicate titleMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern);
-                    Predicate descMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern);
-                    Predicate keyMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("issueKey")), pattern);
+                    String pattern = "%" + escapeLike(params.getSearch().trim().toLowerCase(Locale.ROOT)) + "%";
+                    Predicate titleMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern, '\\');
+                    Predicate descMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern, '\\');
+                    Predicate keyMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("issueKey")), pattern, '\\');
                     predicates.add(criteriaBuilder.or(titleMatch, descMatch, keyMatch));
                 }
             }

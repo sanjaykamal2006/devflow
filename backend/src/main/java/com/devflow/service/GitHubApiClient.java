@@ -65,10 +65,64 @@ public class GitHubApiClient {
             String timestamp
     ) {}
 
+    public enum RepoLookupStatus { EXISTS, NOT_FOUND, UNAVAILABLE }
+
+    public record RepoLookup(RepoLookupStatus status, RepoMeta meta) {
+        public static RepoLookup exists(RepoMeta meta) {
+            return new RepoLookup(RepoLookupStatus.EXISTS, meta);
+        }
+        public static RepoLookup notFound() {
+            return new RepoLookup(RepoLookupStatus.NOT_FOUND, null);
+        }
+        public static RepoLookup unavailable() {
+            return new RepoLookup(RepoLookupStatus.UNAVAILABLE, null);
+        }
+    }
+
+    /**
+     * Existence check for connect: deliberately UNAUTHENTICATED, even when a
+     * server token is configured/opted-in. The connecting user has not proven
+     * ownership, so the server token must not be lent to probe (or read)
+     * private repositories on their behalf. Consequence: only public repos
+     * can be connected; a private repo looks identical to a nonexistent one
+     * (GitHub returns 404 for both) and is rejected. Ownership proof would
+     * need GitHub OAuth / a GitHub App installation, which DevFlow does not
+     * have — existence is verified, ownership is not.
+     */
+    public RepoLookup verifyRepositoryExists(String owner, String name) {
+        String url = String.format("%s/repos/%s/%s", apiUrl, owner, name);
+        try {
+            HttpEntity<Void> entity = new HttpEntity<>(createHeaders(false));
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                JsonNode root = objectMapper.readTree(response.getBody());
+                return RepoLookup.exists(new RepoMeta(
+                        root.path("owner").path("login").asText(owner),
+                        root.path("name").asText(name),
+                        root.path("html_url").asText(String.format("https://github.com/%s/%s", owner, name)),
+                        root.path("default_branch").asText("main"),
+                        root.path("stargazers_count").asInt(0),
+                        root.path("forks_count").asInt(0),
+                        root.path("open_issues_count").asInt(0)
+                ));
+            }
+            return RepoLookup.unavailable();
+        } catch (HttpStatusCodeException ex) {
+            if (ex.getStatusCode().value() == 404) {
+                return RepoLookup.notFound();
+            }
+            log.warn("GitHub API error verifying repo {}/{}: HTTP {}", owner, name, ex.getStatusCode());
+            return RepoLookup.unavailable();
+        } catch (Exception ex) {
+            log.warn("Failed to verify repository {}/{}: {}", owner, name, ex.getMessage());
+            return RepoLookup.unavailable();
+        }
+    }
+
     public Optional<RepoMeta> fetchRepository(String owner, String name) {
         String url = String.format("%s/repos/%s/%s", apiUrl, owner, name);
         try {
-            HttpHeaders headers = createHeaders();
+            HttpHeaders headers = createHeaders(true);
             HttpEntity<Void> entity = new HttpEntity<>(headers);
             ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
 
@@ -96,7 +150,7 @@ public class GitHubApiClient {
         String url = String.format("%s/repos/%s/%s/commits?per_page=30", apiUrl, owner, name);
         List<CommitInfo> commits = new ArrayList<>();
         try {
-            HttpHeaders headers = createHeaders();
+            HttpHeaders headers = createHeaders(true);
             HttpEntity<Void> entity = new HttpEntity<>(headers);
             ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
 
@@ -122,14 +176,15 @@ public class GitHubApiClient {
         return commits;
     }
 
-    private HttpHeaders createHeaders() {
+    private HttpHeaders createHeaders(boolean allowServerToken) {
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.ACCEPT, "application/vnd.github.v3+json");
         headers.set(HttpHeaders.USER_AGENT, "DevFlow-Workspace");
         // The server token is not lent to user-triggered calls by default: any user could
         // otherwise spend its rate limit / reach repos it can access. Operators may opt in
         // with GITHUB_USE_SERVER_TOKEN=true, and should then use a read-only token only.
-        if (useServerToken && hasToken()) {
+        // Existence verification passes allowServerToken=false unconditionally.
+        if (allowServerToken && useServerToken && hasToken()) {
             headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + githubToken.trim());
         }
         return headers;

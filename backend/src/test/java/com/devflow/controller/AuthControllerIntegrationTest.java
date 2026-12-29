@@ -39,11 +39,20 @@ class AuthControllerIntegrationTest {
         MvcResult registerResult = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerReq)))
+                // Generic anti-enumeration response: no token/user, same for
+                // new and already-registered emails. Login comes next.
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.data.user.email").value(testEmail))
+                .andExpect(jsonPath("$.data").isString())
                 .andReturn();
+
+        // Registering the same email again: identical status/shape.
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data").isString());
 
         // 2. Login
         LoginRequest loginReq = new LoginRequest(testEmail, "password123");
