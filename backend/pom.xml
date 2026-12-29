@@ -8,7 +8,7 @@
         <artifactId>spring-boot-starter-parent</artifactId>
         <!-- Final 3.3.x patch (3.3 is EOL; a 3.5/4.x line move is a
              separate, deliberate upgrade, not a patch bump). -->
-        <version>3.3.13</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
     <groupId>com.devflow</groupId>
