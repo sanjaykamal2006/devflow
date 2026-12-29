@@ -26,7 +26,7 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
       ),
     },
     BUG: {
-      color: 'text-rose-300',
+      color: 'text-zinc-300',
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
       label: 'Bug',
@@ -38,7 +38,7 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
       ),
     },
     FEATURE: {
-      color: 'text-emerald-300',
+      color: 'text-zinc-300',
       bg: 'bg-white/[0.03]',
       border: 'border-white/10',
       label: 'Feature',
@@ -55,7 +55,7 @@ export function TypeBadge({ type, className = '', showIcon = true, size = 'md' }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md font-medium border select-none ${padding} ${current.bg} ${current.border} ${current.color} ${className}`}
     >
       {showIcon && current.icon}
       <span>{current.label}</span>

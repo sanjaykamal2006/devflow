@@ -309,7 +309,7 @@ function DroppableColumn({
       <SortableContext items={issues.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <div className="space-y-2 flex-1 min-h-[160px] overflow-y-auto max-h-[calc(100vh-270px)] pr-0.5">
           {issues.length === 0 ? (
-            <div className="h-28 border border-dashed border-white/[0.08] rounded-lg flex items-center justify-center text-[11px] text-zinc-600 font-mono select-none">
+            <div className="h-28 border border-dashed border-white/[0.08] rounded-lg flex items-center justify-center text-xs text-zinc-500 select-none">
               No issues in {col.title}
             </div>
           ) : (

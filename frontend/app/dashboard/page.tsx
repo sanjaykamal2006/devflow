@@ -991,7 +991,7 @@ export default function DashboardPage() {
                     <span className="text-xs font-mono">Loading issues...</span>
                   </div>
                 ) : filteredIssues.length === 0 ? (
-                  <div className="py-12 text-center space-y-2">
+                  <div className="py-14 text-center space-y-2.5">
                     <p className="text-xs text-zinc-400">
                       {activeTab === 'assigned' ? 'No active issues assigned to you.' : 'No issues found in this workspace.'}
                     </p>
@@ -1082,7 +1082,7 @@ export default function DashboardPage() {
                             ) : issue.status === 'IN_PROGRESS' ? (
                               <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />In Progress</span>
                             ) : issue.status === 'IN_REVIEW' ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-violet-400" />Review</span>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Review</span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Todo</span>
                             )}

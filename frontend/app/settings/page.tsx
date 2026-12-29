@@ -68,10 +68,10 @@ export default function SettingsPage() {
 
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       {/* Header */}
       <div className="pb-6 border-b border-white/[0.08]">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-white">Settings</h1>
         <p className="text-sm text-zinc-400 mt-1">Manage your profile and session.</p>
       </div>
 
@@ -90,7 +90,7 @@ export default function SettingsPage() {
       )}
 
       {/* Profile Section */}
-      <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-6 space-y-5">
+      <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 sm:p-6 space-y-5">
         <h2 className="text-sm font-semibold text-white flex items-center gap-2">
           <UserIcon className="w-4 h-4 text-zinc-400" aria-hidden="true" />
           <span>Profile Information</span>
@@ -175,7 +175,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Session Section: the session token is never displayed or copied. */}
-      <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-6 space-y-4">
+      <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 sm:p-6 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-white flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-zinc-400" aria-hidden="true" />
