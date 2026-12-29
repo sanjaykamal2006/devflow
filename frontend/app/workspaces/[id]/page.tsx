@@ -64,6 +64,7 @@ export default function WorkspaceDetailPage({
 
   useEffect(() => {
     loadData();
+    if (window.location.hash === '#invite') setActiveTab('members');
   }, [loadData]);
 
   const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN';
@@ -214,6 +215,10 @@ export default function WorkspaceDetailPage({
       {/* Workspace Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-white/[0.08]">
         <div>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-3 text-sm text-zinc-500 mb-2">
+            <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">Dashboard</Link>
+            <span>/</span><span className="text-zinc-200">{workspace.name}</span>
+          </nav>
           <div className="flex items-center gap-4">
             <h1 className="text-3xl font-bold tracking-tight text-white">{workspace.name}</h1>
             <span className="flex items-center gap-3 px-2 py-0.5 rounded-lg text-sm font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-300">
@@ -351,7 +356,7 @@ export default function WorkspaceDetailPage({
 
                     <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-sm text-zinc-400">
                       <div className="flex items-center gap-4 tabular-nums">
-                        <span>{proj.totalIssues} issues</span>
+                        <span>{proj.totalIssues} {proj.totalIssues === 1 ? 'issue' : 'issues'}</span>
                         <span aria-hidden="true" className="text-zinc-700">•</span>
                         <span className="text-zinc-300">{percentDone}% done</span>
                       </div>
@@ -374,7 +379,7 @@ export default function WorkspaceDetailPage({
         <div className="pt-2 space-y-6">
           {/* Invite Form */}
           {canManage && (
-            <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
+            <div id="invite" className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
               <h3 className="text-base font-semibold text-white mb-3 flex items-center gap-3">
                 <UserPlus className="w-5 h-5 text-zinc-400" aria-hidden="true" />
                 <span>Invite a member</span>

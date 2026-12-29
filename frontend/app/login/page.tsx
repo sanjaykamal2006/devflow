@@ -11,7 +11,7 @@ import { DotsLoader } from '@/components/ui-bits';
 import { toast } from 'sonner';
 
 export default function LoginPage() {
-  const { login, enterDemoSandbox } = useAuth();
+  const { login, enterDemoSandbox, user, token, loading: authLoading, isDemo } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -23,6 +23,10 @@ export default function LoginPage() {
 
   // Wake the free-tier backend while credentials are typed.
   useEffect(() => { warmBackend(); }, []);
+  // Already signed in (real account): no reason to show auth forms.
+  useEffect(() => {
+    if (!authLoading && token && user && !isDemo) router.replace('/dashboard');
+  }, [authLoading, token, user, isDemo, router]);
 
   const selectDemo = () => {
     setActivePersona('demo');

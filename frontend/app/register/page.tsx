@@ -11,7 +11,7 @@ import { DotsLoader } from '@/components/ui-bits';
 import { toast } from 'sonner';
 
 export default function RegisterPage() {
-  const { register, enterDemoSandbox } = useAuth();
+  const { register, enterDemoSandbox, user, token, loading: authLoading, isDemo } = useAuth();
   const router = useRouter();
 
   const [fullName, setFullName] = useState('');
@@ -23,6 +23,10 @@ export default function RegisterPage() {
 
   // Wake the free-tier backend while the form is filled in.
   useEffect(() => { warmBackend(); }, []);
+  // Already signed in (real account): no reason to show auth forms.
+  useEffect(() => {
+    if (!authLoading && token && user && !isDemo) router.replace('/dashboard');
+  }, [authLoading, token, user, isDemo, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

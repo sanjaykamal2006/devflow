@@ -368,9 +368,9 @@ export default function IssueDetailPage({
                 type: 'update',
                 icon: <CheckCircle2 className="w-3 h-3 text-zinc-400" />,
                 badgeClass: 'bg-[#101012] border-white/[0.08]',
-                title: `Status at ${issue.status.replace('_', ' ')}`,
-                actor: issue.assignee ? `Assigned: ${issue.assignee.fullName}` : 'Unassigned',
-                description: `Current priority: ${issue.priority} • Type: ${issue.issueType}${
+                title: 'Issue last updated',
+                actor: 'DevFlow',
+                description: `Something on this issue changed. Current status: ${issue.status.replace('_', ' ')} • Current priority: ${issue.priority} • Type: ${issue.issueType}${
                   issue.dueDate ? ` • Due: ${new Date(issue.dueDate).toLocaleDateString()}` : ''
                 }`,
               },
@@ -425,6 +425,8 @@ export default function IssueDetailPage({
       {/* Top Header: Breadcrumbs & Actions */}
       <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
         <div className="flex items-center gap-3 text-base text-zinc-500 min-w-0">
+          <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">Dashboard</Link>
+          <span>/</span>
           <Link
             href={`/projects/${issue.projectId}/issues`}
             className="hover:text-zinc-200 flex items-center gap-3 transition-colors"

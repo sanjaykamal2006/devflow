@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Issue, IssuePriority, IssueStatus, WorkspaceMember } from '@/types';
 import { StatusBadge } from './StatusBadge';
@@ -27,6 +27,18 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Status and Priority Dropdown state for bulk actions
+  const bulkBarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (bulkBarRef.current && !bulkBarRef.current.contains(e.target as Node)) {
+        setStatusDropdownOpen(false); setPriorityDropdownOpen(false); setAssignDropdownOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setStatusDropdownOpen(false); setPriorityDropdownOpen(false); setAssignDropdownOpen(false); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const [priorityDropdownOpen, setPriorityDropdownOpen] = useState(false);
   const [assignDropdownOpen, setAssignDropdownOpen] = useState(false);
@@ -70,7 +82,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     try {
       const ids = Array.from(selectedIds);
       await Promise.all(ids.map((id) => api.issues.changeStatus(id, newStatus)));
-      toast.success(`Updated status of ${ids.length} issues to ${newStatus.replace('_', ' ')}`);
+      toast.success(`Updated status of ${ids.length} ${ids.length === 1 ? 'issue' : 'issues'} to ${newStatus.replace('_', ' ')}`);
       clearSelection();
       onRefresh?.();
     } catch (err: unknown) {
@@ -88,7 +100,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     try {
       const ids = Array.from(selectedIds);
       await Promise.all(ids.map((id) => api.issues.update(id, { priority: newPriority })));
-      toast.success(`Updated priority of ${ids.length} issues to ${newPriority}`);
+      toast.success(`Updated priority of ${ids.length} ${ids.length === 1 ? 'issue' : 'issues'} to ${newPriority}`);
       clearSelection();
       onRefresh?.();
     } catch (err: unknown) {
@@ -106,7 +118,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     try {
       const ids = Array.from(selectedIds);
       await Promise.all(ids.map((id) => api.issues.assign(id, assigneeId || undefined)));
-      toast.success(`Reassigned ${ids.length} issues`);
+      toast.success(`Reassigned ${ids.length} ${ids.length === 1 ? 'issue' : 'issues'}`);
       clearSelection();
       onRefresh?.();
     } catch (err: unknown) {
@@ -126,7 +138,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     try {
       const ids = Array.from(selectedIds);
       await Promise.all(ids.map((id) => api.issues.delete(id)));
-      toast.success(`Deleted ${ids.length} issues`);
+      toast.success(`Deleted ${ids.length} ${ids.length === 1 ? 'issue' : 'issues'}`);
       clearSelection();
       onRefresh?.();
     } catch (err: unknown) {
@@ -217,7 +229,7 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
     <div className="relative border border-white/[0.08] rounded-2xl overflow-hidden bg-[#101012] max-w-full">
       {/* Floating Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="sticky top-0 z-30 bg-[#101012] border-b border-white/[0.08] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div ref={bulkBarRef} className="sticky top-0 z-30 bg-[#101012] border-b border-white/[0.08] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 min-w-0">
             <span className="px-3.5 py-0.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-zinc-200 text-[13px] tabular-nums">
               {selectedIds.size} selected
@@ -458,7 +470,8 @@ export function IssueTable({ issues, members = [], onRefresh }: IssueTableProps)
                         {issue.labels.map((lbl) => (
                           <span
                             key={lbl.id}
-                            className="text-xs px-1.5 py-0.5 rounded border border-white/[0.08] text-zinc-400 bg-white/[0.03]"
+                            title={lbl.name}
+                            className="text-xs max-w-full break-words px-1.5 py-0.5 rounded border border-white/[0.08] text-zinc-400 bg-white/[0.03]"
                           >
                             {lbl.name}
                           </span>

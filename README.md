@@ -18,7 +18,7 @@ Live demo: [devflow-eight-beta.vercel.app](https://devflow-eight-beta.vercel.app
 
 ## What it does
 
-- **Workspaces → projects → issues.** Users belong to workspaces with a role (`OWNER`, `ADMIN`, `MEMBER`). A new account can create its own workspace from the UI, and the owner can transfer ownership to another member from the workspace's Members tab. The backend checks workspace membership in the service layer on workspace/project/issue/comment/label requests, including that labels belong to the project they are attached to.
+- **Workspaces → projects → issues.** Users belong to workspaces with a role (`OWNER`, `ADMIN`, `MEMBER`). A new account can create its own workspace from the UI, and an owner/admin can add an existing account by email from the dashboard Team section (Invite member; no invite email is sent — the person must already have an account), and the owner can transfer ownership to another member from the workspace's Members tab. The backend checks workspace membership in the service layer on workspace/project/issue/comment/label requests, including that labels belong to the project they are attached to.
 - **Human-readable issue keys** like `DEV-1`, `DEV-2`, generated sequentially per project with a pessimistic row lock (see below).
 - **Board and list views** of the same issues, with search and filters. Issue statuses are exactly `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`. Priorities are `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Types are `TASK`, `BUG`, `FEATURE`.
 - **Flat comments** on issues (Markdown-rendered), color-coded labels, and assignees. There is no general activity log in real mode; the only activity recorded is GitHub commit/PR activity linked to an issue (see below).
