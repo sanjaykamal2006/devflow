@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 interface NeonGlassLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -8,7 +9,7 @@ interface NeonGlassLogoProps {
 }
 
 /**
- * Flat DevFlow mark: three stacked plates, back to front.
+ * DevFlow mark: white D flow loop on transparent.
  * (Name kept for API compatibility; no neon/glass effects.)
  */
 export function NeonGlassLogo({ size = 'lg', className = '' }: NeonGlassLogoProps) {
@@ -20,12 +21,13 @@ export function NeonGlassLogo({ size = 'lg', className = '' }: NeonGlassLogoProp
   }[size];
 
   return (
-    <div className={`flex items-center justify-center ${dimension} ${className}`} aria-hidden="true">
-      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-        <path d="M22 42 L38 30 L38 68 L22 80 Z" fill="#27272a" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" strokeLinejoin="round" />
-        <path d="M40 32 L56 20 L56 58 L40 70 Z" fill="#52525b" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" strokeLinejoin="round" />
-        <path d="M58 22 L74 10 L74 48 L58 60 Z" fill="#fafafa" stroke="rgba(255,255,255,0.4)" strokeWidth="1.2" strokeLinejoin="round" />
-      </svg>
-    </div>
+    <Image
+      src="/logo.svg"
+      alt="DevFlow Logo"
+      width={1024}
+      height={1024}
+      priority
+      className={`${dimension} object-contain ${className}`}
+    />
   );
 }

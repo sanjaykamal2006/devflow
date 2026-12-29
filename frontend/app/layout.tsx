@@ -14,12 +14,14 @@ export const metadata: Metadata = {
   title: 'DevFlow - Developer Workspace',
   description: 'A small issue tracker for solo developers and small teams.',
   icons: {
-    icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/icon.png', type: 'image/png' },
-    ],
-    shortcut: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
+  openGraph: {
+    title: 'DevFlow - Developer Workspace',
+    description: 'A small issue tracker for solo developers and small teams.',
+    images: [{ url: '/icon.svg', width: 512, height: 512, alt: 'DevFlow' }],
   },
 };
 

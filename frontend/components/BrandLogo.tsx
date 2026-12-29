@@ -8,29 +8,29 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ size = 'md', showText = true, className = '' }: BrandLogoProps) {
-  // Proportions mapped to 1024x928 native aspect ratio (1.103:1)
+  // Square 1024x1024 mark: white D flow loop, transparent
   const sizeConfig = {
     sm: {
       width: 24,
-      height: 22,
+      height: 24,
       imgClass: 'h-5 w-auto',
       textClass: 'text-xs',
     },
     md: {
       width: 32,
-      height: 29,
+      height: 32,
       imgClass: 'h-6 sm:h-7 w-auto',
       textClass: 'text-sm',
     },
     lg: {
       width: 64,
-      height: 58,
+      height: 64,
       imgClass: 'h-12 w-auto',
       textClass: 'text-lg',
     },
     xl: {
       width: 96,
-      height: 87,
+      height: 96,
       imgClass: 'h-16 sm:h-20 w-auto',
       textClass: 'text-2xl',
     },
@@ -43,7 +43,7 @@ export function BrandLogo({ size = 'md', showText = true, className = '' }: Bran
       {/* DevFlow logo mark */}
       <div className="relative flex items-center justify-center shrink-0">
         <Image
-          src="/logo.png"
+          src="/logo.svg"
           alt="DevFlow Logo"
           width={current.width}
           height={current.height}
