@@ -61,8 +61,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final long WINDOW_MS = 60_000L;
     private static final int MAX_WINDOWS = 20_000;
-    static final int MAX_AUTH_BODY_BYTES = 16_384;
-    static final int MAX_API_BODY_BYTES = 256 * 1024;
+    public static final int MAX_AUTH_BODY_BYTES = 16_384;
+    public static final int MAX_API_BODY_BYTES = 256 * 1024;
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("\"email\"\\s*:\\s*\"([^\"]{1,254})\"");
     private static final Pattern IP_TOKEN =
