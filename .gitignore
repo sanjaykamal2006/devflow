@@ -47,3 +47,17 @@ Thumbs.db
 node_modules/
 
 .vercel
+
+# Secrets — never commit
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+google-services.json
+GoogleService-Info.plist
+local.properties
+keystore.properties
+credentials.json
+*service-account*.json
+.envrc
