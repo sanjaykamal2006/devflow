@@ -341,10 +341,7 @@ export default function LandingPage() {
           </nav>
           </div>
           <p className="mt-6 text-sm leading-relaxed text-zinc-400">
-            Built by <span className="font-medium text-zinc-200">Sanjay Kamal S</span> — open to
-            remote internships.{' '}
-            <a href="https://www.linkedin.com/in/sanjaykamal" target="_blank" rel="noopener noreferrer" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>LinkedIn</a>
-            {' · '}
+            Built by <span className="font-medium text-zinc-200">Sanjay Kamal S</span>.{' '}
             <a href="https://github.com/sanjaykamal2006" target="_blank" rel="noopener noreferrer" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>GitHub</a>
             {' · '}
             <a href="mailto:sanjaykamal1908@gmail.com" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>sanjaykamal1908@gmail.com</a>
