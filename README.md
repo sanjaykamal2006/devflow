@@ -72,7 +72,3 @@ CI runs both on every PR; `main` is protected.
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
----
-
-Built by **Sanjay Kamal S** · [GitHub](https://github.com/sanjaykamal2006) · sanjaykamal1908@gmail.com
