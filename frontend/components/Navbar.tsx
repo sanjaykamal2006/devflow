@@ -79,8 +79,8 @@ export function Navbar() {
       <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#09090b]">
         {/* Demo mode strip: data is local to this browser */}
         {isDemo && (
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-3 sm:px-6 py-1.5 border-b border-white/10 text-zinc-300 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-2.5 border-b border-white/10 text-zinc-300 text-sm">
+            <div className="flex items-center gap-3 min-w-0">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
               <span className="font-medium text-zinc-200 shrink-0">Demo</span>
               <span className="text-zinc-500 hidden md:inline truncate">Data stays in this browser</span>
@@ -88,7 +88,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={exitDemoSandbox}
-              className="shrink-0 px-2.5 py-0.5 rounded-md border border-white/15 text-zinc-200 hover:bg-white/[0.06] font-medium text-[11px] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="shrink-0 px-3.5 py-0.5 rounded-lg border border-white/15 text-zinc-200 hover:bg-white/[0.06] font-medium text-[13px] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               <span>Exit demo</span>
               <span aria-hidden="true">→</span>
@@ -97,18 +97,18 @@ export function Navbar() {
         )}
 
         {/* Main bar */}
-        <div className="mx-auto w-full max-w-7xl px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4 text-zinc-100">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 h-20 flex items-center justify-between gap-3 sm:gap-5 text-zinc-100">
           {/* Left: brand and workspace switcher */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <Link
               href="/dashboard"
-              className="hover:opacity-90 transition-opacity p-1.5 rounded-md hover:bg-white/[0.06] flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="hover:opacity-90 transition-opacity p-1.5 rounded-lg hover:bg-white/[0.06] flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="DevFlow Dashboard"
             >
               <BrandLogo size="md" showText={true} />
             </Link>
 
-            <span className="text-zinc-700 select-none hidden sm:inline font-mono text-xs">/</span>
+            <span className="text-zinc-700 select-none hidden sm:inline font-mono text-sm">/</span>
 
             {/* Workspace switcher */}
             <div className="relative" ref={dropdownRef}>
@@ -117,9 +117,9 @@ export function Navbar() {
                 aria-haspopup="true"
                 aria-expanded={wsDropdownOpen}
                 aria-label="Select workspace"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] hover:border-white/20 text-xs font-medium text-zinc-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] hover:border-white/20 text-sm font-medium text-zinc-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
-                <Layers className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+                <Layers className="w-5 h-5 text-zinc-400 shrink-0" aria-hidden="true" />
                 <span className="max-w-[100px] sm:max-w-[140px] truncate">
                   {currentWorkspace ? currentWorkspace.name : 'Select Workspace'}
                 </span>
@@ -132,8 +132,8 @@ export function Navbar() {
               </button>
 
               {wsDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-64 bg-[#101012] border border-white/10 rounded-xl p-1.5 z-50">
-                  <div className="px-3 py-1.5 text-[10px] uppercase font-mono text-zinc-400 tracking-wider flex items-center justify-between">
+                <div className="absolute left-0 mt-2 w-64 bg-[#101012] border border-white/10 rounded-2xl p-1.5 z-50">
+                  <div className="px-4 py-2.5 text-xs uppercase font-mono text-zinc-400 tracking-wider flex items-center justify-between">
                     <span>Workspaces</span>
                     <span className="text-zinc-400 font-normal">{workspaces.length} total</span>
                   </div>
@@ -143,7 +143,7 @@ export function Navbar() {
                         key={ws.id}
                         href={`/workspaces/${ws.id}`}
                         onClick={() => setWsDropdownOpen(false)}
-                        className={`flex items-center justify-between px-3 py-2 text-xs rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
+                        className={`flex items-center justify-between px-4 py-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                           ws.id === currentWorkspace?.id
                             ? 'bg-white/[0.1] text-white font-medium'
                             : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
@@ -151,7 +151,7 @@ export function Navbar() {
                       >
                         <span className="truncate">{ws.name}</span>
                         {ws.id === currentWorkspace?.id && (
-                          <Check className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+                          <Check className="w-5 h-5 text-zinc-400 shrink-0" aria-hidden="true" />
                         )}
                       </Link>
                     ))}
@@ -163,9 +163,9 @@ export function Navbar() {
                       setWsDropdownOpen(false);
                       setCreateWorkspaceOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-zinc-400 hover:text-zinc-300 hover:bg-white/[0.04] rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm text-zinc-400 hover:text-zinc-300 hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Plus className="w-5 h-5" aria-hidden="true" />
                     <span>Create New Workspace</span>
                   </button>
                 </div>
@@ -176,7 +176,7 @@ export function Navbar() {
             <nav className="hidden lg:flex items-center gap-1 ml-1">
               <Link
                 href="/dashboard"
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   pathname === '/dashboard'
                     ? 'bg-white/[0.08] text-white'
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
@@ -187,7 +187,7 @@ export function Navbar() {
               {currentWorkspace && (
                 <Link
                   href={`/workspaces/${currentWorkspace.id}`}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                     pathname.startsWith('/workspaces')
                       ? 'bg-white/[0.08] text-white'
                       : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
@@ -204,28 +204,28 @@ export function Navbar() {
             <button
               type="button"
               onClick={handleOpenCommandPalette}
-              className="w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-zinc-400 bg-[#101012] hover:bg-white/[0.06] border border-white/10 hover:border-white/20 rounded-md transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="w-full flex items-center justify-between px-4.5 py-2.5 text-sm text-zinc-400 bg-[#101012] hover:bg-white/[0.06] border border-white/10 hover:border-white/20 rounded-lg transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Search className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-400 transition-colors shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <Search className="w-5 h-5 text-zinc-400 group-hover:text-zinc-400 transition-colors shrink-0" aria-hidden="true" />
                 <span className="text-zinc-400 group-hover:text-zinc-200 truncate">Search or jump to...</span>
               </div>
-              <kbd className="flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-mono text-zinc-400 group-hover:text-zinc-300 bg-white/[0.08] border border-white/[0.08] rounded-md shrink-0">
+              <kbd className="flex items-center gap-0.5 px-2 py-0.5 text-xs font-mono text-zinc-400 group-hover:text-zinc-300 bg-white/[0.08] border border-white/[0.08] rounded-lg shrink-0">
                 <span>⌘</span>K
               </kbd>
             </button>
           </div>
 
           {/* Right: shortcuts, profile and actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-3 shrink-0">
             {/* Mobile search trigger */}
             <button
               type="button"
               onClick={handleOpenCommandPalette}
-              className="sm:hidden p-2 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08] border border-transparent hover:border-white/[0.08] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="sm:hidden p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08] border border-transparent hover:border-white/[0.08] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               aria-label="Open command palette"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-5 h-5" />
             </button>
 
             {/* Notification Center */}
@@ -235,55 +235,55 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setShortcutsOpen(true)}
-              className="p-2 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08] transition-colors cursor-pointer hidden md:flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08] transition-colors cursor-pointer hidden md:flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               aria-label="Keyboard Shortcuts"
               title="Keyboard Shortcuts (?)"
             >
-              <Keyboard className="w-4 h-4" aria-hidden="true" />
+              <Keyboard className="w-5 h-5" aria-hidden="true" />
             </button>
 
             {user ? (
-              <div className="flex items-center gap-1 sm:gap-2">
+              <div className="flex items-center gap-1 sm:gap-3">
                 <Link
                   href="/settings"
-                  className="text-zinc-400 hover:text-zinc-200 p-2 rounded-md hover:bg-white/[0.08] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                  className="text-zinc-400 hover:text-zinc-200 p-2 rounded-lg hover:bg-white/[0.08] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   aria-label="Settings"
                   title="Workspace Settings"
                 >
-                  <Settings className="w-4 h-4" aria-hidden="true" />
+                  <Settings className="w-5 h-5" aria-hidden="true" />
                 </Link>
 
-                <div className="flex items-center gap-2 pl-1 sm:pl-2 border-l border-white/[0.08]">
+                <div className="flex items-center gap-3 pl-1 sm:pl-2 border-l border-white/[0.08]">
                   <div
-                    className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-xs font-mono font-semibold text-zinc-200 tabular-nums select-none transition-colors"
+                    className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-sm font-mono font-semibold text-zinc-200 tabular-nums select-none transition-colors"
                     title={user.fullName}
                   >
                     {user.fullName.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-xs font-medium text-zinc-200 hidden xl:inline max-w-[110px] truncate">
+                  <span className="text-sm font-medium text-zinc-200 hidden xl:inline max-w-[110px] truncate">
                     {user.fullName}
                   </span>
                   <button
                     onClick={logout}
-                    className="text-zinc-500 hover:text-rose-400 p-1.5 rounded-md hover:bg-rose-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                    className="text-zinc-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                     aria-label="Log out"
                     title="Log out"
                   >
-                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <LogOut className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-3 text-sm">
                 <Link
                   href="/login"
-                  className="text-zinc-400 hover:text-zinc-200 px-3 py-1.5 rounded-md hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                  className="text-zinc-400 hover:text-zinc-200 px-4 py-2.5 rounded-lg hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 py-1.5 bg-white text-zinc-950 font-semibold rounded-md hover:bg-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                  className="px-5 py-2.5 bg-white text-zinc-950 font-semibold rounded-lg hover:bg-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   Sign Up
                 </Link>

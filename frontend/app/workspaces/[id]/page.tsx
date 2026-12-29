@@ -174,16 +174,16 @@ export default function WorkspaceDetailPage({
 
   if (loading && !workspace) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="h-10 bg-white/[0.06] rounded-lg w-64" />
-        <div className="flex gap-4 border-b border-white/[0.08] pb-3">
+      <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6">
+        <div className="h-12 bg-white/[0.06] rounded-xl w-64" />
+        <div className="flex gap-5 border-b border-white/[0.08] pb-3">
           <div className="h-5 bg-white/[0.06] rounded w-24" />
           <div className="h-5 bg-white/[0.06] rounded w-24" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
-          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
-          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-2xl p-7" />
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-2xl p-7" />
+          <div className="h-44 bg-[#101012] border border-white/[0.08] rounded-2xl p-7" />
         </div>
       </div>
     );
@@ -191,18 +191,18 @@ export default function WorkspaceDetailPage({
 
   if (!workspace) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">{error || 'Workspace not found.'}</p>
+      <div className="max-w-4xl mx-auto px-5 py-12 text-center">
+        <p className="text-base text-zinc-400">{error || 'Workspace not found.'}</p>
         {error && (
           <button
             type="button"
             onClick={loadData}
-            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+            className="mt-4 mr-4 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
           >
             Retry
           </button>
         )}
-        <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+        <Link href="/dashboard" className="mt-4 inline-block text-base text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
       </div>
@@ -210,19 +210,19 @@ export default function WorkspaceDetailPage({
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-white/[0.08]">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white">{workspace.name}</h1>
-            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-300">
+          <div className="flex items-center gap-4">
+            <h1 className="text-3xl font-bold tracking-tight text-white">{workspace.name}</h1>
+            <span className="flex items-center gap-3 px-2 py-0.5 rounded-lg text-sm font-medium bg-white/[0.04] border border-white/[0.08] text-zinc-300">
               <Shield className="w-3 h-3 text-zinc-400" aria-hidden="true" />
               <span>{workspace.currentUserRole}</span>
             </span>
           </div>
           {workspace.description && (
-            <p className="text-xs text-zinc-400 mt-1.5 max-w-2xl">{workspace.description}</p>
+            <p className="text-sm text-zinc-400 mt-1.5 max-w-2xl">{workspace.description}</p>
           )}
         </div>
 
@@ -230,42 +230,42 @@ export default function WorkspaceDetailPage({
           <button
             type="button"
             onClick={() => setCreateProjectOpen(true)}
-            className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-all duration-150 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+            className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 transition-all duration-150 flex items-center gap-3 self-start sm:self-auto cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <Plus className="w-5 h-5" aria-hidden="true" />
             <span>New Project</span>
           </button>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+        <div role="alert" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+        <div role="status" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
           <span>{success}</span>
         </div>
       )}
 
       {/* Tactile Segmented Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-[#101012] border border-white/[0.08] rounded-lg max-w-fit text-sm font-medium" role="tablist" aria-label="Workspace tabs">
+      <div className="flex items-center gap-1 p-1 bg-[#101012] border border-white/[0.08] rounded-xl max-w-fit text-base font-medium" role="tablist" aria-label="Workspace tabs">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'projects'}
           onClick={() => setActiveTab('projects')}
-          className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-colors cursor-pointer ${
+          className={`px-4 py-2.5 rounded-lg flex items-center gap-3 transition-colors cursor-pointer ${
             activeTab === 'projects'
               ? 'bg-white/[0.08] text-white'
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
           }`}
         >
-          <FolderGit2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <FolderGit2 className="w-5 h-5" aria-hidden="true" />
           <span>Projects (<span className="tabular-nums">{projects.length}</span>)</span>
         </button>
 
@@ -274,13 +274,13 @@ export default function WorkspaceDetailPage({
           role="tab"
           aria-selected={activeTab === 'members'}
           onClick={() => setActiveTab('members')}
-          className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-colors cursor-pointer ${
+          className={`px-4 py-2.5 rounded-lg flex items-center gap-3 transition-colors cursor-pointer ${
             activeTab === 'members'
               ? 'bg-white/[0.08] text-white'
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
           }`}
         >
-          <Users className="w-3.5 h-3.5" aria-hidden="true" />
+          <Users className="w-5 h-5" aria-hidden="true" />
           <span>Team Members (<span className="tabular-nums">{members.length}</span>)</span>
         </button>
       </div>
@@ -289,10 +289,10 @@ export default function WorkspaceDetailPage({
       {activeTab === 'projects' && (
         <div className="pt-2">
           {projects.length === 0 ? (
-            <div className="border border-dashed border-white/[0.08] rounded-xl p-8 sm:p-12 text-center">
-              <FolderGit2 className="w-8 h-8 text-zinc-600 mx-auto mb-3" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-zinc-200">No projects yet</h3>
-              <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
+            <div className="border border-dashed border-white/[0.08] rounded-2xl p-8 sm:p-12 text-center">
+              <FolderGit2 className="w-11 h-11 text-zinc-600 mx-auto mb-3" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-zinc-200">No projects yet</h3>
+              <p className="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">
                 Create a project (like <span className="font-mono text-zinc-400">API</span> or{' '}
                 <span className="font-mono text-zinc-400">WEB</span>) to organize issues and track development work.
               </p>
@@ -300,35 +300,35 @@ export default function WorkspaceDetailPage({
                 <button
                   type="button"
                   onClick={() => setCreateProjectOpen(true)}
-                  className="mt-4 px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="mt-4 px-5 py-3 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-base font-medium inline-flex items-center gap-3 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Plus className="w-5 h-5" aria-hidden="true" />
                   <span>Create Project</span>
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {projects.map((proj) => {
                 const percentDone = proj.totalIssues > 0 ? Math.round((proj.doneIssues / proj.totalIssues) * 100) : 0;
                 return (
                   <Link
                     key={proj.id}
                     href={`/projects/${proj.id}/issues`}
-                    className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 hover:border-white/[0.16] transition-colors flex flex-col justify-between group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7 hover:border-white/[0.16] transition-colors flex flex-col justify-between group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="flex items-start justify-between gap-3 mb-2">
                         <div className="min-w-0">
-                          <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-md bg-white/[0.04] text-zinc-300 border border-white/[0.08] mb-2 inline-block">
+                          <span className="font-mono text-sm font-medium px-2 py-0.5 rounded-lg bg-white/[0.04] text-zinc-300 border border-white/[0.08] mb-2 inline-block">
                             {proj.key}
                           </span>
-                          <h3 className="text-base font-semibold text-zinc-100 group-hover:text-white truncate">
+                          <h3 className="text-lg font-semibold text-zinc-100 group-hover:text-white truncate">
                             {proj.name}
                           </h3>
                         </div>
                         {proj.githubConnected && (
-                          <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded-md border border-white/[0.08]" title="Connected to GitHub">
+                          <span className="flex items-center gap-3 text-[13px] text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded-lg border border-white/[0.08]" title="Connected to GitHub">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                             <GitBranch className="w-3 h-3" aria-hidden="true" />
                             <span>GitHub</span>
@@ -336,7 +336,7 @@ export default function WorkspaceDetailPage({
                         )}
                       </div>
 
-                      <p className="text-xs text-zinc-400 line-clamp-2 min-h-[36px] mb-4">
+                      <p className="text-sm text-zinc-400 line-clamp-2 min-h-[36px] mb-4">
                         {proj.description || 'No description provided.'}
                       </p>
 
@@ -349,16 +349,16 @@ export default function WorkspaceDetailPage({
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-zinc-400">
-                      <div className="flex items-center gap-3 tabular-nums">
+                    <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-sm text-zinc-400">
+                      <div className="flex items-center gap-4 tabular-nums">
                         <span>{proj.totalIssues} issues</span>
                         <span aria-hidden="true" className="text-zinc-700">•</span>
                         <span className="text-zinc-300">{percentDone}% done</span>
                       </div>
 
-                      <span className="text-zinc-500 group-hover:text-zinc-200 transition-colors flex items-center gap-1 text-xs">
+                      <span className="text-zinc-500 group-hover:text-zinc-200 transition-colors flex items-center gap-1 text-sm">
                         <span>Board</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowRight className="w-5 h-5" aria-hidden="true" />
                       </span>
                     </div>
                   </Link>
@@ -374,12 +374,12 @@ export default function WorkspaceDetailPage({
         <div className="pt-2 space-y-6">
           {/* Invite Form */}
           {canManage && (
-            <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-                <UserPlus className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+            <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
+              <h3 className="text-base font-semibold text-white mb-3 flex items-center gap-3">
+                <UserPlus className="w-5 h-5 text-zinc-400" aria-hidden="true" />
                 <span>Invite a member</span>
               </h3>
-              <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-2.5">
+              <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-3.5">
                 <input
                   type="email"
                   required
@@ -390,14 +390,14 @@ export default function WorkspaceDetailPage({
                   placeholder="colleague@company.com"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  className="flex-1 h-9 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
+                  className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 text-sm text-zinc-100 placeholder-zinc-500 transition-colors"
                 />
 
                 <select
                   aria-label="Member role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)}
-                  className="h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] font-mono transition-colors"
+                  className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] font-mono transition-colors"
                 >
                   <option value="MEMBER">Role: MEMBER</option>
                   <option value="ADMIN">Role: ADMIN</option>
@@ -406,9 +406,9 @@ export default function WorkspaceDetailPage({
                 <button
                   type="submit"
                   disabled={inviting || !inviteEmail.trim()}
-                  className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
-                  {inviting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                  {inviting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                   <span>Add Member</span>
                 </button>
               </form>
@@ -416,64 +416,64 @@ export default function WorkspaceDetailPage({
           )}
 
           {/* Members Table */}
-          <div className="border border-white/[0.08] rounded-xl overflow-x-auto bg-[#101012]">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="border border-white/[0.08] rounded-2xl overflow-x-auto bg-[#101012]">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-white/[0.08] text-zinc-500 text-[11px]">
-                  <th className="py-3 px-4 font-semibold">Member</th>
-                  <th className="py-3 px-4 font-semibold">Role</th>
-                  <th className="py-3 px-4 font-semibold">Joined</th>
-                  {canManage && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
+                <tr className="border-b border-white/[0.08] text-zinc-500 text-[13px]">
+                  <th className="py-3 px-5 font-semibold">Member</th>
+                  <th className="py-3 px-5 font-semibold">Role</th>
+                  <th className="py-3 px-5 font-semibold">Joined</th>
+                  {canManage && <th className="py-3 px-5 font-semibold text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.08]">
                 {members.map((m) => (
                   <tr key={m.id} className="hover:bg-white/[0.03] transition-colors duration-150">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-medium text-xs text-zinc-200">
+                    <td className="py-3 px-5">
+                      <div className="flex items-center gap-4">
+                        <div className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-medium text-sm text-zinc-200">
                           {m.user.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="text-xs font-medium text-zinc-200">{m.user.fullName}</div>
-                          <div className="text-[11px] text-zinc-500 font-mono">{m.user.email}</div>
+                          <div className="text-sm font-medium text-zinc-200">{m.user.fullName}</div>
+                          <div className="text-[13px] text-zinc-500 font-mono">{m.user.email}</div>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-5">
                       {isOwner && m.role !== 'OWNER' ? (
                         <select
                           aria-label={`Change role for ${m.user.fullName}`}
                           value={m.role}
                           onChange={(e) => handleRoleChange(m.user.id, e.target.value as WorkspaceRole)}
-                          className="h-7 bg-white/[0.06] border border-white/[0.08] rounded-md px-2 text-xs text-zinc-200 font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors"
+                          className="h-7 bg-white/[0.06] border border-white/[0.08] rounded-lg px-2 text-sm text-zinc-200 font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors"
                         >
                           <option value="MEMBER">MEMBER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
                       ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-zinc-300 font-medium">
+                        <span className="text-[13px] px-2 py-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-zinc-300 font-medium">
                           {m.role}
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-zinc-400 text-xs tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-5 text-zinc-400 text-sm tabular-nums whitespace-nowrap">
                       {new Date(m.joinedAt).toLocaleDateString()}
                     </td>
 
                     {canManage && (
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-5 text-right">
                         {m.role !== 'OWNER' && m.user.id !== user?.id && (
                           <button
                             type="button"
                             onClick={() => handleRemoveMember(m.user.id)}
                             aria-label={`Remove ${m.user.fullName} from workspace`}
-                            className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                             title="Remove member"
                           >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Trash2 className="w-5 h-5" aria-hidden="true" />
                           </button>
                         )}
                       </td>
@@ -486,36 +486,36 @@ export default function WorkspaceDetailPage({
 
           {/* Transfer Ownership (owner only) */}
           {isOwner && (
-            <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-white mb-1.5 flex items-center gap-2">
-                <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+            <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
+              <h3 className="text-base font-semibold text-white mb-1.5 flex items-center gap-3">
+                <ArrowLeftRight className="w-5 h-5 text-zinc-400" aria-hidden="true" />
                 <span>Transfer ownership</span>
               </h3>
               {isDemo ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-sm text-zinc-400">
                   Unavailable in the demo sandbox — demo members are sample data. Exit the
                   demo and sign in to transfer a real workspace.
                 </p>
               ) : transferTargets.length === 0 ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-sm text-zinc-400">
                   Add another member first — ownership can only be transferred to an
                   existing member of this workspace.
                 </p>
               ) : (
                 <>
-                  <p className="text-xs text-zinc-400 mb-3">
+                  <p className="text-sm text-zinc-400 mb-3">
                     Hand this workspace to another member. You will no longer be the owner
                     and will lose owner-only actions such as deleting the workspace; only
                     the new owner can transfer it back.
                   </p>
-                  <form onSubmit={handleTransferOwnership} className="flex flex-col sm:flex-row gap-2.5">
+                  <form onSubmit={handleTransferOwnership} className="flex flex-col sm:flex-row gap-3.5">
                     <select
                       aria-label="New owner"
                       required
                       value={transferTargetId}
                       onChange={(e) => setTransferTargetId(e.target.value)}
                       disabled={transferring}
-                      className="flex-1 h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors disabled:opacity-50"
+                      className="flex-1 h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors disabled:opacity-50"
                     >
                       <option value="">Choose a member…</option>
                       {transferTargets.map((m) => (
@@ -527,9 +527,9 @@ export default function WorkspaceDetailPage({
                     <button
                       type="submit"
                       disabled={transferring || !transferTargetId}
-                      className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
-                      {transferring && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                      {transferring && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                       <span>{transferring ? 'Transferring…' : 'Transfer Ownership'}</span>
                     </button>
                   </form>
@@ -541,17 +541,17 @@ export default function WorkspaceDetailPage({
           {/* Danger Zone */}
           {isOwner && (
             <div className="pt-6 border-t border-white/[0.08]">
-              <div className="border border-white/[0.08] bg-[#101012] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border border-white/[0.08] bg-[#101012] rounded-2xl p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div>
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />Danger zone</h4>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <h4 className="flex items-center gap-3 text-base font-semibold text-zinc-100"><span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />Danger zone</h4>
+                  <p className="text-sm text-zinc-400 mt-1">
                     Permanently delete this workspace and all associated projects, issues, and comments.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleDeleteWorkspace}
-                  className="h-9 px-4 bg-transparent hover:bg-white/[0.04] text-rose-300 border border-rose-900/60 rounded-lg text-sm font-medium transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="h-12 px-5 bg-transparent hover:bg-white/[0.04] text-rose-300 border border-rose-900/60 rounded-xl text-base font-medium transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   Delete Workspace
                 </button>

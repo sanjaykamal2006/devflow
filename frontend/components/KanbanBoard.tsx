@@ -126,31 +126,31 @@ function SortableIssueCard({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-[#101012] border border-white/[0.08] p-3.5 rounded-xl transition-colors motion-reduce:transition-none duration-200 group relative ${
+      className={`bg-[#101012] border border-white/[0.08] p-3.5 rounded-2xl transition-colors motion-reduce:transition-none duration-200 group relative ${
         isDragging ? 'opacity-20 border-dashed border-white/40' : 'hover:border-white/[0.2]'
       }`}
     >
       {/* Drag handle & top row */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <div className="flex items-center gap-3 min-w-0">
           <div
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 -ml-1 text-zinc-500 hover:text-zinc-200 rounded-md transition-colors touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="cursor-grab active:cursor-grabbing p-1 -ml-1 text-zinc-500 hover:text-zinc-200 rounded-lg transition-colors touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             title="Drag to reposition"
             aria-label="Drag handle"
           >
-            <GripVertical className="w-3.5 h-3.5" />
+            <GripVertical className="w-5 h-5" />
           </div>
           <Link
             href={`/issues/${issue.id}`}
-            className="font-mono text-xs font-semibold text-zinc-400 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded shrink-0"
+            className="font-mono text-sm font-semibold text-zinc-400 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded shrink-0"
           >
             {issue.issueKey}
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <TypeBadge type={issue.issueType} size="sm" />
           <PriorityBadge priority={issue.priority} showIcon={false} size="sm" />
         </div>
@@ -159,7 +159,7 @@ function SortableIssueCard({
       {/* Title */}
       <Link
         href={`/issues/${issue.id}`}
-        className="text-xs font-medium text-zinc-100 hover:text-white line-clamp-2 mb-2.5 block leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded"
+        className="text-sm font-medium text-zinc-100 hover:text-white line-clamp-2 mb-2.5 block leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded"
       >
         {issue.title}
       </Link>
@@ -170,7 +170,7 @@ function SortableIssueCard({
           {issue.labels.map((lbl) => (
             <span
               key={lbl.id}
-              className="text-[10px] px-2 py-0.5 rounded-md border border-white/[0.08] bg-white/[0.03] text-zinc-400"
+              className="text-xs px-2 py-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400"
             >
               {lbl.name}
             </span>
@@ -179,21 +179,21 @@ function SortableIssueCard({
       )}
 
       {/* Footer: Assignee + Counts + Quick Step Buttons */}
-      <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.08] text-xs text-zinc-500">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.08] text-sm text-zinc-500">
+        <div className="flex items-center gap-3 min-w-0">
           {issue.assignee ? (
             <div
-              className="w-5 h-5 rounded-full bg-white/[0.06] border border-white/[0.16] flex items-center justify-center text-[10px] text-zinc-200 font-mono font-medium tabular-nums shrink-0"
+              className="w-5 h-5 rounded-full bg-white/[0.06] border border-white/[0.16] flex items-center justify-center text-xs text-zinc-200 font-mono font-medium tabular-nums shrink-0"
               title={`Assignee: ${issue.assignee.fullName}`}
             >
               {issue.assignee.fullName.charAt(0).toUpperCase()}
             </div>
           ) : (
-            <span className="text-zinc-600 text-[10px] font-mono">Unassigned</span>
+            <span className="text-zinc-600 text-xs font-mono">Unassigned</span>
           )}
 
           {issue.commentCount > 0 && (
-            <span className="flex items-center gap-1 text-zinc-400 font-mono text-[11px] tabular-nums">
+            <span className="flex items-center gap-1 text-zinc-400 font-mono text-[13px] tabular-nums">
               <MessageSquare className="w-3 h-3" aria-hidden="true" />
               <span>{issue.commentCount}</span>
             </span>
@@ -201,7 +201,7 @@ function SortableIssueCard({
 
           {issue.githubActivityCount > 0 && (
             <span
-              className="flex items-center gap-1 text-zinc-300 font-mono text-[11px] tabular-nums"
+              className="flex items-center gap-1 text-zinc-300 font-mono text-[13px] tabular-nums"
               title="Linked GitHub commits/PRs"
             >
               <GitCommit className="w-3 h-3" aria-hidden="true" />
@@ -216,11 +216,11 @@ function SortableIssueCard({
             <button
               type="button"
               onClick={() => onStatusChange(issue.id, prevStatus)}
-              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               title={`Move back to ${COLUMN_NAMES[prevStatus]}`}
               aria-label={`Move ${issue.issueKey} to ${COLUMN_NAMES[prevStatus]}`}
             >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
           {nextStatus && (
@@ -230,11 +230,11 @@ function SortableIssueCard({
                 onStatusChange(issue.id, nextStatus);
                 if (nextStatus === 'DONE') triggerCompletionCelebration();
               }}
-              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               title={`Advance to ${COLUMN_NAMES[nextStatus]}`}
               aria-label={`Move ${issue.issueKey} to ${COLUMN_NAMES[nextStatus]}`}
             >
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -246,18 +246,18 @@ function SortableIssueCard({
 // Visual Card for DragOverlay
 function OverlayIssueCard({ issue }: { issue: Issue }) {
   return (
-    <div className="bg-[#101012] border border-white/25 rounded-xl p-3.5 cursor-grabbing w-[min(280px,calc(100vw-2rem))]">
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="font-mono text-xs font-medium text-zinc-300">{issue.issueKey}</span>
-        <div className="flex items-center gap-1.5">
+    <div className="bg-[#101012] border border-white/25 rounded-2xl p-3.5 cursor-grabbing w-[min(280px,calc(100vw-2rem))]">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <span className="font-mono text-sm font-medium text-zinc-300">{issue.issueKey}</span>
+        <div className="flex items-center gap-3">
           <TypeBadge type={issue.issueType} size="sm" />
           <PriorityBadge priority={issue.priority} showIcon={false} size="sm" />
         </div>
       </div>
-      <p className="text-xs font-medium text-zinc-100 line-clamp-2 mb-2 leading-snug">{issue.title}</p>
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-800 text-[11px] text-zinc-400">
+      <p className="text-sm font-medium text-zinc-100 line-clamp-2 mb-2 leading-snug">{issue.title}</p>
+      <div className="flex items-center justify-between pt-2 border-t border-zinc-800 text-[13px] text-zinc-400">
         <span>{issue.assignee?.fullName || 'Unassigned'}</span>
-        <span className="text-[11px] text-zinc-400">
+        <span className="text-[13px] text-zinc-400">
           {COLUMN_NAMES[issue.status]}
         </span>
       </div>
@@ -286,7 +286,7 @@ function DroppableColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`w-[82vw] max-w-[320px] sm:w-[320px] md:w-auto md:max-w-none shrink-0 md:shrink snap-center rounded-xl p-3 flex flex-col transition-colors motion-reduce:transition-none duration-200 border ${
+      className={`w-[82vw] max-w-[320px] sm:w-[320px] md:w-auto md:max-w-none shrink-0 md:shrink snap-center rounded-2xl p-3 flex flex-col transition-colors motion-reduce:transition-none duration-200 border ${
         isOver
           ? col.activeBorder
           : `bg-[#101012] ${col.defaultBorder}`
@@ -294,22 +294,22 @@ function DroppableColumn({
     >
       {/* Column Header */}
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08] px-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <span className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-          <span className="text-xs font-medium text-zinc-200">
+          <span className="text-sm font-medium text-zinc-200">
             {col.title}
           </span>
         </div>
-        <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-zinc-400 tabular-nums">
+        <span className="text-[13px] px-2 py-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-zinc-400 tabular-nums">
           {issues.length}
         </span>
       </div>
 
       {/* Cards Sortable Container */}
       <SortableContext items={issues.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-2 flex-1 min-h-[160px] overflow-y-auto max-h-[calc(100vh-270px)] pr-0.5">
+        <div className="space-y-3 flex-1 min-h-[160px] overflow-y-auto max-h-[calc(100vh-270px)] pr-0.5">
           {issues.length === 0 ? (
-            <div className="h-28 border border-dashed border-white/[0.08] rounded-lg flex items-center justify-center text-xs text-zinc-500 select-none">
+            <div className="h-28 border border-dashed border-white/[0.08] rounded-xl flex items-center justify-center text-sm text-zinc-500 select-none">
               No issues in {col.title}
             </div>
           ) : (
@@ -417,7 +417,7 @@ export function KanbanBoard({ issues, onStatusChange }: KanbanBoardProps) {
       onDragEnd={handleDragEnd}
     >
       {/* Responsive layout: smooth horizontal snap scroll on mobile, 4-column grid on desktop */}
-      <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto md:overflow-x-visible pb-4 md:pb-0 snap-x snap-mandatory md:snap-none items-start min-h-[calc(100vh-230px)]">
+      <div className="flex md:grid md:grid-cols-4 gap-5 overflow-x-auto md:overflow-x-visible pb-4 md:pb-0 snap-x snap-mandatory md:snap-none items-start min-h-[calc(100vh-230px)]">
         {COLUMNS.map((col) => (
           <DroppableColumn
             key={col.id}

@@ -75,23 +75,23 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-[100dvh] w-full bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10">
-      <div className="ui-fade-up w-full max-w-[380px]">
+    <main className="min-h-[100dvh] w-full bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-5 py-10">
+      <div className="ui-fade-up w-full max-w-[480px]">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size="md" showText={false} />
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white">
+          <h1 className="mt-5 text-4xl font-semibold tracking-tight text-white">
             Sign in to DevFlow
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">Use your account, or try the demo.</p>
+          <p className="mt-1 text-base text-zinc-400">Use your account, or try the demo.</p>
         </div>
 
         {/* Demo / your account */}
-        <div className="mt-6 grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#101012] border border-white/[0.08]">
+        <div className="mt-6 grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#101012] border border-white/[0.08]">
           <button
             type="button"
             onClick={selectDemo}
             aria-pressed={activePersona === 'demo'}
-            className={`h-9 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+            className={`h-12 px-4 rounded-lg text-base font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
               activePersona === 'demo'
                 ? 'bg-white/[0.08] text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
@@ -103,7 +103,7 @@ export default function LoginPage() {
             type="button"
             onClick={selectCustom}
             aria-pressed={activePersona === 'custom'}
-            className={`h-9 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+            className={`h-12 px-4 rounded-lg text-base font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
               activePersona === 'custom'
                 ? 'bg-white/[0.08] text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
@@ -114,15 +114,15 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <div role="alert" className="mt-4 flex items-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#101012] p-3 text-sm text-zinc-300">
+          <div role="alert" className="mt-4 flex items-start gap-3.5 rounded-xl border border-white/[0.08] bg-[#101012] p-3 text-base text-zinc-300">
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="login-email" className="block text-sm font-medium text-zinc-300">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div className="space-y-1.5.5">
+            <label htmlFor="login-email" className="block text-base font-medium text-zinc-300">
               Email
             </label>
             <input
@@ -138,12 +138,12 @@ export default function LoginPage() {
                 setActivePersona('custom');
               }}
               placeholder="name@company.com"
-              className="w-full h-10 bg-[#101012] border border-white/[0.08] rounded-lg px-3 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              className="w-full h-12 bg-[#101012] border border-white/[0.08] rounded-xl px-4 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="login-password" className="block text-sm font-medium text-zinc-300">
+          <div className="space-y-1.5.5">
+            <label htmlFor="login-password" className="block text-base font-medium text-zinc-300">
               Password
             </label>
             <div className="relative">
@@ -158,15 +158,15 @@ export default function LoginPage() {
                   setActivePersona('custom');
                 }}
                 placeholder="••••••••"
-                className="w-full h-10 bg-[#101012] border border-white/[0.08] rounded-lg px-3 pr-10 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full h-12 bg-[#101012] border border-white/[0.08] rounded-xl px-4 pr-10 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
@@ -174,7 +174,7 @@ export default function LoginPage() {
           {/* No "Keep me signed in" toggle: sessions always persist in
               this browser until logout/token expiry, so the checkbox
               would be a dead control. */}
-          <div className="flex items-center justify-end text-sm">
+          <div className="flex items-center justify-end text-base">
             <button
               type="button"
               onClick={handleForgotPassword}
@@ -187,7 +187,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || (activePersona !== 'demo' && (!email || !password))}
-            className="pressable w-full h-10 bg-white hover:bg-zinc-200 text-zinc-950 font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="pressable w-full h-12 bg-white hover:bg-zinc-200 text-zinc-950 font-medium rounded-xl text-base transition-colors flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             {loading ? (
               <DotsLoader label="Please wait" />
@@ -200,12 +200,12 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={handleInstantSandbox}
-          className="pressable mt-3 w-full h-10 rounded-lg border border-white/[0.08] bg-transparent hover:bg-white/[0.04] text-zinc-200 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="pressable mt-3 w-full h-12 rounded-xl border border-white/[0.08] bg-transparent hover:bg-white/[0.04] text-zinc-200 text-base font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         >
           Try the demo sandbox
         </button>
 
-        <div className="mt-8 text-center space-y-2 text-sm text-zinc-500">
+        <div className="mt-8 text-center space-y-3 text-base text-zinc-500">
           <p>
             Don&apos;t have an account?{' '}
             <Link

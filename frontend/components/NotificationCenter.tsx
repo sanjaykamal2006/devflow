@@ -131,25 +131,25 @@ export function NotificationCenter() {
             } catch {}
           }
         }}
-        className="relative p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+        className="relative p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         aria-label="Notifications"
         title="Notifications"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white" />
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-[min(380px,calc(100vw-2rem))] bg-[#101012] border border-white/[0.08] rounded-xl z-50 duration-150 text-left select-text overflow-hidden">
+        <div className="absolute right-0 mt-2 w-[min(380px,calc(100vw-2rem))] bg-[#101012] border border-white/[0.08] rounded-2xl z-50 duration-150 text-left select-text overflow-hidden">
           {/* Fixed Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] bg-[#101012] sticky top-0 z-10">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-white tracking-tight">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.06] bg-[#101012] sticky top-0 z-10">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-white tracking-tight">
                 Notifications
               </span>
-              <span className="text-[10px] text-zinc-500">this browser only</span>
+              <span className="text-xs text-zinc-500">this browser only</span>
               {unreadCount > 0 && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               )}
@@ -158,18 +158,18 @@ export function NotificationCenter() {
             <div className="relative">
               <button
                 onClick={() => setOptionsOpen(!optionsOpen)}
-                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 aria-label="Options"
               >
-                <MoreVertical className="w-3.5 h-3.5" />
+                <MoreVertical className="w-5 h-5" />
               </button>
 
               {optionsOpen && (
-                <div className="absolute right-0 top-full mt-1 w-32 p-1 rounded-lg bg-[#101012] border border-white/[0.08] z-20">
+                <div className="absolute right-0 top-full mt-1 w-32 p-1 rounded-xl bg-[#101012] border border-white/[0.08] z-20">
                   <button
                     onClick={handleClearAll}
                     disabled={notifications.length === 0}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                   >
                     Clear all
                   </button>
@@ -179,30 +179,30 @@ export function NotificationCenter() {
           </div>
 
           {/* Scrollable List */}
-          <div className="max-h-[420px] overflow-y-auto py-1">
+          <div className="max-h-[420px] overflow-y-auto py-2">
             {notifications.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-500">
+              <div className="py-12 text-center text-sm text-zinc-500">
                 No notifications
               </div>
             ) : (
               notifications.map((item) => (
                 <div
                   key={item.id}
-                  className="px-3 py-2.5 hover:bg-white/[0.03] transition flex items-start gap-2.5 border-b border-white/[0.02] last:border-0"
+                  className="px-4 py-3.5 hover:bg-white/[0.03] transition flex items-start gap-3.5 border-b border-white/[0.02] last:border-0"
                 >
-                  <div className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-6 h-6 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0 mt-0.5">
                     {getEventIcon(item.type)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-medium text-zinc-200 leading-snug">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-sm font-medium text-zinc-200 leading-snug">
                         {item.title}
                       </span>
-                      <span className="text-[10px] font-mono text-zinc-500 shrink-0 mt-0.5">
+                      <span className="text-xs font-mono text-zinc-500 shrink-0 mt-0.5">
                         {formatRelativeTime(item.timestamp)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5 line-clamp-2">
+                    <p className="text-[13px] text-zinc-400 leading-relaxed mt-0.5 line-clamp-2">
                       {item.description}
                     </p>
                   </div>

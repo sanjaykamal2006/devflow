@@ -380,19 +380,19 @@ export default function IssueDetailPage({
 
   if (loading && !issue) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6">
         <div className="flex justify-between items-center pb-4 border-b border-white/[0.08]">
           <div className="h-5 bg-white/[0.06] rounded w-40" />
-          <div className="h-9 bg-white/[0.06] rounded-lg w-24" />
+          <div className="h-12 bg-white/[0.06] rounded-xl w-24" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="h-10 bg-white/[0.04] rounded-xl w-3/4" />
-            <div className="h-32 bg-[#101012] border border-white/[0.08] rounded-xl p-4" />
-            <div className="h-48 bg-[#101012] border border-white/[0.08] rounded-xl p-4" />
+            <div className="h-12 bg-white/[0.04] rounded-2xl w-3/4" />
+            <div className="h-32 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
+            <div className="h-48 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
           </div>
-          <div className="space-y-4">
-            <div className="h-72 bg-[#101012] border border-white/[0.08] rounded-xl p-5" />
+          <div className="space-y-5">
+            <div className="h-72 bg-[#101012] border border-white/[0.08] rounded-2xl p-7" />
           </div>
         </div>
       </div>
@@ -401,18 +401,18 @@ export default function IssueDetailPage({
 
   if (!issue) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-sm text-zinc-400">{error || 'Issue not found.'}</p>
+      <div className="max-w-4xl mx-auto px-5 py-12 text-center">
+        <p className="text-base text-zinc-400">{error || 'Issue not found.'}</p>
         {error && (
           <button
             type="button"
             onClick={loadData}
-            className="mt-4 mr-4 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-xs font-semibold cursor-pointer"
+            className="mt-4 mr-4 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
           >
             Retry
           </button>
         )}
-        <Link href="/dashboard" className="mt-4 inline-block text-sm text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+        <Link href="/dashboard" className="mt-4 inline-block text-base text-zinc-300 underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
       </div>
@@ -420,19 +420,19 @@ export default function IssueDetailPage({
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-12 py-12 space-y-6">
       {/* Top Header: Breadcrumbs & Actions */}
       <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-        <div className="flex items-center gap-2 text-sm text-zinc-500 min-w-0">
+        <div className="flex items-center gap-3 text-base text-zinc-500 min-w-0">
           <Link
             href={`/projects/${issue.projectId}/issues`}
-            className="hover:text-zinc-200 flex items-center gap-1.5 transition-colors"
+            className="hover:text-zinc-200 flex items-center gap-3 transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             <span>{issue.projectName || 'Issues'}</span>
           </Link>
           <span>/</span>
-          <span className="font-mono text-xs font-medium text-zinc-200 bg-white/[0.04] px-2 py-0.5 rounded-md border border-white/[0.08]">
+          <span className="font-mono text-sm font-medium text-zinc-200 bg-white/[0.04] px-2 py-0.5 rounded-lg border border-white/[0.08]">
             {issue.issueKey}
           </span>
         </div>
@@ -441,15 +441,15 @@ export default function IssueDetailPage({
           type="button"
           onClick={handleDeleteIssue}
           aria-label="Delete issue"
-          className="text-zinc-500 hover:text-zinc-100 p-2 rounded-lg hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="text-zinc-500 hover:text-zinc-100 p-2 rounded-xl hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           title="Delete issue"
         >
-          <Trash2 className="w-4 h-4" aria-hidden="true" />
+          <Trash2 className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#101012] border border-white/[0.08] text-zinc-300 text-sm">
+        <div role="alert" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -460,24 +460,24 @@ export default function IssueDetailPage({
         {/* Left Column (2 cols): Title, Description, Tabs */}
         <div className="lg:col-span-2 space-y-6">
           {/* Title Area */}
-          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
             {editingTitle ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <input
                   type="text"
                   autoFocus
                   aria-label="Edit issue title"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.12] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-base font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                  className="w-full bg-[#09090b] border border-white/[0.12] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-lg font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
                 />
                 <button
                   type="button"
                   onClick={handleSaveTitle}
                   aria-label="Save title"
-                  className="p-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="p-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
-                  <Check className="w-4 h-4" aria-hidden="true" />
+                  <Check className="w-5 h-5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -486,39 +486,39 @@ export default function IssueDetailPage({
                     setEditingTitle(false);
                   }}
                   aria-label="Cancel title editing"
-                  className="p-2 rounded-lg bg-white/[0.06] text-zinc-400 hover:text-white border border-white/[0.08] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="p-2 rounded-xl bg-white/[0.06] text-zinc-400 hover:text-white border border-white/[0.08] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-start justify-between gap-4 group">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-snug">
+              <div className="flex items-start justify-between gap-5 group">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
                   {issue.title}
                 </h1>
                 <button
                   type="button"
                   onClick={() => setEditingTitle(true)}
                   aria-label="Edit title"
-                  className="sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 p-1.5 text-zinc-400 hover:text-white rounded-xl hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   title="Edit title"
                 >
-                  <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Edit2 className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
             )}
           </div>
 
           {/* Description */}
-          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08] text-sm font-medium text-zinc-300">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08] text-base font-medium text-zinc-300">
               <span>Description</span>
               {!editingDesc && (
                 <button
                   type="button"
                   onClick={() => setEditingDesc(true)}
                   aria-label="Edit description"
-                  className="text-zinc-400 hover:text-zinc-200 text-xs font-sans normal-case flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="text-zinc-400 hover:text-zinc-200 text-sm font-sans normal-case flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <Edit2 className="w-3 h-3" aria-hidden="true" />
                   <span>Edit</span>
@@ -527,7 +527,7 @@ export default function IssueDetailPage({
             </div>
 
             {editingDesc ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <MarkdownEditor
                   value={descInput}
                   onChange={setDescInput}
@@ -537,48 +537,48 @@ export default function IssueDetailPage({
                   issueTitle={issue.title}
                   issueType={issue.issueType}
                 />
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => {
                       setDescInput(issue.description || '');
                       setEditingDesc(false);
                     }}
-                    className="px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="px-4 py-2.5 text-sm text-zinc-400 hover:text-zinc-200 rounded-xl hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveDesc}
-                    className="px-4 py-1.5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="px-5 py-2.5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                   >
                     Save Description
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="min-h-[48px] py-1">
+              <div className="min-h-[48px] py-2">
                 <MarkdownContent content={issue.description || ''} />
               </div>
             )}
           </div>
 
           {/* Tabs: Comments vs GitHub Activity */}
-          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 space-y-4">
-            <div className="flex items-center gap-5 overflow-x-auto border-b border-white/[0.08] text-sm font-medium pb-3" role="tablist" aria-label="Issue discussion tabs">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7 space-y-5">
+            <div className="flex items-center gap-5 overflow-x-auto border-b border-white/[0.08] text-base font-medium pb-3" role="tablist" aria-label="Issue discussion tabs">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mainTab === 'comments'}
                 onClick={() => setMainTab('comments')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-3 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'comments'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                <MessageSquare className="w-5 h-5" aria-hidden="true" />
                 <span>Comments (<span className="tabular-nums">{comments.length}</span>)</span>
               </button>
 
@@ -587,13 +587,13 @@ export default function IssueDetailPage({
                 role="tab"
                 aria-selected={mainTab === 'github'}
                 onClick={() => setMainTab('github')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-3 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'github'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <GitCommit className="w-3.5 h-3.5" aria-hidden="true" />
+                <GitCommit className="w-5 h-5" aria-hidden="true" />
                 <span>GitHub Activity (<span className="tabular-nums">{activities.length}</span>)</span>
               </button>
 
@@ -602,38 +602,38 @@ export default function IssueDetailPage({
                 role="tab"
                 aria-selected={mainTab === 'timeline'}
                 onClick={() => setMainTab('timeline')}
-                className={`flex items-center gap-2 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-3 pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   mainTab === 'timeline'
                     ? 'border-white text-white font-semibold'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <History className="w-3.5 h-3.5" aria-hidden="true" />
+                <History className="w-5 h-5" aria-hidden="true" />
                 <span>Audit Timeline (<span className="tabular-nums">{timelineEvents.length}</span>)</span>
               </button>
             </div>
 
             {/* Tab: Comments Thread */}
             {mainTab === 'comments' && (
-              <div className="space-y-4 pt-1">
+              <div className="space-y-5 pt-1">
                 {comments.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-zinc-500 border border-dashed border-white/[0.08] rounded-lg">
+                  <div className="py-8 text-center text-base text-zinc-500 border border-dashed border-white/[0.08] rounded-xl">
                     No comments yet. Start the conversation below.
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {comments.map((comment) => (
                       <div
                         key={comment.id}
-                        className="rounded-lg border border-white/[0.08] bg-[#09090b] p-4 space-y-2 group"
+                        className="rounded-xl border border-white/[0.08] bg-[#09090b] p-6 space-y-3 group"
                       >
-                        <div className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-6 h-6 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-[10px] text-zinc-200 font-medium">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-6 h-6 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-xs text-zinc-200 font-medium">
                               {comment.author.fullName.charAt(0).toUpperCase()}
                             </div>
                             <span className="font-medium text-zinc-200">{comment.author.fullName}</span>
-                            <span className="text-[11px] text-zinc-500 font-mono tabular-nums">
+                            <span className="text-[13px] text-zinc-500 font-mono tabular-nums">
                               {new Date(comment.createdAt).toLocaleString()}
                             </span>
                           </div>
@@ -667,31 +667,31 @@ export default function IssueDetailPage({
                         </div>
 
                         {editingCommentId === comment.id ? (
-                          <div className="space-y-2 pt-1">
+                          <div className="space-y-3 pt-1">
                             <MarkdownEditor
                               value={editingCommentText}
                               onChange={setEditingCommentText}
                               minRows={3}
                             />
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex items-center justify-end gap-3">
                               <button
                                 type="button"
                                 onClick={() => setEditingCommentId(null)}
-                                className="px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-white/[0.06] transition-colors"
+                                className="px-3.5 py-2 text-sm text-zinc-400 hover:text-zinc-200 rounded-xl hover:bg-white/[0.06] transition-colors"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleUpdateComment(comment.id)}
-                                className="px-3.5 py-1 bg-white text-zinc-950 rounded-lg text-xs font-semibold hover:bg-zinc-200 transition-all"
+                                className="px-4.5 py-2 bg-white text-zinc-950 rounded-xl text-sm font-semibold hover:bg-zinc-200 transition-all"
                               >
                                 Save
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="text-xs text-zinc-300 pl-8 pt-0.5">
+                          <div className="text-sm text-zinc-300 pl-8 pt-0.5">
                             <MarkdownContent content={comment.content} />
                           </div>
                         )}
@@ -701,7 +701,7 @@ export default function IssueDetailPage({
                 )}
 
                 {/* Add Comment Input */}
-                <form onSubmit={handleAddComment} className="space-y-2.5 pt-2">
+                <form onSubmit={handleAddComment} className="space-y-3.5 pt-2">
                   <MarkdownEditor
                     value={newComment}
                     onChange={setNewComment}
@@ -712,12 +712,12 @@ export default function IssueDetailPage({
                     <button
                       type="submit"
                       disabled={postingComment || !newComment.trim()}
-                      className="px-4 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm transition-all flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                     >
                       {postingComment ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Send className="w-5 h-5" aria-hidden="true" />
                       )}
                       <span>Post Comment</span>
                     </button>
@@ -728,28 +728,28 @@ export default function IssueDetailPage({
 
             {/* Tab: GitHub Linked Activity */}
             {mainTab === 'github' && (
-              <div className="space-y-3 pt-1">
+              <div className="space-y-4 pt-1">
                 {activities.length === 0 ? (
-                  <div className="border border-dashed border-white/[0.08] rounded-lg p-8 text-center text-sm text-zinc-400">
+                  <div className="border border-dashed border-white/[0.08] rounded-xl p-8 text-center text-base text-zinc-400">
                     <GitCommit className="w-6 h-6 text-zinc-600 mx-auto mb-2" />
                     <p>No GitHub activity linked to this issue yet.</p>
-                    <p className="text-[11px] text-zinc-500 mt-1">
+                    <p className="text-[13px] text-zinc-500 mt-1">
                       Include <code className="font-mono text-zinc-300">#{issue.issueKey}</code> or{' '}
                       <code className="font-mono text-zinc-300">{issue.issueKey}</code> in your commit message or PR title.
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {activities.map((act) => (
                       <div
                         key={act.id}
-                        className="rounded-lg border border-white/[0.08] bg-[#09090b] p-3.5 flex items-start justify-between gap-3 text-xs"
+                        className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5 flex items-start justify-between gap-4 text-sm"
                       >
-                        <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex items-start gap-4 min-w-0">
                           {act.activityType === 'COMMIT' ? (
-                            <GitCommit className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+                            <GitCommit className="w-5 h-5 text-zinc-400 shrink-0 mt-0.5" />
                           ) : (
-                            <GitPullRequest className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+                            <GitPullRequest className="w-5 h-5 text-zinc-400 shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0">
                             {safeExternalUrl(act.url) ? (
@@ -757,7 +757,7 @@ export default function IssueDetailPage({
                                 href={safeExternalUrl(act.url) as string}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="font-medium text-zinc-200 hover:underline hover:text-white flex items-center gap-1.5 truncate"
+                                className="font-medium text-zinc-200 hover:underline hover:text-white flex items-center gap-3 truncate"
                               >
                                 <span>{act.title}</span>
                                 <ExternalLink className="w-3 h-3 text-zinc-500" />
@@ -765,7 +765,7 @@ export default function IssueDetailPage({
                             ) : (
                               <span className="font-medium text-zinc-200 truncate">{act.title}</span>
                             )}
-                            <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono mt-1">
+                            <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono mt-1">
                               <span>Author: {act.authorName || 'Unknown'}</span>
                               <span>•</span>
                               <span>Ref: {act.externalId.substring(0, 7)}</span>
@@ -773,7 +773,7 @@ export default function IssueDetailPage({
                           </div>
                         </div>
 
-                        <span className="text-[10px] font-mono text-zinc-500 shrink-0 tabular-nums">
+                        <span className="text-xs font-mono text-zinc-500 shrink-0 tabular-nums">
                           {new Date(act.eventTimestamp).toLocaleDateString()}
                         </span>
                       </div>
@@ -785,15 +785,15 @@ export default function IssueDetailPage({
 
             {/* Tab: Audit Timeline */}
             {mainTab === 'timeline' && (
-              <div className="space-y-4 pt-1">
+              <div className="space-y-5 pt-1">
                 {timelineEvents.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-zinc-500 border border-dashed border-white/[0.08] rounded-lg">
+                  <div className="py-8 text-center text-base text-zinc-500 border border-dashed border-white/[0.08] rounded-xl">
                     No timeline events recorded yet.
                   </div>
                 ) : (
                   <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-white/[0.08]">
                     {timelineEvents.map((evt) => (
-                      <div key={evt.id} className="relative flex items-start gap-3 group">
+                      <div key={evt.id} className="relative flex items-start gap-4 group">
                         {/* Node point */}
                         <div
                           className={`absolute -left-6 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center border ${evt.badgeClass}`}
@@ -802,14 +802,14 @@ export default function IssueDetailPage({
                         </div>
 
                         {/* Event content */}
-                        <div className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-3.5 space-y-1.5 transition-colors hover:border-white/[0.12]">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-2">
+                        <div className="w-full bg-[#09090b] border border-white/[0.08] rounded-xl p-3.5 space-y-1.5.5 transition-colors hover:border-white/[0.12]">
+                          <div className="flex items-center justify-between gap-3 text-sm">
+                            <div className="flex items-center gap-3">
                               <span className="font-semibold text-white">{evt.title}</span>
-                              <span className="text-zinc-500 font-mono text-[10px]">•</span>
-                              <span className="text-zinc-400 font-mono text-[11px]">{evt.actor}</span>
+                              <span className="text-zinc-500 font-mono text-xs">•</span>
+                              <span className="text-zinc-400 font-mono text-[13px]">{evt.actor}</span>
                             </div>
-                            <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                            <span className="text-xs font-mono text-zinc-500 tabular-nums">
                               {new Date(evt.timestamp).toLocaleString(undefined, {
                                 month: 'short',
                                 day: 'numeric',
@@ -820,28 +820,28 @@ export default function IssueDetailPage({
                           </div>
 
                           {evt.isMarkdown ? (
-                            <div className="text-xs text-zinc-300 pt-0.5">
+                            <div className="text-sm text-zinc-300 pt-0.5">
                               <MarkdownContent content={evt.description} />
                             </div>
                           ) : evt.url && safeExternalUrl(evt.url) ? (
-                            <div className="text-xs text-zinc-300 flex items-center gap-2">
+                            <div className="text-sm text-zinc-300 flex items-center gap-3">
                               <a
                                 href={safeExternalUrl(evt.url) as string}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-zinc-100 underline underline-offset-4 hover:text-white flex items-center gap-1 text-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                className="text-zinc-100 underline underline-offset-4 hover:text-white flex items-center gap-1 text-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                               >
                                 <span>{evt.description}</span>
                                 <ExternalLink className="w-3 h-3 text-zinc-500" />
                               </a>
                               {evt.ref && (
-                                <span className="font-mono text-[10px] text-zinc-500 bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/[0.08]">
+                                <span className="font-mono text-xs text-zinc-500 bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/[0.08]">
                                   {evt.ref}
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <p className="text-xs text-zinc-400 leading-relaxed">{evt.description}</p>
+                            <p className="text-sm text-zinc-400 leading-relaxed">{evt.description}</p>
                           )}
                         </div>
                       </div>
@@ -854,22 +854,22 @@ export default function IssueDetailPage({
         </div>
 
         {/* Right Column (1 col): Metadata Sidebar */}
-        <div className="space-y-4">
-          <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-zinc-100 pb-3 border-b border-white/[0.08]">
+        <div className="space-y-5">
+          <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7 space-y-5">
+            <h3 className="text-base font-semibold text-zinc-100 pb-3 border-b border-white/[0.08]">
               Issue Properties
             </h3>
 
             {/* Status Select */}
             <div>
-              <label htmlFor="issue-prop-status" className="block text-xs font-medium text-zinc-400 mb-1.5">
+              <label htmlFor="issue-prop-status" className="block text-sm font-medium text-zinc-400 mb-1.5">
                 Status
               </label>
               <select
                 id="issue-prop-status"
                 value={issue.status}
                 onChange={(e) => handleUpdateStatus(e.target.value as IssueStatus)}
-                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-base text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="TODO">To Do</option>
                 <option value="IN_PROGRESS">In Progress</option>
@@ -881,7 +881,7 @@ export default function IssueDetailPage({
             {/* Priority Select */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="issue-prop-priority" className="block text-xs font-medium text-zinc-400">
+                <label htmlFor="issue-prop-priority" className="block text-sm font-medium text-zinc-400">
                   Priority
                 </label>
                 <PriorityBadge priority={issue.priority} size="sm" showIcon={false} />
@@ -890,7 +890,7 @@ export default function IssueDetailPage({
                 id="issue-prop-priority"
                 value={issue.priority}
                 onChange={(e) => handleUpdatePriority(e.target.value as IssuePriority)}
-                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-base text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -902,7 +902,7 @@ export default function IssueDetailPage({
             {/* Type Select */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="issue-prop-type" className="block text-xs font-medium text-zinc-400">
+                <label htmlFor="issue-prop-type" className="block text-sm font-medium text-zinc-400">
                   Type
                 </label>
                 <TypeBadge type={issue.issueType} size="sm" />
@@ -911,7 +911,7 @@ export default function IssueDetailPage({
                 id="issue-prop-type"
                 value={issue.issueType}
                 onChange={(e) => handleUpdateType(e.target.value as IssueType)}
-                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-base text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="TASK">Task</option>
                 <option value="BUG">Bug</option>
@@ -921,14 +921,14 @@ export default function IssueDetailPage({
 
             {/* Assignee Select */}
             <div>
-              <label htmlFor="issue-prop-assignee" className="block text-xs font-medium text-zinc-400 mb-1.5">
+              <label htmlFor="issue-prop-assignee" className="block text-sm font-medium text-zinc-400 mb-1.5">
                 Assignee
               </label>
               <select
                 id="issue-prop-assignee"
                 value={issue.assignee?.id || ''}
                 onChange={(e) => handleAssign(e.target.value)}
-                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
               >
                 <option value="">Unassigned</option>
                 {members.map((m) => (
@@ -942,11 +942,11 @@ export default function IssueDetailPage({
             {/* Labels */}
             {availableLabels.length > 0 && (
               <div>
-                <span className="text-xs font-medium text-zinc-400 mb-2 flex items-center gap-1.5">
+                <span className="text-sm font-medium text-zinc-400 mb-2 flex items-center gap-3">
                   <Tag className="w-3 h-3 text-zinc-500" aria-hidden="true" />
                   <span>Labels</span>
                 </span>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Available labels">
+                <div className="flex flex-wrap gap-3" role="group" aria-label="Available labels">
                   {availableLabels.map((lbl) => {
                     const isAttached = issue.labels?.some((l) => l.id === lbl.id);
                     return (
@@ -955,7 +955,7 @@ export default function IssueDetailPage({
                         type="button"
                         onClick={() => handleToggleLabel(lbl.id)}
                         aria-pressed={isAttached}
-                        className={`text-[10px] font-mono px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
+                        className={`text-xs font-mono px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
                           isAttached
                             ? 'bg-white/[0.08] text-white border-white/[0.2]'
                             : 'bg-[#09090b] text-zinc-400 border-white/[0.08] hover:border-white/[0.16]'
@@ -970,16 +970,16 @@ export default function IssueDetailPage({
             )}
 
             {/* Metadata Timestamps */}
-            <div className="pt-3 border-t border-white/[0.08] text-[11px] text-zinc-500 space-y-2 font-mono">
+            <div className="pt-3 border-t border-white/[0.08] text-[13px] text-zinc-500 space-y-3 font-mono">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-3">
                   <UserIcon className="w-3 h-3 text-zinc-500" />
                   <span>Reporter:</span>
                 </span>
                 <span className="text-zinc-300 font-sans">{issue.reporter.fullName}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-3">
                   <Calendar className="w-3 h-3 text-zinc-500" />
                   <span>Created:</span>
                 </span>
@@ -991,7 +991,7 @@ export default function IssueDetailPage({
               </div>
               {issue.dueDate && (
                 <div className="flex items-center justify-between text-zinc-300">
-                  <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />Due date:</span>
+                  <span className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />Due date:</span>
                   <span className="tabular-nums">{new Date(issue.dueDate).toLocaleDateString()}</span>
                 </div>
               )}

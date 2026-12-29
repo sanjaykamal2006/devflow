@@ -109,27 +109,27 @@ export default function LandingPage() {
     <div className="min-h-screen bg-[#09090b] font-sans text-zinc-100 antialiased selection:bg-white selection:text-black">
       <a
         href="#main"
-        className={`sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-black ${focusRing}`}
+        className={`sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-5 focus:py-3 focus:text-base focus:font-medium focus:text-black ${focusRing}`}
       >
         Skip to content
       </a>
 
-      <div className="mx-auto max-w-5xl px-5 sm:px-8">
+      <div className="mx-auto max-w-5xl px-6 sm:px-8">
         {/* Nav */}
-        <header className="flex h-16 items-center gap-6">
+        <header className="flex h-20 items-center gap-8">
           <Link
             href="/"
-            className={`flex items-center gap-2.5 rounded-md ${focusRing}`}
+            className={`flex items-center gap-3.5 rounded-lg ${focusRing}`}
             aria-label="DevFlow home"
           >
             <BrandLogo size="sm" showText={false} />
-            <span className="text-[15px] font-semibold tracking-tight text-white">DevFlow</span>
+            <span className="text-[17px] font-semibold tracking-tight text-white">DevFlow</span>
           </Link>
-          <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main">
+          <nav className="ml-auto flex items-center gap-1 sm:gap-3" aria-label="Main">
             <button
               type="button"
               onClick={() => setShowDocsModal(true)}
-              className={`hidden rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
+              className={`hidden rounded-lg px-4 py-3 text-base text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
             >
               Docs
             </button>
@@ -137,20 +137,20 @@ export default function LandingPage() {
               href="https://github.com/sanjaykamal2006/devflow"
               target="_blank"
               rel="noopener noreferrer"
-              className={`hidden rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
+              className={`hidden rounded-lg px-4 py-3 text-base text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
             >
               GitHub
             </a>
             <Link
               href="/login"
-              className={`whitespace-nowrap rounded-md px-3 py-2 text-sm text-zinc-300 transition-colors hover:text-white ${focusRing}`}
+              className={`whitespace-nowrap rounded-lg px-4 py-3 text-base text-zinc-300 transition-colors hover:text-white ${focusRing}`}
             >
               Sign in
             </Link>
             <button
               type="button"
               onClick={handleLaunchSandbox}
-              className={`pressable whitespace-nowrap rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+              className={`pressable whitespace-nowrap rounded-lg bg-white px-5 py-3 text-base font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
             >
               Try the sandbox
             </button>
@@ -160,52 +160,52 @@ export default function LandingPage() {
         <main id="main">
           {/* Hero */}
           <section className="ui-fade-up pb-16 pt-16 sm:pb-20 sm:pt-24">
-            <p className="flex items-center gap-2 text-sm text-zinc-500">
+            <p className="flex items-center gap-3 text-base text-zinc-500">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               Issue tracking for solo developers and small teams
             </p>
-            <h1 className="mt-6 max-w-2xl text-balance text-[42px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-6xl">
+            <h1 className="mt-6 max-w-2xl text-balance text-[52px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-7xl">
               I kept losing track of my own bugs.
             </h1>
-            <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
+            <p className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-zinc-400 sm:text-xl">
               DevFlow is the small issue tracker I built while shipping Loop alone. Write the
               bug down, move it along, close it, forget it.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={handleLaunchSandbox}
-                className={`pressable rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+                className={`pressable btn-primary transition-colors hover:bg-zinc-200 ${focusRing}`}
               >
                 Try the sandbox
               </button>
               <Link
                 href="/register"
-                className={`pressable rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/35 hover:text-white ${focusRing}`}
+                className={`pressable btn-ghost transition-colors hover:border-white/35 hover:text-white ${focusRing}`}
               >
                 Create an account
               </Link>
             </div>
-            <p className="mt-4 text-sm text-zinc-500">
+            <p className="mt-4 text-base text-zinc-500">
               No account needed for the sandbox. Its demo data stays in your browser.
             </p>
           </section>
 
           {/* Product surface: the list itself */}
           <section aria-labelledby="board-heading" className="ui-fade-up pb-20 sm:pb-24" style={{ '--ui-delay': '90ms' } as React.CSSProperties}>
-            <div className="overflow-hidden rounded-xl border border-white/[0.08]">
-              <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-5">
-                <h2 id="board-heading" className="whitespace-nowrap text-sm font-medium text-zinc-200">
+            <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
+              <div className="flex items-center gap-4 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 sm:px-6">
+                <h2 id="board-heading" className="whitespace-nowrap text-base font-medium text-zinc-200">
                   Loop — bug list
                 </h2>
-                <span className="hidden text-xs text-zinc-500 sm:block">demo</span>
-                <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-zinc-500">
+                <span className="hidden text-sm text-zinc-500 sm:block">demo</span>
+                <span className="ml-auto whitespace-nowrap text-sm tabular-nums text-zinc-500">
                   {doneCount} of {issues.length} done
                 </span>
                 <button
                   type="button"
                   onClick={resetBoard}
-                  className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white ${focusRing}`}
+                  className={`flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white ${focusRing}`}
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Reset
@@ -221,9 +221,9 @@ export default function LandingPage() {
                   return (
                     <li
                       key={`${issue.id}-${issue.status}`}
-                      className="landing-card flex flex-wrap transition-colors hover:bg-white/[0.02] items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-5"
+                      className="landing-card flex flex-wrap transition-colors hover:bg-white/[0.02] items-center gap-x-4 gap-y-2 px-5 py-4 sm:flex-nowrap sm:px-6"
                     >
-                      <span className="order-2 flex shrink-0 items-center gap-2 text-[13px] text-zinc-400 sm:order-none sm:w-28">
+                      <span className="order-2 flex shrink-0 items-center gap-3 text-[15px] text-zinc-400 sm:order-none sm:w-28">
                         <span
                           className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${STATUS[issue.status].dot}`}
                           aria-hidden="true"
@@ -231,19 +231,19 @@ export default function LandingPage() {
                         {STATUS[issue.status].name}
                       </span>
                       <span
-                        className="order-3 shrink-0 font-mono text-xs text-zinc-500 sm:order-none sm:w-16"
+                        className="order-3 shrink-0 font-mono text-sm text-zinc-500 sm:order-none sm:w-16"
                         translate="no"
                       >
                         {issue.key}
                       </span>
                       <span
-                        className={`order-1 min-w-0 flex-1 basis-full text-[15px] leading-snug sm:order-none sm:basis-auto ${
+                        className={`order-1 min-w-0 flex-1 basis-full text-[17px] leading-snug sm:order-none sm:basis-auto ${
                           issue.status === 'done' ? 'text-zinc-500' : 'text-zinc-100'
                         }`}
                       >
                         {issue.title}
                       </span>
-                      <span className="hidden shrink-0 text-[13px] text-zinc-500 md:block">
+                      <span className="hidden shrink-0 text-[15px] text-zinc-500 md:block">
                         {issue.label}
                       </span>
                       {next ? (
@@ -251,13 +251,13 @@ export default function LandingPage() {
                           type="button"
                           onClick={() => advanceIssue(issue)}
                           aria-label={`Move ${issue.key} to ${STATUS[next].name}`}
-                          className={`pressable order-4 ml-auto shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white sm:order-none sm:ml-0 ${focusRing}`}
+                          className={`pressable order-4 ml-auto shrink-0 rounded-lg border border-white/10 px-3.5 py-2 text-sm text-zinc-300 transition-colors hover:border-white/30 hover:text-white sm:order-none sm:ml-0 ${focusRing}`}
                         >
                           {STATUS[next].name}
                         </button>
                       ) : (
-                        <span className="order-4 ml-auto flex shrink-0 items-center gap-1 px-2.5 py-1 text-xs text-emerald-400 sm:order-none sm:ml-0">
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="order-4 ml-auto flex shrink-0 items-center gap-1 px-3.5 py-2 text-sm text-emerald-400 sm:order-none sm:ml-0">
+                          <Check className="h-5 w-5" aria-hidden="true" />
                           Shipped
                         </span>
                       )}
@@ -266,27 +266,27 @@ export default function LandingPage() {
                 })}
               </ul>
             </div>
-            <p className="mt-4 text-sm text-zinc-500">
+            <p className="mt-4 text-base text-zinc-500">
               This demo list lives on this page only — reload and it resets. In a real
               workspace, moves are saved on the server and shared with your team.
             </p>
           </section>
 
           {/* Features: text only */}
-          <section aria-label="Features" className="border-t border-white/[0.08] py-14 sm:py-16">
+          <section aria-label="Features" className="border-t border-white/[0.08] py-20 sm:py-24">
             <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
               {FEATURES.map(([title, body]) => (
                 <div key={title}>
-                  <h2 className="text-[15px] font-semibold tracking-tight text-white">{title}</h2>
-                  <p className="mt-2 text-pretty text-sm leading-relaxed text-zinc-400">{body}</p>
+                  <h2 className="text-[17px] font-semibold tracking-tight text-white">{title}</h2>
+                  <p className="mt-2 text-pretty text-base leading-relaxed text-zinc-400">{body}</p>
                 </div>
               ))}
             </div>
           </section>
 
           {/* Story */}
-          <section aria-label="Why DevFlow exists" className="border-t border-white/[0.08] py-14 sm:py-16">
-            <p className="max-w-2xl text-pretty text-lg leading-relaxed text-zinc-300">
+          <section aria-label="Why DevFlow exists" className="border-t border-white/[0.08] py-20 sm:py-24">
+            <p className="max-w-2xl text-pretty text-xl leading-relaxed text-zinc-300">
               Loop, a ride-sharing app for students, had real users and therefore real bugs —
               scattered across chats, screenshots and memory. DevFlow is the tool that problem
               produced: one place for every issue, small enough that keeping it updated is
@@ -294,12 +294,12 @@ export default function LandingPage() {
               &ldquo;fixes DEV-1&rdquo; closes that issue — one-way only; DevFlow never
               writes back to GitHub.
             </p>
-            <p className="mt-6 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-500">
+            <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-zinc-500">
               Honest limits: it runs on free hosting, so the backend can take a while to
               wake up after idle time; the sandbox is local to your browser; and there is
               no password-reset flow yet (signed-in users can change theirs in Settings).
             </p>
-            <p className="mt-6 text-sm text-zinc-500">
+            <p className="mt-6 text-base text-zinc-500">
               Built with Next.js, Spring Boot and PostgreSQL.{' '}
               <a
                 href="https://github.com/sanjaykamal2006/devflow"
@@ -316,15 +316,15 @@ export default function LandingPage() {
 
         <footer className="border-t border-white/[0.08] py-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-3.5">
             <BrandLogo size="sm" showText={false} />
-            <span className="text-sm font-semibold tracking-tight text-white">DevFlow</span>
+            <span className="text-base font-semibold tracking-tight text-white">DevFlow</span>
           </span>
-          <nav className="ml-auto flex items-center gap-5 text-sm text-zinc-400" aria-label="Footer">
+          <nav className="ml-auto flex items-center gap-5 text-base text-zinc-400" aria-label="Footer">
             <button
               type="button"
               onClick={() => setShowDocsModal(true)}
-              className={`rounded-md transition-colors hover:text-white ${focusRing}`}
+              className={`rounded-lg transition-colors hover:text-white ${focusRing}`}
             >
               Docs
             </button>
@@ -332,16 +332,16 @@ export default function LandingPage() {
               href="https://github.com/sanjaykamal2006/devflow"
               target="_blank"
               rel="noopener noreferrer"
-              className={`rounded-md transition-colors hover:text-white ${focusRing}`}
+              className={`rounded-lg transition-colors hover:text-white ${focusRing}`}
             >
               GitHub
             </a>
-            <Link href="/login" className={`rounded-md transition-colors hover:text-white ${focusRing}`}>
+            <Link href="/login" className={`rounded-lg transition-colors hover:text-white ${focusRing}`}>
               Sign in
             </Link>
           </nav>
           </div>
-          <p className="mt-6 text-sm leading-relaxed text-zinc-400">
+          <p className="mt-6 text-base leading-relaxed text-zinc-400">
             Built by <span className="font-medium text-zinc-200">Sanjay Kamal S</span>.{' '}
             <a href="https://github.com/sanjaykamal2006" target="_blank" rel="noopener noreferrer" className={`rounded-sm text-zinc-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 ${focusRing}`}>GitHub</a>
             {' · '}

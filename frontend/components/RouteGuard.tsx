@@ -40,8 +40,8 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
 
   if (protectedRoute && !authorized) {
     return (
-      <div className="min-h-[50vh] flex items-center justify-center px-4">
-        <p className="text-sm text-zinc-400">Redirecting to sign in…</p>
+      <div className="min-h-[50vh] flex items-center justify-center px-5">
+        <p className="text-base text-zinc-400">Redirecting to sign in…</p>
       </div>
     );
   }

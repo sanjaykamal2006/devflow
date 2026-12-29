@@ -50,7 +50,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
       // 2. Headings (#, ##, ###)
       if (line.startsWith('#### ')) {
         blocks.push(
-          <h4 key={`h4-${i}`} className="text-xs font-semibold text-zinc-200 mt-3 mb-1 font-mono uppercase tracking-wider">
+          <h4 key={`h4-${i}`} className="text-sm font-semibold text-zinc-200 mt-3 mb-1 font-mono uppercase tracking-wider">
             {renderInline(line.slice(5))}
           </h4>
         );
@@ -59,7 +59,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
       }
       if (line.startsWith('### ')) {
         blocks.push(
-          <h3 key={`h3-${i}`} className="text-sm font-semibold text-white mt-3.5 mb-1.5 font-mono tracking-tight flex items-center gap-1.5">
+          <h3 key={`h3-${i}`} className="text-base font-semibold text-white mt-3.5 mb-1.5 font-mono tracking-tight flex items-center gap-3">
             {renderInline(line.slice(4))}
           </h3>
         );
@@ -68,7 +68,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
       }
       if (line.startsWith('## ')) {
         blocks.push(
-          <h2 key={`h2-${i}`} className="text-base font-semibold text-white mt-4 mb-2 font-sans tracking-tight">
+          <h2 key={`h2-${i}`} className="text-lg font-semibold text-white mt-4 mb-2 font-sans tracking-tight">
             {renderInline(line.slice(3))}
           </h2>
         );
@@ -77,7 +77,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
       }
       if (line.startsWith('# ')) {
         blocks.push(
-          <h1 key={`h1-${i}`} className="text-lg font-semibold text-white mt-4 mb-2 font-sans tracking-tight">
+          <h1 key={`h1-${i}`} className="text-xl font-semibold text-white mt-4 mb-2 font-sans tracking-tight">
             {renderInline(line.slice(2))}
           </h1>
         );
@@ -96,7 +96,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
         blocks.push(
           <blockquote
             key={`quote-${i}`}
-            className="border-l-2 border-white/25 pl-3 py-1 my-2 bg-white/[0.03] text-zinc-300 text-xs italic rounded-r"
+            className="border-l-2 border-white/25 pl-3 py-2 my-2 bg-white/[0.03] text-zinc-300 text-sm italic rounded-r"
           >
             {quoteLines.map((ql, qidx) => (
               <p key={qidx}>{renderInline(ql)}</p>
@@ -111,12 +111,12 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
         const isChecked = /^[-*]\s+\[[xX]\]/.test(line);
         const taskText = line.replace(/^[-*]\s+\[([ xX])\]\s+/, '');
         blocks.push(
-          <div key={`task-${i}`} className="flex items-start gap-2 my-1 text-xs text-zinc-200">
+          <div key={`task-${i}`} className="flex items-start gap-3 my-1 text-sm text-zinc-200">
             <input
               type="checkbox"
               readOnly
               checked={isChecked}
-              className="w-3.5 h-3.5 mt-0.5 rounded accent-white pointer-events-none shrink-0"
+              className="w-5 h-5 mt-0.5 rounded accent-white pointer-events-none shrink-0"
             />
             <span className={isChecked ? 'line-through text-zinc-500' : ''}>
               {renderInline(taskText)}
@@ -136,7 +136,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
           i++;
         }
         blocks.push(
-          <ul key={`ul-${i}`} className="list-disc list-inside space-y-1 my-2 text-xs text-zinc-300">
+          <ul key={`ul-${i}`} className="list-disc list-inside space-y-1.5 my-2 text-sm text-zinc-300">
             {listItems.map((li, lidx) => (
               <li key={lidx}>{renderInline(li)}</li>
             ))}
@@ -154,7 +154,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
           i++;
         }
         blocks.push(
-          <ol key={`ol-${i}`} className="list-decimal list-inside space-y-1 my-2 text-xs text-zinc-300">
+          <ol key={`ol-${i}`} className="list-decimal list-inside space-y-1.5 my-2 text-sm text-zinc-300">
             {listItems.map((li, lidx) => (
               <li key={lidx}>{renderInline(li)}</li>
             ))}
@@ -171,7 +171,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
 
       // 8. Normal paragraph
       blocks.push(
-        <p key={`p-${i}`} className="my-1.5 leading-relaxed text-zinc-300 text-xs">
+        <p key={`p-${i}`} className="my-1.5 leading-relaxed text-zinc-300 text-sm">
           {renderInline(line)}
         </p>
       );
@@ -195,7 +195,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
         return (
           <code
             key={index}
-            className="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300 font-mono text-[11px]"
+            className="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300 font-mono text-[13px]"
           >
             {part.slice(1, -1)}
           </code>
@@ -247,7 +247,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
         return (
           <span
             key={index}
-            className="px-1 py-0.5 rounded bg-white/[0.04] text-zinc-400 font-mono text-[11px] font-medium border border-white/10"
+            className="px-1 py-0.5 rounded bg-white/[0.04] text-zinc-400 font-mono text-[13px] font-medium border border-white/10"
           >
             {part}
           </span>
@@ -258,7 +258,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
     });
   };
 
-  return <div className={`space-y-1 text-xs ${className}`}>{parseMarkdown(content)}</div>;
+  return <div className={`space-y-1.5 text-sm ${className}`}>{parseMarkdown(content)}</div>;
 }
 
 // Code block with copy button
@@ -272,8 +272,8 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   };
 
   return (
-    <div className="relative my-3 rounded-xl border border-white/[0.08] bg-[#101012] overflow-hidden group">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.06] bg-[#09090b] text-[10px] font-mono text-zinc-500">
+    <div className="relative my-3 rounded-2xl border border-white/[0.08] bg-[#101012] overflow-hidden group">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-[#09090b] text-xs font-mono text-zinc-500">
         <span>{lang || 'code'}</span>
         <button
           type="button"
@@ -285,7 +285,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre className="p-3 text-[11px] font-mono text-zinc-200 overflow-x-auto leading-relaxed">
+      <pre className="p-3 text-[13px] font-mono text-zinc-200 overflow-x-auto leading-relaxed">
         <code>{code}</code>
       </pre>
     </div>
@@ -318,15 +318,15 @@ export function MarkdownEditor({
   };
 
   return (
-    <div className="border border-white/[0.08] rounded-xl overflow-hidden bg-[#09090b] focus-within:border-white/40 transition-colors">
+    <div className="border border-white/[0.08] rounded-2xl overflow-hidden bg-[#09090b] focus-within:border-white/40 transition-colors">
       {/* Editor Header: Tabs + Formatting shortcuts */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-white/[0.06] bg-zinc-900/40 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06] bg-zinc-900/40 text-sm">
         <div className="flex items-center gap-1">
-          {label && <span className="font-mono text-[11px] text-zinc-400 mr-2 uppercase">{label}</span>}
+          {label && <span className="font-mono text-[13px] text-zinc-400 mr-2 uppercase">{label}</span>}
           <button
             type="button"
             onClick={() => setTab('write')}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               tab === 'write' ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -335,7 +335,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={() => setTab('preview')}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               tab === 'preview' ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -351,7 +351,7 @@ export function MarkdownEditor({
               className="p-1 hover:text-white hover:bg-zinc-800 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Bold"
             >
-              <Bold className="w-3.5 h-3.5" />
+              <Bold className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -359,7 +359,7 @@ export function MarkdownEditor({
               className="p-1 hover:text-white hover:bg-zinc-800 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Italic"
             >
-              <Italic className="w-3.5 h-3.5" />
+              <Italic className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -367,7 +367,7 @@ export function MarkdownEditor({
               className="p-1 hover:text-white hover:bg-zinc-800 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Inline Code"
             >
-              <Code className="w-3.5 h-3.5" />
+              <Code className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -375,7 +375,7 @@ export function MarkdownEditor({
               className="p-1 hover:text-white hover:bg-zinc-800 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Bulleted List"
             >
-              <List className="w-3.5 h-3.5" />
+              <List className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -383,7 +383,7 @@ export function MarkdownEditor({
               className="p-1 hover:text-white hover:bg-zinc-800 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Link"
             >
-              <LinkIcon className="w-3.5 h-3.5" />
+              <LinkIcon className="w-5 h-5" />
             </button>
           </div>
         )}
@@ -396,7 +396,7 @@ export function MarkdownEditor({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-transparent p-3 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none resize-y font-mono leading-relaxed"
+          className="w-full bg-transparent p-3 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none resize-y font-mono leading-relaxed"
         />
       ) : (
         <div className="p-3 min-h-[120px] max-h-[300px] overflow-y-auto bg-[#09090b]">

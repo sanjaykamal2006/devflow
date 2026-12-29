@@ -114,27 +114,27 @@ export function GitHubPanel({
 
   if (!repository) {
     return (
-      <div className="rounded-xl border border-white/10 bg-[#101012] p-6">
-        <div className="flex items-center gap-2 mb-2 text-zinc-100 font-semibold text-xs">
-          <GitBranch className="w-4 h-4 text-zinc-400" aria-hidden="true" />
+      <div className="rounded-2xl border border-white/10 bg-[#101012] p-8">
+        <div className="flex items-center gap-3 mb-2 text-zinc-100 font-semibold text-sm">
+          <GitBranch className="w-5 h-5 text-zinc-400" aria-hidden="true" />
           <span>Connect GitHub Repository</span>
         </div>
-        <p className="text-xs text-zinc-400 mb-4 leading-relaxed">
+        <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
           Link a GitHub repository to automatically associate commit messages and pull requests referencing issue keys (e.g., <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">#API-37</code> or <code className="font-mono text-zinc-200 bg-[#09090b] px-1.5 py-0.5 rounded border border-white/[0.08]">API-37 Fix bug</code>).
           {demo && ' In the demo this connection is stored only in this browser and never talks to GitHub.'}
         </p>
 
         {error && (
-          <div role="alert" className="mb-4 p-3 rounded-lg bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs font-mono">
+          <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-sm font-mono">
             {error}
           </div>
         )}
 
         {canManage ? (
-          <form onSubmit={handleConnect} className="space-y-3.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <form onSubmit={handleConnect} className="space-y-4.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="repo-owner" className="block text-xs font-medium text-zinc-300 mb-1.5">Repo Owner</label>
+                <label htmlFor="repo-owner" className="block text-sm font-medium text-zinc-300 mb-1.5">Repo Owner</label>
                 <input
                   id="repo-owner"
                   type="text"
@@ -144,11 +144,11 @@ export function GitHubPanel({
                   placeholder="e.g. vercel"
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
+                  className="w-full h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
                 />
               </div>
               <div>
-                <label htmlFor="repo-name" className="block text-xs font-medium text-zinc-300 mb-1.5">Repo Name</label>
+                <label htmlFor="repo-name" className="block text-sm font-medium text-zinc-300 mb-1.5">Repo Name</label>
                 <input
                   id="repo-name"
                   type="text"
@@ -158,13 +158,13 @@ export function GitHubPanel({
                   placeholder="e.g. next.js"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
+                  className="w-full h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="repo-secret" className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="repo-secret" className="block text-sm font-medium text-zinc-300 mb-1.5">
                 Webhook Secret <span className="text-zinc-500 font-normal">(Optional)</span>
               </label>
               <input
@@ -174,21 +174,21 @@ export function GitHubPanel({
                 placeholder="Optional HMAC webhook secret"
                 value={webhookSecret}
                 onChange={(e) => setWebhookSecret(e.target.value)}
-                className="w-full h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
+                className="w-full h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-4 text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/40 font-mono transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={connecting}
-              className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-5 py-3 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
-              {connecting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              {connecting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
               <span>Connect Repository</span>
             </button>
           </form>
         ) : (
-          <p className="text-xs text-zinc-500 italic">
+          <p className="text-sm text-zinc-500 italic">
             You need Workspace Admin permissions to connect a repository.
           </p>
         )}
@@ -197,39 +197,39 @@ export function GitHubPanel({
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#101012] p-6 space-y-4">
+    <div className="rounded-2xl border border-white/10 bg-[#101012] p-8 space-y-5">
       {/* Header & Repo Info */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3.5 border-b border-white/[0.06]">
         <div>
-          <div className="flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <GitBranch className="w-5 h-5 text-emerald-400" aria-hidden="true" />
             {safeExternalUrl(repository.repoUrl) ? (
               <a
                 href={safeExternalUrl(repository.repoUrl) as string}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-mono font-semibold text-zinc-100 hover:underline flex items-center gap-1 focus-visible:outline-none rounded"
+                className="text-sm font-mono font-semibold text-zinc-100 hover:underline flex items-center gap-1 focus-visible:outline-none rounded"
               >
                 <span>{repository.repoOwner}/{repository.repoName}</span>
                 <ExternalLink className="w-3 h-3 text-zinc-500" aria-hidden="true" />
               </a>
             ) : (
-              <span className="text-xs font-mono font-semibold text-zinc-100">
+              <span className="text-sm font-mono font-semibold text-zinc-100">
                 {repository.repoOwner}/{repository.repoName}
               </span>
             )}
             {demo && (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.08] text-zinc-400">
+              <span className="text-xs font-mono px-2 py-0.5 rounded-lg bg-[#09090b] border border-white/[0.08] text-zinc-400">
                 demo · this browser only
               </span>
             )}
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.08] text-zinc-400">
+            <span className="text-xs font-mono px-2 py-0.5 rounded-lg bg-[#09090b] border border-white/[0.08] text-zinc-400">
               branch: {repository.defaultBranch}
             </span>
           </div>
 
           {/* Stats */}
-          <div className="flex items-center gap-4 mt-2 text-xs text-zinc-400 font-mono">
+          <div className="flex items-center gap-5 mt-2 text-sm text-zinc-400 font-mono">
             {repository.starsCount !== undefined && repository.starsCount !== null && (
               <span className="flex items-center gap-1 tabular-nums">
                 <Star className="w-3 h-3 text-amber-400" aria-hidden="true" />
@@ -242,21 +242,21 @@ export function GitHubPanel({
                 <span>{repository.forksCount.toLocaleString()}</span>
               </span>
             )}
-            <span className="text-[11px] text-zinc-500 tabular-nums">
+            <span className="text-[13px] text-zinc-500 tabular-nums">
               Connected {new Date(repository.connectedAt).toLocaleDateString()}
             </span>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handleSync}
             disabled={syncing}
-            className="px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-white/20 text-xs text-zinc-200 flex items-center gap-1.5 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            className="px-4 py-2.5 rounded-xl bg-zinc-900/90 border border-white/[0.08] hover:border-white/20 text-sm text-zinc-200 flex items-center gap-3 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw className={`w-5 h-5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Sync Commits</span>
           </button>
 
@@ -265,28 +265,28 @@ export function GitHubPanel({
               type="button"
               onClick={handleDisconnect}
               aria-label="Disconnect repository"
-              className="p-2 rounded-lg bg-zinc-900/90 border border-white/[0.08] hover:border-rose-800/80 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="p-2 rounded-xl bg-zinc-900/90 border border-white/[0.08] hover:border-rose-800/80 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               title="Disconnect repository"
             >
-              <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
+              <Unlink className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
       {successMsg && (
-        <div role="status" className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-800/80 text-emerald-300 text-xs flex items-center gap-2 font-mono">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+        <div role="status" className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/80 text-emerald-300 text-sm flex items-center gap-3 font-mono">
+          <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {oneTimeSecret && (
-        <div role="status" className="p-3 rounded-lg bg-[#09090b] border border-amber-800/60 text-xs space-y-1.5">
+        <div role="status" className="p-3 rounded-xl bg-[#09090b] border border-amber-800/60 text-sm space-y-1.5.5">
           <p className="text-amber-300 font-medium">
             Webhook secret (shown once — copy it into GitHub now):
           </p>
-          <div className="flex items-center justify-between gap-2 font-mono">
+          <div className="flex items-center justify-between gap-3 font-mono">
             <span className="text-zinc-200 truncate">{oneTimeSecret}</span>
             <button
               type="button"
@@ -303,7 +303,7 @@ export function GitHubPanel({
       )}
 
       {error && (
-        <div role="alert" className="p-3 rounded-lg bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs font-mono">
+        <div role="alert" className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-sm font-mono">
           {error}
         </div>
       )}
@@ -311,20 +311,20 @@ export function GitHubPanel({
       {/* Linked Activities */}
       {activities.length > 0 && (
         <div>
-          <h4 className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-2.5">
+          <h4 className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-2.5">
             Linked GitHub Activity (<span className="tabular-nums">{activities.length}</span>)
           </h4>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5.5">
             {activities.map((act) => (
               <div
                 key={act.id}
-                className="flex items-start justify-between gap-2 p-3 rounded-xl bg-[#09090b] border border-white/[0.06] text-xs"
+                className="flex items-start justify-between gap-3 p-3 rounded-2xl bg-[#09090b] border border-white/[0.06] text-sm"
               >
-                <div className="flex items-start gap-2.5 min-w-0">
+                <div className="flex items-start gap-3.5 min-w-0">
                   {act.activityType === 'COMMIT' ? (
-                    <GitCommit className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <GitCommit className="w-5 h-5 text-zinc-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   ) : (
-                    <GitPullRequest className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <GitPullRequest className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
                     {safeExternalUrl(act.url) ? (
@@ -339,14 +339,14 @@ export function GitHubPanel({
                     ) : (
                       <span className="font-medium text-zinc-200 truncate block">{act.title}</span>
                     )}
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-400 font-mono mt-1">
+                    <div className="flex items-center gap-3 text-xs text-zinc-400 font-mono mt-1">
                       <span>{act.authorName || 'Unknown'}</span>
                       <span aria-hidden="true">•</span>
                       <span>Ref: {act.externalId.substring(0, 7)}</span>
                     </div>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-500 flex-shrink-0 tabular-nums">
+                <span className="text-xs font-mono text-zinc-500 flex-shrink-0 tabular-nums">
                   {new Date(act.eventTimestamp).toLocaleDateString()}
                 </span>
               </div>
