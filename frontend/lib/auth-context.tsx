@@ -128,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setIsDemo(false);
     if (typeof window !== 'undefined') {
-      window.location.href = '/register';
+      window.location.href = '/';
     }
   };
 

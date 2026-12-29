@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { warmBackend } from '@/lib/api';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,12 +20,15 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Wake the free-tier backend while the form is filled in.
+  useEffect(() => { warmBackend(); }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !email || !password) return;
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
@@ -118,7 +122,8 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
+                minLength={8}
                 className="w-full h-10 bg-[#101012] border border-white/[0.08] rounded-lg px-3 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/[0.25] focus-visible:ring-2 focus-visible:ring-white/40 transition-colors pr-10"
               />
               <button

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { warmBackend } from '@/lib/api';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,6 +20,9 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Wake the free-tier backend while credentials are typed.
+  useEffect(() => { warmBackend(); }, []);
 
   const selectDemo = () => {
     setActivePersona('demo');
