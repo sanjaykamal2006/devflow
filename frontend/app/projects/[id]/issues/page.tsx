@@ -256,7 +256,9 @@ export default function ProjectIssuesPage({
       {/* Top Header: Breadcrumbs & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-4 border-b border-white/[0.08]">
         <div>
-          <div className="flex items-center gap-3 text-sm font-mono text-zinc-500 mb-1">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-mono text-zinc-500 mb-1">
+            <Link href="/dashboard" className="hover:text-zinc-300 transition-colors">Dashboard</Link>
+            <span>/</span>
             {workspace && (
               <>
                 <Link href={`/workspaces/${workspace.id}`} className="hover:text-zinc-300 transition-colors">

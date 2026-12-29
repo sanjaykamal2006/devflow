@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Workspace, Project, Issue, WorkspaceMember, IssueStatus } from '@/types';
 import { api } from '@/lib/api';
-import { generateDemoActivities } from '@/lib/demo-data';
 import { NeonGlassLogo } from '@/components/NeonGlassLogo';
 import { SkeletonRows } from '@/components/ui-bits';
 import { NotificationCenter } from '@/components/NotificationCenter';
@@ -24,7 +23,6 @@ import {
   Activity,
   Settings,
   Puzzle,
-  CreditCard,
   Plus,
   Search,
   ChevronDown,
@@ -71,6 +69,18 @@ export default function DashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
+  const wsMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (wsMenuRef.current && !wsMenuRef.current.contains(e.target as Node)) setWsDropdownOpen(false);
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserDropdownOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setWsDropdownOpen(false); setUserDropdownOpen(false); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
 
   // Modals
   const [createIssueOpen, setCreateIssueOpen] = useState(false);
@@ -123,11 +133,25 @@ export default function DashboardPage() {
       issuePages.reduce((sum, res) => sum + (res.totalElements ?? res.content?.length ?? 0), 0)
     );
 
-    if (isDemo && allIssues.length > 0 && memList.length > 0) {
-      setActivities(generateDemoActivities(memList.map((m) => m.user)));
-    } else if (!isDemo) {
-      setActivities([]);
-    }
+    // Derive activity from persisted issue timestamps so it survives
+    // reloads (live events only ever showed this session's actions).
+    setActivities(
+      [...allIssues]
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
+        .slice(0, 10)
+        .map((i) => {
+          const updated = i.updatedAt && new Date(i.updatedAt).getTime() > new Date(i.createdAt).getTime() + 1000;
+          return {
+            id: `act-${i.id}-${updated ? 'u' : 'c'}`,
+            user: i.reporter?.fullName || 'Teammate',
+            avatarColor: '',
+            action: updated ? 'updated issue' : 'created issue',
+            target: `${i.issueKey} ${i.title}`,
+            time: new Date(updated ? i.updatedAt : i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            type: updated ? ('status' as const) : ('issue' as const),
+          };
+        })
+    );
   };
 
   const loadWorkspaceData = async (preferredWorkspaceId?: string) => {
@@ -180,6 +204,14 @@ export default function DashboardPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, isDemo]);
+
+  // Refresh on return to the tab so mutations elsewhere don't leave stale UI.
+  useEffect(() => {
+    const onFocus = () => { if (user || token) loadWorkspaceData(selectedWorkspace?.id); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isDemo, selectedWorkspace?.id]);
 
   // Real-time synchronization event listener
   useEffect(() => {
@@ -321,7 +353,8 @@ export default function DashboardPage() {
   };
 
   const handleIssueCreated = (newIssue: Issue) => {
-    setIssues((prev) => [newIssue, ...prev]);
+    setIssues((prev) => (prev.some((i) => i.id === newIssue.id) ? prev : [newIssue, ...prev]));
+    setTotalIssueCount((prev) => prev + 1);
     setCreateIssueOpen(false);
     dispatchLiveEvent({
       type: 'issue_created',
@@ -330,14 +363,12 @@ export default function DashboardPage() {
       issueKey: newIssue.issueKey,
       issue: newIssue,
     });
-    toast.success(`Created issue ${newIssue.issueKey}`);
   };
 
   const handleProjectCreated = (newPrj: Project) => {
     setProjects((prev) => [...prev, newPrj]);
     setSelectedProjectId(newPrj.id);
     setCreateProjectOpen(false);
-    toast.success(`Created project ${newPrj.name}`);
   };
 
   const handleWorkspaceCreated = async (ws: Workspace) => {
@@ -518,9 +549,10 @@ export default function DashboardPage() {
               </button>
 
               {currentProject ? (
-                <Link
-                  href={`/projects/${currentProject.id}/issues`}
-                  className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('projects-section')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
                   <div className="flex items-center gap-3.5">
                     <FolderGit2 className="w-5 h-5" />
@@ -529,7 +561,7 @@ export default function DashboardPage() {
                   <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-xs font-mono text-zinc-400">
                     {projects.length}
                   </span>
-                </Link>
+                </button>
               ) : (
                 <button
                   onClick={() =>
@@ -604,15 +636,6 @@ export default function DashboardPage() {
                   <span>Integrations</span>
                 </div>
               </button>
-              <div className="flex items-center justify-between px-4 py-3 text-sm font-medium text-zinc-500">
-                <div className="flex items-center gap-3.5">
-                  <CreditCard className="w-5 h-5" />
-                  <span>Billing</span>
-                </div>
-                <span className="text-xs text-zinc-500">
-                  Free
-                </span>
-              </div>
             </div>
           </div>
         </div>
@@ -629,7 +652,7 @@ export default function DashboardPage() {
                   {selectedWorkspace.name}
                 </span>
                 <span className="text-xs text-zinc-500 truncate">
-                  {members.length} members · {projects.length} projects
+                  {members.length} {members.length === 1 ? 'member' : 'members'} · {projects.length} {projects.length === 1 ? 'project' : 'projects'}
                 </span>
               </div>
             </div>
@@ -666,7 +689,7 @@ export default function DashboardPage() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="relative">
+            <div className="relative" ref={wsMenuRef}>
               <button
                 onClick={() => setWsDropdownOpen(!wsDropdownOpen)}
                 className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-zinc-200 transition-colors motion-reduce:transition-none cursor-pointer"
@@ -808,7 +831,7 @@ export default function DashboardPage() {
             <NotificationCenter />
 
             {/* User Profile Avatar & Dropdown */}
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                 className="flex items-center gap-3 p-1 rounded-xl hover:bg-white/[0.05] transition cursor-pointer"
@@ -1232,9 +1255,9 @@ export default function DashboardPage() {
           </div>
 
           {/* ----------------- Bottom Row: Active Projects & Team Members ----------------- */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="team-section">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left 7 Cols: Active Projects Grid */}
-            <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5">
+            <div id="projects-section" className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5 scroll-mt-24">
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Projects</h2>
@@ -1312,12 +1335,17 @@ export default function DashboardPage() {
             </div>
 
             {/* Right 5 Cols: Team Members */}
-            <div className="lg:col-span-5 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5">
+            <div id="team-section" className="lg:col-span-5 p-6 sm:p-8 rounded-2xl bg-[#101012] border border-white/[0.08] space-y-5 scroll-mt-24">
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Team</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">{members.length} members</p>
+                  <p className="text-sm text-zinc-500 mt-0.5">{members.length} {members.length === 1 ? 'member' : 'members'}</p>
                 </div>
+                {selectedWorkspace && (
+                  <Link href={`/workspaces/${selectedWorkspace.id}#invite`} className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.08] text-sm font-semibold text-white flex items-center gap-2 transition">
+                    <Plus className="w-4 h-4" /><span>Invite member</span>
+                  </Link>
+                )}
               </div>
 
               {members.length === 0 ? (

@@ -96,6 +96,7 @@ export function CommandPalette() {
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K and custom event)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); setSearch(''); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpen((prev) => !prev);

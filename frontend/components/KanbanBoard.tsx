@@ -170,7 +170,8 @@ function SortableIssueCard({
           {issue.labels.map((lbl) => (
             <span
               key={lbl.id}
-              className="text-xs px-2 py-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400"
+              title={lbl.name}
+              className="text-xs max-w-full break-words px-2 py-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400"
             >
               {lbl.name}
             </span>
