@@ -415,7 +415,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#09090b] text-zinc-100 flex overflow-x-hidden">
+    <div className="h-dvh w-full bg-[#09090b] text-zinc-100 flex overflow-hidden">
 
       {/* ----------------- Left Navigation Sidebar ----------------- */}
       <aside
@@ -424,7 +424,7 @@ export default function DashboardPage() {
         }`}
       >
         {/* Sidebar Top: Logo & Main Navigation */}
-        <div className="flex flex-col h-full overflow-y-auto">
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           {/* Logo & Brand Header */}
           <div className="h-20 px-7 flex items-center justify-between border-b border-white/[0.08]">
             <Link href="/" className="flex items-center gap-3.5 group">
@@ -640,9 +640,9 @@ export default function DashboardPage() {
       )}
 
       {/* ----------------- Main Content Stage ----------------- */}
-      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto relative z-10">
+      <div className="flex-1 min-w-0 flex flex-col h-full overflow-y-auto relative z-10">
         {/* Unified Top Navigation Bar */}
-        <header className="h-20 border-b border-white/[0.08] px-5 sm:px-6 flex items-center justify-between bg-[#09090b] sticky top-0 z-30">
+        <header className="h-20 border-b border-white/[0.08] px-6 sm:px-10 flex items-center justify-between gap-8 bg-[#09090b] sticky top-0 z-30">
           {/* Left: Mobile Toggle & Workspace Switcher */}
           <div className="flex items-center gap-4">
             <button
@@ -716,31 +716,23 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Center: Command Search Capsule */}
-          <div className="hidden sm:flex items-center flex-1 max-w-md mx-6">
-            <button
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent('devflow:open-command-palette'))
-              }
-              className="w-full h-11 px-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-sm text-zinc-500 flex items-center justify-between transition-colors motion-reduce:transition-none group cursor-pointer"
-            >
-              <div className="flex items-center gap-3">
-                <Search className="w-5 h-5 text-zinc-500" />
-                <span className="text-sm text-zinc-500">
-                  Search issues...
-                </span>
-              </div>
-              <kbd className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-500 border border-white/[0.08]">
-                ⌘K
-              </kbd>
-            </button>
-          </div>
+          {/* Search: one quiet icon button, opens command palette */}
+          <button
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent('devflow:open-command-palette'))
+            }
+            aria-label="Search issues (Ctrl K)"
+            title="Search issues (Ctrl K)"
+            className="ml-auto h-11 w-11 shrink-0 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer"
+          >
+            <Search className="w-5 h-5" />
+          </button>
 
           {/* Right: New Issue, demo/sync state, Notifications, User Menu */}
-          <div className="flex items-center gap-3">
-            <div className="hidden lg:flex items-center gap-3 px-2 py-2 text-[13px] text-zinc-500">
+          <div className="flex items-center gap-5 shrink-0">
+            <div className="hidden lg:flex items-center" title={isDemo ? 'Demo · local' : loadError ? 'Connection error' : loading ? 'Loading' : hasLoaded ? 'Synced' : 'Not loaded'} aria-label={isDemo ? 'Demo, local only' : loadError ? 'Connection error' : loading ? 'Loading' : hasLoaded ? 'Synced' : 'Not loaded'}>
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`w-2 h-2 rounded-full ${
                   isDemo
                     ? 'bg-zinc-500'
                     : loadError
@@ -750,17 +742,6 @@ export default function DashboardPage() {
                         : 'bg-amber-400'
                 }`}
               />
-              <span>
-                {isDemo
-                  ? 'Demo · local'
-                  : loadError
-                    ? 'Connection error'
-                    : loading
-                      ? 'Loading…'
-                      : hasLoaded
-                        ? 'Synced'
-                        : 'Not loaded'}
-              </span>
             </div>
 
             {/* Current project picker: New Issue/webhooks act on this one */}
@@ -807,9 +788,6 @@ export default function DashboardPage() {
             >
               <Plus className="w-5 h-5" />
               <span className="hidden sm:inline">New Issue</span>
-              <kbd className="hidden sm:inline ml-0.5 px-1 rounded bg-black/10 text-[11px] font-mono font-semibold text-zinc-700">
-                C
-              </kbd>
             </button>
 
             {/* Global Notification Center */}
@@ -824,8 +802,7 @@ export default function DashboardPage() {
                 <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-semibold text-sm text-white">
                   {user?.fullName?.charAt(0) || user?.email?.charAt(0) || 'U'}
                 </div>
-                <ChevronDown className="w-3 h-3 text-zinc-500 hidden sm:block" />
-              </button>
+                </button>
 
               {userDropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#101012] border border-white/[0.08] z-50">
@@ -1138,7 +1115,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4">
                             <span className="inline-flex items-center gap-3 text-[13px] text-zinc-300">
-                              <span className={`w-1.5 h-1.5 rounded-full ${PRIORITY_DOT_CLASS[issue.priority]}`} />
+                              <span className={`w-2 h-2 rounded-full ${PRIORITY_DOT_CLASS[issue.priority]}`} />
                               {PRIORITY_LABEL[issue.priority]}
                             </span>
                           </td>
