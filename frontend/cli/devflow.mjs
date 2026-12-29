@@ -126,6 +126,13 @@ async function request(endpoint, { method = 'GET', body, auth = true } = {}) {
     const hint = res.status === 401 ? ' Your session may have expired — run "devflow login" again.' : '';
     throw new CliError(`API error ${res.status} on ${method} ${endpoint}: ${detail}.${hint}`);
   }
+  // The backend envelope is { success, message, data, timestamp }. A 200
+  // with success !== true is still a failure — never report it as success.
+  if (json && typeof json === 'object' && 'success' in json && json.success !== true) {
+    throw new CliError(
+      `API reported failure on ${method} ${endpoint}: ${json.message || 'success flag was not true'}.`,
+    );
+  }
   return json && 'data' in json ? json.data : json;
 }
 
@@ -219,13 +226,34 @@ async function handleList(projectKey) {
   }
 }
 
+function assertNoUnknownFlags(command, args, allowed = []) {
+  for (const arg of args) {
+    if (arg.startsWith('-') && arg !== '-') {
+      const flag = arg.split('=')[0];
+      if (!allowed.includes(flag)) {
+        throw new CliError(
+          `Unknown flag "${arg}" for "devflow ${command}". Run "devflow help" to see valid options.`,
+        );
+      }
+    }
+  }
+}
+
+function assertArgCount(command, args, max, usage) {
+  if (args.length > max) {
+    throw new CliError(`Too many arguments for "devflow ${command}". Usage: ${usage}`);
+  }
+}
+
 async function handleCreate(args) {
   // devflow create "Title" [PROJECT-KEY] [--priority LOW|MEDIUM|HIGH|CRITICAL]
+  assertNoUnknownFlags('create', args, ['--priority']);
   let priority = 'MEDIUM';
   const positional = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--priority') {
-      priority = (args[++i] || '').toUpperCase();
+    if (args[i] === '--priority' || args[i].startsWith('--priority=')) {
+      const value = args[i].includes('=') ? args[i].split('=')[1] : args[++i];
+      priority = (value || '').toUpperCase();
       if (!['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(priority)) {
         throw new CliError('--priority must be one of LOW, MEDIUM, HIGH, CRITICAL.');
       }
@@ -233,6 +261,7 @@ async function handleCreate(args) {
       positional.push(args[i]);
     }
   }
+  assertArgCount('create', positional, 2, 'devflow create "<title>" [project-key] [--priority LOW|MEDIUM|HIGH|CRITICAL]');
   const [title, projectKey] = positional;
   if (!title) throw new CliError('Missing issue title. Example: devflow create "Fix login redirect" DEV');
 
@@ -332,12 +361,21 @@ Overrides: DEVFLOW_API_URL, DEVFLOW_TOKEN environment variables.`);
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
-  switch ((command || '').toLowerCase()) {
+  const cmd = (command || '').toLowerCase();
+  if (args.includes('--help') || args.includes('-h')) {
+    printHelp();
+    return;
+  }
+  switch (cmd) {
     case 'login':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 0, 'devflow login');
       await handleLogin();
       break;
     case 'list':
     case 'ls':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 1, 'devflow list [project-key]');
       await handleList(args[0]);
       break;
     case 'create':
@@ -346,18 +384,28 @@ async function main() {
       await handleCreate(args);
       break;
     case 'start':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 1, 'devflow start <issue-key>');
       await handleStart(args[0]);
       break;
     case 'done':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 1, 'devflow done <issue-key>');
       await handleDone(args[0]);
       break;
     case 'whoami':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 0, 'devflow whoami');
       await handleWhoami();
       break;
     case 'logout':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 0, 'devflow logout');
       handleLogout();
       break;
     case 'demo':
+      assertNoUnknownFlags(cmd, args);
+      assertArgCount(cmd, args, 0, 'devflow demo');
       handleDemo();
       break;
     case 'help':

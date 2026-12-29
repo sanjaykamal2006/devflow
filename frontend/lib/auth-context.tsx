@@ -22,7 +22,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
   logout: () => void;
-  enterDemoSandbox: () => Promise<void>;
+  enterDemoSandbox: (options?: { reset?: boolean }) => Promise<void>;
   exitDemoSandbox: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -103,7 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (email: string, password: string, fullName: string) => {
     clearSession();
-    const res = await api.auth.register({ email, password, fullName });
+    await api.auth.register({ email, password, fullName });
+    // Register returns a generic anti-enumeration response; sign in next.
+    const res = await api.auth.login({ email, password });
     setToken(res.accessToken);
     setTokenState(res.accessToken);
     setUser(res.user);
@@ -115,27 +117,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const enterDemoSandbox = async () => {
-    const res = apiEnterDemo();
+  const enterDemoSandbox = async (options?: { reset?: boolean }) => {
+    // apiEnterDemo parks any real session; exit restores it.
+    const res = apiEnterDemo(options);
     setTokenState(res.accessToken);
     setUser(res.user);
     setIsDemo(true);
   };
 
   const exitDemoSandbox = () => {
-    apiExitDemo();
-    setTokenState(null);
-    setUser(null);
+    const res = apiExitDemo();
     setIsDemo(false);
-    if (typeof window !== 'undefined') {
-      window.location.href = '/';
+    if (res.restored) {
+      // Back to the real session that was parked on demo entry.
+      setTokenState(res.token);
+      setUser(res.user);
+      if (typeof window !== 'undefined') {
+        window.location.href = '/dashboard';
+      }
+    } else {
+      setTokenState(null);
+      setUser(null);
+      if (typeof window !== 'undefined') {
+        window.location.href = '/';
+      }
     }
   };
 
   const logout = () => {
     // Server logout only for real sessions, and never let it block or
-    // resurrect local state. Demo flag + token are always cleared, so the
-    // next real login cannot stay in mock mode.
+    // resurrect local state. clearSession wipes all local residue
+    // (token, demo flag, parked pre-demo session, notifications, custom
+    // views, webhook configs, mock DB), so the next person on this
+    // browser inherits nothing. Note: logging out from inside the demo
+    // also discards the parked real session locally; its JWT remains
+    // valid server-side until expiry (no revocation endpoint).
     if (!isDemoMode() && getToken()) {
       api.auth.logout().catch(() => {});
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
@@ -26,8 +26,11 @@ export function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(false);
+  const [truncated, setTruncated] = useState(false);
+  const [partialFailures, setPartialFailures] = useState(0);
   const loadingRef = useRef(false);
   const router = useRouter();
+  const pathname = usePathname();
   const { user, logout } = useAuth();
 
   // Load every workspace, project, and their issues fresh on each open
@@ -40,18 +43,40 @@ export function CommandPalette() {
       const wsList = await api.workspaces.list();
       setWorkspaces(wsList);
 
-      const projectArrays = await Promise.all(
+      // allSettled: one failing workspace/project must not blank the
+      // whole palette. Failures are counted and labelled, not hidden.
+      let failures = 0;
+      const projectResults = await Promise.allSettled(
         wsList.map((ws) => api.projects.list(ws.id))
       );
-      const allProjects = projectArrays.flat();
+      const allProjects = projectResults.flatMap((r) => {
+        if (r.status === 'fulfilled') return r.value;
+        failures += 1;
+        return [];
+      });
       setProjects(allProjects);
 
-      const issueArrays = await Promise.all(
-        allProjects.map((proj) =>
-          api.issues.list(proj.id, { size: 100 }).then((res) => res.content || [])
-        )
+      const issueResults = await Promise.allSettled(
+        allProjects.map((proj) => api.issues.list(proj.id, { size: 100 }))
       );
-      setIssues(issueArrays.flat());
+      let capped = false;
+      const allIssues = issueResults.flatMap((r) => {
+        if (r.status !== 'fulfilled') {
+          failures += 1;
+          return [];
+        }
+        const content = r.value.content || [];
+        if ((r.value.totalElements ?? content.length) > content.length) capped = true;
+        return content;
+      });
+      setIssues(allIssues);
+      setTruncated(capped);
+      setPartialFailures(failures);
+      if (failures > 0) {
+        toast.error(
+          `Some results could not be loaded (${failures} request${failures === 1 ? '' : 's'} failed). Showing what did load.`
+        );
+      }
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : 'Could not load search results.'
@@ -94,13 +119,19 @@ export function CommandPalette() {
     action();
   };
 
+  // Prefer the project the user is currently looking at; only fall
+  // back to the first project, and label it so it is never silent.
+  const currentProjectId = pathname?.match(/^\/projects\/([^/]+)/)?.[1];
+  const createIssueProject =
+    projects.find((p) => p.id === currentProjectId) || projects[0];
+
   const createIssue = () => {
     if (!user) {
       router.push('/login');
       return;
     }
-    if (projects.length > 0) {
-      router.push(`/projects/${projects[0].id}/issues?create=1`);
+    if (createIssueProject) {
+      router.push(`/projects/${createIssueProject.id}/issues?create=1`);
     } else {
       toast.info('Create a workspace and project first, then add issues.');
       router.push('/dashboard');
@@ -166,7 +197,9 @@ export function CommandPalette() {
               >
                 <div className="flex items-center gap-2.5">
                   <Plus className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="font-medium text-zinc-200">Create New Issue</span>
+                  <span className="font-medium text-zinc-200">
+                    Create New Issue{createIssueProject ? ` in ${createIssueProject.key}` : ''}
+                  </span>
                 </div>
                 <kbd className="text-[10px] font-mono text-zinc-400 bg-zinc-900 px-1.5 py-0.5 rounded border border-white/[0.08]">
                   C
@@ -279,6 +312,14 @@ export function CommandPalette() {
           </Command.List>
 
           {/* Footer Shortcuts Hint */}
+          {(truncated || partialFailures > 0) && (
+            <div className="px-4 py-1.5 border-t border-white/[0.08] bg-[#09090b] text-[11px] text-zinc-500">
+              {truncated ? 'Showing the first 100 issues per project. ' : ''}
+              {partialFailures > 0
+                ? `${partialFailures} request${partialFailures === 1 ? '' : 's'} failed — results may be incomplete.`
+                : ''}
+            </div>
+          )}
           <div className="px-4 py-2 border-t border-white/[0.08] bg-[#09090b] flex items-center justify-between text-[11px] text-zinc-400 font-mono">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">

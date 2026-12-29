@@ -29,6 +29,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.BeforeEach;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -42,12 +46,30 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityRegressionIntegrationTest {
+
+    // Connect now verifies the repo exists via the GitHub API; tests use
+    // invented owner/names, so the API client is mocked to report EXISTS.
+    @MockBean
+    private GitHubApiClient gitHubApiClient;
+
+    @BeforeEach
+    void stubGitHubExistence() {
+        when(gitHubApiClient.verifyRepositoryExists(anyString(), anyString()))
+                .thenAnswer(invocation -> GitHubApiClient.RepoLookup.exists(
+                        new GitHubApiClient.RepoMeta(
+                                invocation.getArgument(0), invocation.getArgument(1),
+                                "https://github.com/" + invocation.getArgument(0) + "/" + invocation.getArgument(1),
+                                "main", 0, 0, 0)));
+        when(gitHubApiClient.hasToken()).thenReturn(false);
+    }
+
 
     @Autowired private UserRepository userRepository;
     @Autowired private WorkspaceService workspaceService;
@@ -199,5 +221,14 @@ class SecurityRegressionIntegrationTest {
         }
         assertThat(chainCalls.get()).isEqualTo(3);
         assertThat(lastStatus).isEqualTo(429);
+    }
+
+    @Test
+    @DisplayName("Actuator info is not exposed to anonymous or authenticated users")
+    void actuatorInfoNotExposed() throws Exception {
+        mockMvc.perform(get("/actuator/info"))
+                .andExpect(status().is4xxClientError());
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().is4xxClientError());
     }
 }

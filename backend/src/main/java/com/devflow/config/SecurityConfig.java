@@ -5,6 +5,7 @@ import com.devflow.security.JwtAuthenticationFilter;
 import com.devflow.security.RateLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -76,9 +77,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/health/**", "/actuator/health").permitAll()
                         .requestMatchers("/api/webhooks/github").permitAll()
-                        // Metrics are not exposed (see management config); deny explicitly too.
-                        // /actuator/info falls through to authenticated-only below.
-                        .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
+                        // Only health is exposed (see management config); every other
+                        // actuator endpoint (info, metrics, ...) is denied outright,
+                        // including for authenticated users — there is no admin role.
+                        .requestMatchers("/actuator/**").denyAll()
                         .anyRequest().authenticated()
                 );
 
@@ -86,6 +88,27 @@ public class SecurityConfig {
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Both filters are @Components AND added to the security chain above.
+     * Without this, Spring Boot would also auto-register them as servlet
+     * filters, running each twice per request (halving rate limits).
+     * Disabling servlet registration leaves the security chain as the
+     * single registration.
+     */
+    @Bean
+    public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(RateLimitFilter filter) {
+        FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

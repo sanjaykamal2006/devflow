@@ -288,14 +288,37 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] font-mono text-xs space-y-2">
-                  <div className="text-zinc-300">POST https://discord.com/api/webhooks/...</div>
-                  <pre className="text-zinc-300 text-[11px] pt-2">
+                  <div className="text-zinc-300">Discord — POST https://discord.com/api/webhooks/...</div>
+                  <pre className="text-zinc-300 text-[11px] pt-2 overflow-x-auto">
 {`{
-  "event": "issue.created",
-  "key": "QE-104",
-  "title": "Migrate connection pool to HikariCP",
-  "priority": "HIGH",
-  "status": "TODO"
+  "username": "DevFlow Automation",
+  "embeds": [{
+    "title": "[QE] ISSUE CREATED",
+    "description": "**QE-104:** Migrate connection pool",
+    "color": 16007006,
+    "fields": [
+      { "name": "Priority", "value": "HIGH", "inline": true },
+      { "name": "Status", "value": "TODO", "inline": true },
+      { "name": "Author / Actor", "value": "Alex", "inline": true }
+    ]
+  }]
+}`}
+                  </pre>
+                  <div className="text-zinc-400 font-sans text-[11px] pt-2">
+                    Slack gets a Block Kit message with the same details. A custom
+                    webhook URL receives the raw event instead:
+                  </div>
+                  <pre className="text-zinc-300 text-[11px] overflow-x-auto">
+{`{
+  "event": "ISSUE_CREATED",
+  "eventType": "ISSUE_CREATED",
+  "projectKey": "QE",
+  "projectName": "DevFlow API",
+  "issueKey": "QE-104",
+  "issueTitle": "Migrate connection pool",
+  "issuePriority": "HIGH",
+  "issueStatus": "TODO",
+  "authorName": "Alex"
 }`}
                   </pre>
                 </div>
@@ -318,13 +341,18 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">POST</span>
-                    <span className="text-zinc-300">/api/issues</span>
-                    <span className="text-zinc-500 font-sans text-[11px]">Create an issue</span>
+                    <span className="text-zinc-300">/api/projects/{'{projectId}'}/issues</span>
+                    <span className="text-zinc-500 font-sans text-[11px]">Create an issue in a project</span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
                     <span className="text-zinc-200 font-semibold">PATCH</span>
                     <span className="text-zinc-300">/api/issues/{'{id}'}</span>
                     <span className="text-zinc-500 font-sans text-[11px]">Update status or priority</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between">
+                    <span className="text-zinc-200 font-semibold">GET</span>
+                    <span className="text-zinc-300">/api/projects/{'{projectId}'}/issues</span>
+                    <span className="text-zinc-500 font-sans text-[11px]">List a project&apos;s issues</span>
                   </div>
                 </div>
               </div>

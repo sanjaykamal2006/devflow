@@ -20,7 +20,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health  # info/metrics are not exposed; /actuator/** is denied in SecurityConfig
   endpoint:
     health:
       show-details: never

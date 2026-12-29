@@ -13,6 +13,7 @@ import { CreateIssueModal } from '@/components/CreateIssueModal';
 import { CreateProjectModal } from '@/components/CreateProjectModal';
 import { CreateWorkspaceModal } from '@/components/CreateWorkspaceModal';
 import { GitHubWebhookModal } from '@/components/GitHubWebhookModal';
+import { PRIORITY_DOT_CLASS, PRIORITY_LABEL } from '@/components/PriorityBadge';
 import { subscribeToLiveEvents, dispatchLiveEvent } from '@/lib/live-events';
 import {
   Home,
@@ -51,7 +52,7 @@ interface ActivityItem {
 }
 
 export default function DashboardPage() {
-  const { user, token, loading: authLoading, logout, enterDemoSandbox, isDemo } = useAuth();
+  const { user, token, loading: authLoading, logout, enterDemoSandbox, exitDemoSandbox, isDemo } = useAuth();
   const router = useRouter();
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -76,6 +77,9 @@ export default function DashboardPage() {
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [webhookModalOpen, setWebhookModalOpen] = useState(false);
+  // Project that New Issue / webhooks / sidebar shortcuts act on.
+  // Defaults to the first project only until the user picks one.
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   // Activity Feed - Dynamic from live events or empty in production
   const [activities, setActivities] = useState<ActivityItem[]>([]);
@@ -105,6 +109,9 @@ export default function DashboardPage() {
       api.workspaces.getMembers(activeWs.id),
     ]);
     setProjects(prjList);
+    setSelectedProjectId((prev) =>
+      prev && prjList.some((p) => p.id === prev) ? prev : prjList[0]?.id ?? null
+    );
     setMembers(memList);
 
     const issuePages = await Promise.all(
@@ -328,6 +335,7 @@ export default function DashboardPage() {
 
   const handleProjectCreated = (newPrj: Project) => {
     setProjects((prev) => [...prev, newPrj]);
+    setSelectedProjectId(newPrj.id);
     setCreateProjectOpen(false);
     toast.success(`Created project ${newPrj.name}`);
   };
@@ -360,7 +368,8 @@ export default function DashboardPage() {
     day: 'numeric',
   }).format(new Date());
 
-  const firstProject = projects[0];
+  const currentProject =
+    projects.find((p) => p.id === selectedProjectId) || projects[0];
 
   // User display name strictly from authenticated context
   const userDisplayName = user?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || (user ? 'Developer' : 'Guest');
@@ -454,9 +463,9 @@ export default function DashboardPage() {
                 </span>
               </button>
 
-              {firstProject ? (
+              {currentProject ? (
                 <Link
-                  href={`/projects/${firstProject.id}/issues`}
+                  href={`/projects/${currentProject.id}/issues`}
                   className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] transition-colors motion-reduce:transition-none"
                 >
                   <div className="flex items-center gap-2.5">
@@ -714,6 +723,35 @@ export default function DashboardPage() {
               </span>
             </div>
 
+            {/* Current project picker: New Issue/webhooks act on this one */}
+            {projects.length > 1 && (
+              <select
+                aria-label="Current project for new issues and webhooks"
+                title="Current project for new issues and webhooks"
+                value={currentProject?.id ?? ''}
+                onChange={(e) => setSelectedProjectId(e.target.value)}
+                className="hidden md:block h-8 max-w-[160px] px-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 cursor-pointer"
+              >
+                {projects.map((prj) => (
+                  <option key={prj.id} value={prj.id}>
+                    {prj.key} · {prj.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Exit demo must be reachable here: the global Navbar (with
+                its Exit demo strip) is hidden on the dashboard. */}
+            {isDemo && (
+              <button
+                type="button"
+                onClick={exitDemoSandbox}
+                className="h-8 px-3 rounded-lg border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06] font-medium text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                Exit demo
+              </button>
+            )}
+
             {/* New Issue Primary Button */}
             <button
               onClick={() => setCreateIssueOpen(true)}
@@ -723,7 +761,7 @@ export default function DashboardPage() {
                   ? workspaces.length === 0
                     ? 'Create a workspace and project first'
                     : 'Create a project first'
-                  : 'Create a new issue'
+                  : `Create a new issue in ${currentProject?.key ?? 'the current project'}`
               }
               className="h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -767,17 +805,30 @@ export default function DashboardPage() {
                     <Settings className="w-3.5 h-3.5" />
                     <span>Account Settings</span>
                   </Link>
-                  <button
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      enterDemoSandbox();
-                      toast.success('Switched to Demo Sandbox');
-                    }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.06] transition"
-                  >
-                    <Zap className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>Switch to Sandbox</span>
-                  </button>
+                  {isDemo ? (
+                    <button
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        exitDemoSandbox();
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.06] transition"
+                    >
+                      <Zap className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>Exit demo</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        enterDemoSandbox();
+                        toast.success('Demo sandbox — your real session is kept and restored when you exit');
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.06] transition"
+                    >
+                      <Zap className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>Switch to Sandbox</span>
+                    </button>
+                  )}
                   <div className="my-1 border-t border-white/[0.08]" />
                   <button
                     onClick={() => {
@@ -822,13 +873,27 @@ export default function DashboardPage() {
                   ? 'You deleted the demo workspace. Create a new one — it stays in this browser.'
                   : 'Your account has no workspace yet. Create one, then add a project and issues.'}
               </p>
-              <button
-                type="button"
-                onClick={() => setCreateWorkspaceOpen(true)}
-                className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold cursor-pointer"
-              >
-                + Create workspace
-              </button>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateWorkspaceOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold cursor-pointer"
+                >
+                  + Create workspace
+                </button>
+                {isDemo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      enterDemoSandbox({ reset: true });
+                      loadWorkspaceData();
+                    }}
+                    className="px-4 py-2 rounded-lg border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06] text-xs font-semibold cursor-pointer"
+                  >
+                    Restore sample demo data
+                  </button>
+                )}
+              </div>
             </div>
           )}
           {/* Greeting & Date Header */}
@@ -1046,7 +1111,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4 font-mono font-semibold text-zinc-400 whitespace-nowrap">
                             <Link
-                              href={`/projects/${issue.projectId}/issues`}
+                              href={`/issues/${issue.id}`}
                               className="hover:text-zinc-300 transition"
                             >
                               {issue.issueKey}
@@ -1054,7 +1119,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4 font-medium text-zinc-200 max-w-[320px] truncate" title={issue.title}>
                             <Link
-                              href={`/projects/${issue.projectId}/issues`}
+                              href={`/issues/${issue.id}`}
                               className="hover:text-white transition"
                             >
                               {issue.title}
@@ -1066,15 +1131,10 @@ export default function DashboardPage() {
                             </span>
                           </td>
                           <td className="py-3 pr-4">
-                            {issue.priority === 'CRITICAL' ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-rose-400" />Critical</span>
-                            ) : issue.priority === 'HIGH' ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />High</span>
-                            ) : issue.priority === 'MEDIUM' ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />Medium</span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300"><span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />Low</span>
-                            )}
+                            <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300">
+                              <span className={`w-1.5 h-1.5 rounded-full ${PRIORITY_DOT_CLASS[issue.priority]}`} />
+                              {PRIORITY_LABEL[issue.priority]}
+                            </span>
                           </td>
                           <td className="py-3 pr-4">
                             {issue.status === 'DONE' ? (
@@ -1211,13 +1271,14 @@ export default function DashboardPage() {
                   {projects.map((prj) => {
                     const prjIssues = issues.filter((i) => i.projectId === prj.id);
                     const doneCount = prjIssues.filter((i) => i.status === 'DONE').length;
-                    const total = prjIssues.length || 1;
-                    const percent = Math.round((doneCount / total) * 100);
+                    const total = prjIssues.length;
+                    const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
 
                     return (
                       <Link
                         key={prj.id}
                         href={`/projects/${prj.id}/issues`}
+                        onClick={() => setSelectedProjectId(prj.id)}
                         className="p-4 rounded-lg bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.16] transition-colors motion-reduce:transition-none space-y-3 group block"
                       >
                         <div className="flex items-center justify-between">
@@ -1305,10 +1366,10 @@ export default function DashboardPage() {
       </div>
 
       {/* ----------------- Dialog Modals ----------------- */}
-      {firstProject && (
+      {currentProject && (
         <CreateIssueModal
-          projectId={firstProject.id}
-          projectKey={firstProject.key}
+          projectId={currentProject.id}
+          projectKey={currentProject.key}
           labels={[]}
           members={members}
           isOpen={createIssueOpen}
@@ -1332,10 +1393,10 @@ export default function DashboardPage() {
         />
       )}
 
-      {firstProject && (
+      {currentProject && (
         <GitHubWebhookModal
-          projectName={firstProject.name}
-          projectKey={firstProject.key}
+          projectName={currentProject.name}
+          projectKey={currentProject.key}
           isOpen={webhookModalOpen}
           onClose={() => setWebhookModalOpen(false)}
         />

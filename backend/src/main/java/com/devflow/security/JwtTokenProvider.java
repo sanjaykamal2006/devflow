@@ -23,18 +23,41 @@ public class JwtTokenProvider {
     private final long jwtExpirationInMs;
     private final String issuer;
 
+    /** Hard cap on token lifetime: a misconfigured env var must not mint
+     *  effectively-permanent tokens (there is no revocation). */
+    static final long MAX_EXPIRATION_MS = 7L * 24 * 60 * 60 * 1000;
+
+    private static final java.util.List<String> PLACEHOLDER_MARKERS = java.util.List.of(
+            "replace-with", "replace_with", "change-me", "changeme", "placeholder",
+            "your-secret", "your_secret", "example-secret", "devflow-secret",
+            "secret-secret", "insert-", "todo");
+
     public JwtTokenProvider(
             @Value("${devflow.jwt.secret:}") String jwtSecret,
             @Value("${devflow.jwt.expiration-ms:86400000}") long jwtExpirationInMs,
             @Value("${devflow.jwt.issuer:devflow}") String issuer) {
-        if (jwtSecret == null || jwtSecret.isBlank() || jwtSecret.trim().length() < 32) {
-            // No public default: a missing/weak secret must fail startup, never fall back.
+        String secret = jwtSecret == null ? "" : jwtSecret.trim();
+        String lower = secret.toLowerCase(java.util.Locale.ROOT);
+        long distinctChars = secret.chars().distinct().count();
+        if (secret.length() < 32
+                || PLACEHOLDER_MARKERS.stream().anyMatch(lower::contains)
+                || distinctChars < 8) {
+            // No public default: a missing/weak/placeholder secret (including a
+            // verbatim-copied .env.example value) must fail startup, never fall back.
             throw new IllegalStateException(
-                    "JWT_SECRET (devflow.jwt.secret) must be set to at least 32 characters");
+                    "JWT_SECRET (devflow.jwt.secret) must be a real random secret of at least "
+                            + "32 characters (generate one: openssl rand -base64 48)");
         }
-        this.key = getSigningKey(jwtSecret.trim());
+        if (jwtExpirationInMs <= 0 || jwtExpirationInMs > MAX_EXPIRATION_MS) {
+            throw new IllegalStateException(
+                    "JWT_EXPIRATION_MS must be between 1 and " + MAX_EXPIRATION_MS + " (7 days)");
+        }
+        if (issuer == null || issuer.isBlank()) {
+            throw new IllegalStateException("devflow.jwt.issuer must not be blank");
+        }
+        this.key = getSigningKey(secret);
         this.jwtExpirationInMs = jwtExpirationInMs;
-        this.issuer = issuer;
+        this.issuer = issuer.trim();
     }
 
     private SecretKey getSigningKey(String secret) {
@@ -69,31 +92,30 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    public UUID getUserIdFromJWT(String token) {
-        Claims claims = Jwts.parser()
+    private Claims parseClaims(String token) {
+        // Issuer is required, not just written: tokens minted for another
+        // issuer (even with the same key) are rejected.
+        return Jwts.parser()
                 .verifyWith(key)
+                .requireIssuer(issuer)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
 
-        return UUID.fromString(claims.getSubject());
+    public UUID getUserIdFromJWT(String token) {
+        return UUID.fromString(parseClaims(token).getSubject());
     }
 
     public String getEmailFromJWT(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-
-        return claims.get("email", String.class);
+        return parseClaims(token).get("email", String.class);
     }
 
     public boolean validateToken(String authToken) {
         try {
-            Jwts.parser().verifyWith(key).build().parseSignedClaims(authToken);
+            parseClaims(authToken);
             return true;
-        } catch (SecurityException | MalformedJwtException e) {
+        } catch (SecurityException | MalformedJwtException | IncorrectClaimException e) {
             log.error("Invalid JWT signature: {}", e.getMessage());
         } catch (ExpiredJwtException e) {
             log.error("Expired JWT token: {}", e.getMessage());

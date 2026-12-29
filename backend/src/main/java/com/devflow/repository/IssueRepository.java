@@ -17,7 +17,6 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, JpaSpecific
 
     Optional<Issue> findByProjectIdAndIssueKey(UUID projectId, String issueKey);
 
-    Optional<Issue> findByIssueKey(String issueKey);
 
     List<Issue> findByProjectId(UUID projectId);
 
@@ -43,5 +42,5 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, JpaSpecific
             "LEFT JOIN FETCH i.assignee " +
             "LEFT JOIN FETCH i.labels " +
             "WHERE i.issueKey = :issueKey")
-    Optional<Issue> findByIssueKeyWithDetails(@Param("issueKey") String issueKey);
+    List<Issue> findAllByIssueKeyWithDetails(@Param("issueKey") String issueKey);
 }

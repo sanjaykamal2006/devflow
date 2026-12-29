@@ -6,7 +6,7 @@ import com.devflow.dto.auth.RegisterRequest;
 import com.devflow.dto.auth.UpdateProfileRequest;
 import com.devflow.dto.auth.UserResponse;
 import com.devflow.entity.User;
-import com.devflow.exception.ConflictException;
+import com.devflow.exception.BadRequestException;
 import com.devflow.exception.ResourceNotFoundException;
 import com.devflow.repository.UserRepository;
 import com.devflow.security.JwtTokenProvider;
@@ -38,29 +38,34 @@ public class AuthService {
         this.tokenProvider = tokenProvider;
     }
 
+    /**
+     * Anti-enumeration: the response is identical whether the email is new or
+     * already registered — no token, no user object, same status (201) and
+     * generic message from the controller either way. The client then signs
+     * in via /login (which is itself generic on failure). A duplicate still
+     * pays the BCrypt cost so timing does not reveal existence either.
+     * Residual: a concurrent duplicate registration can still hit the unique
+     * constraint and surface as a generic 409 from the exception handler.
+     */
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public void register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
         if (request.getPassword() == null || request.getPassword().length() < 8
                 || request.getPassword().length() > 72) {
-            throw new com.devflow.exception.BadRequestException(
+            throw new BadRequestException(
                     "Password must be between 8 and 72 characters");
         }
+        String passwordHash = passwordEncoder.encode(request.getPassword());
         if (userRepository.existsByEmail(normalizedEmail)) {
-            // Generic message: do not confirm whether the email is registered.
-            throw new ConflictException("Unable to register with the provided details");
+            return;
         }
 
         User user = new User();
         user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordHash);
         user.setFullName(request.getFullName().trim());
-
-        User savedUser = userRepository.save(user);
-
-        String token = tokenProvider.generateToken(savedUser.getId(), savedUser.getEmail());
-        return new AuthResponse(token, UserResponse.fromEntity(savedUser));
+        userRepository.save(user);
     }
 
     @Transactional(readOnly = true)
@@ -96,10 +101,31 @@ public class AuthService {
             user.setFullName(request.getFullName().trim());
         }
         if (request.getAvatarUrl() != null) {
-            user.setAvatarUrl(request.getAvatarUrl().trim());
+            user.setAvatarUrl(validateAvatarUrl(request.getAvatarUrl()));
         }
 
         User updatedUser = userRepository.save(user);
         return UserResponse.fromEntity(updatedUser);
+    }
+
+    /** Avatar URLs are rendered as <img src> by clients: https only, no
+     *  javascript:/data:/http: or credential-bearing URLs. Blank clears it. */
+    static String validateAvatarUrl(String raw) {
+        String url = raw.trim();
+        if (url.isEmpty()) {
+            return null;
+        }
+        java.net.URI uri;
+        try {
+            uri = java.net.URI.create(url);
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("Avatar URL must be a valid https URL");
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || uri.getHost() == null || uri.getHost().isBlank()
+                || uri.getUserInfo() != null) {
+            throw new BadRequestException("Avatar URL must be a valid https URL");
+        }
+        return url;
     }
 }

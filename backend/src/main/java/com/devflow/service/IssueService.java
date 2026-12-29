@@ -9,6 +9,7 @@ import com.devflow.repository.*;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -104,7 +105,7 @@ public class IssueService {
         workspaceSecurityService.validateProjectAccess(project, userId);
 
         Specification<Issue> spec = IssueSpecifications.withFilters(projectId, params);
-        Page<Issue> issuePage = issueRepository.findAll(spec, pageable);
+        Page<Issue> issuePage = issueRepository.findAll(spec, capPageSize(pageable));
 
         Page<IssueResponse> responsePage = issuePage.map(this::toIssueResponse);
         return PagedResponse.from(responsePage);
@@ -119,13 +120,50 @@ public class IssueService {
         return toIssueResponse(issue);
     }
 
+    /** Page size is capped at 200 regardless of what the client asks for. */
+    static Pageable capPageSize(Pageable pageable) {
+        if (pageable == null) {
+            return PageRequest.of(0, 20);
+        }
+        int size = Math.min(Math.max(pageable.getPageSize(), 1), 200);
+        return PageRequest.of(pageable.getPageNumber(), size, pageable.getSort());
+    }
+
     @Transactional(readOnly = true)
     public IssueResponse getIssueByKey(String issueKey, UUID userId) {
-        Issue issue = issueRepository.findByIssueKeyWithDetails(issueKey)
-                .orElseThrow(() -> new ResourceNotFoundException("Issue", "key", issueKey));
+        return getIssueByKey(issueKey, userId, null);
+    }
 
-        workspaceSecurityService.validateProjectAccess(issue.getProject(), userId);
-        return toIssueResponse(issue);
+    /**
+     * Issue keys are only unique per project (two workspaces can both have
+     * DEV-1). Previously this used an Optional query that 500'd on duplicates
+     * and leaked existence via 403. Now: only issues in workspaces the caller
+     * belongs to are considered; none -> 404, several -> 400 asking for
+     * ?projectId= to scope it (reveals only the caller's own ambiguity).
+     */
+    @Transactional(readOnly = true)
+    public IssueResponse getIssueByKey(String issueKey, UUID userId, UUID projectId) {
+        String normalizedKey = issueKey == null ? "" : issueKey.trim().toUpperCase(java.util.Locale.ROOT);
+        java.util.List<Issue> accessible = new java.util.ArrayList<>();
+        for (Issue candidate : issueRepository.findAllByIssueKeyWithDetails(normalizedKey)) {
+            if (projectId != null && !projectId.equals(candidate.getProject().getId())) {
+                continue;
+            }
+            try {
+                workspaceSecurityService.validateProjectAccess(candidate.getProject(), userId);
+                accessible.add(candidate);
+            } catch (ResourceNotFoundException notMember) {
+                // Not the caller's workspace: indistinguishable from nonexistent.
+            }
+        }
+        if (accessible.isEmpty()) {
+            throw new ResourceNotFoundException("Resource not found");
+        }
+        if (accessible.size() > 1) {
+            throw new BadRequestException(
+                    "Issue key exists in more than one of your projects; specify projectId");
+        }
+        return toIssueResponse(accessible.get(0));
     }
 
     @Transactional

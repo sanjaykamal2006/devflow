@@ -4,7 +4,6 @@ import com.devflow.dto.auth.AuthResponse;
 import com.devflow.dto.auth.LoginRequest;
 import com.devflow.dto.auth.RegisterRequest;
 import com.devflow.entity.User;
-import com.devflow.exception.ConflictException;
 import com.devflow.repository.UserRepository;
 import com.devflow.security.JwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,37 +50,32 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("Should successfully register new user with hashed password and return JWT")
+    @DisplayName("Should register new user with hashed password (generic response, no token)")
     void testRegisterSuccess() {
         RegisterRequest request = new RegisterRequest("alex@devflow.local", "secret123", "Alex Dev");
 
         when(userRepository.existsByEmail("alex@devflow.local")).thenReturn(false);
         when(passwordEncoder.encode("secret123")).thenReturn("$2a$10$hashedPassword");
 
-        User savedUser = new User("alex@devflow.local", "$2a$10$hashedPassword", "Alex Dev");
-        savedUser.setId(UUID.randomUUID());
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
-        when(tokenProvider.generateToken(savedUser.getId(), savedUser.getEmail())).thenReturn("jwt-token-xyz");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        AuthResponse response = authService.register(request);
+        authService.register(request);
 
-        assertThat(response).isNotNull();
-        assertThat(response.getAccessToken()).isEqualTo("jwt-token-xyz");
-        assertThat(response.getUser().getEmail()).isEqualTo("alex@devflow.local");
-        assertThat(response.getUser().getFullName()).isEqualTo("Alex Dev");
         verify(userRepository, times(1)).save(any(User.class));
+        verify(tokenProvider, never()).generateToken(any(UUID.class), any());
     }
 
     @Test
-    @DisplayName("Should throw ConflictException when registering with duplicate email")
+    @DisplayName("Duplicate email registers silently (anti-enumeration), still pays BCrypt cost")
     void testRegisterDuplicateEmail() {
         RegisterRequest request = new RegisterRequest("existing@devflow.local", "secret123", "Existing User");
         when(userRepository.existsByEmail("existing@devflow.local")).thenReturn(true);
+        when(passwordEncoder.encode("secret123")).thenReturn("$2a$10$hashedPassword");
 
-        assertThatThrownBy(() -> authService.register(request))
-                .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Unable to register with the provided details");
+        // No exception: indistinguishable from a fresh registration.
+        authService.register(request);
 
+        verify(passwordEncoder, times(1)).encode("secret123");
         verify(userRepository, never()).save(any(User.class));
     }
 

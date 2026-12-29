@@ -75,13 +75,15 @@ export default function WorkspaceDetailPage({
     setSuccess(null);
 
     try {
-      const added = await api.workspaces.addMember(workspaceId, {
+      await api.workspaces.addMember(workspaceId, {
         email: inviteEmail.trim(),
         role: inviteRole,
       });
-      setMembers((prev) => [...prev, added]);
+      // Generic anti-enumeration response; refresh the real member list.
+      const refreshed = await api.workspaces.getMembers(workspaceId).catch(() => null);
+      if (refreshed) setMembers(refreshed);
       setInviteEmail('');
-      setSuccess(`Invited ${added.user.fullName} (${added.user.email}) as ${added.role}`);
+      setSuccess('If that account exists, it has been added to the workspace.');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to invite member');
     } finally {

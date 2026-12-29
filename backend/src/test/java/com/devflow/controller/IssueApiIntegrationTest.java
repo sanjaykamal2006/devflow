@@ -136,11 +136,12 @@ class IssueApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.content").value("Working on token expiration logic today."));
 
-        // 7. Security Check: User B (outsider) attempts to view Issue 1 -> MUST RETURN 403 FORBIDDEN
+        // 7. Security Check: User B (outsider) attempts to view Issue 1 -> 404,
+        // indistinguishable from a nonexistent issue (no existence oracle).
         mockMvc.perform(get("/api/issues/" + issue1Id)
                         .header("Authorization", "Bearer " + tokenB))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error").value("FORBIDDEN"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"));
 
         // 8. User A invites User B to the Workspace as MEMBER
         AddMemberRequest addMemberReq = new AddMemberRequest(userBEmail, WorkspaceRole.MEMBER);
@@ -148,9 +149,9 @@ class IssueApiIntegrationTest {
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(addMemberReq)))
+                // Generic anti-enumeration response: no member object echoed.
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.user.email").value(userBEmail))
-                .andExpect(jsonPath("$.data.role").value("MEMBER"));
+                .andExpect(jsonPath("$.data").isString());
 
         // 9. User B now accesses Issue 1 -> MUST SUCCEED (200 OK)
         mockMvc.perform(get("/api/issues/" + issue1Id)
