@@ -19,3 +19,10 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       timeout: 3000ms
+devflow:
+  rate-limit:
+    login-per-minute: 10000
+    register-per-minute: 10000
+    account-per-minute: 10000
+    webhook-per-minute: 10000
+    general-per-minute: 100000

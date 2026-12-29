@@ -228,6 +228,15 @@ function handleDemoRequest<T>(endpoint: string, options: RequestInit = {}): T {
   if (cleanEndpoint === '/api/auth/logout') {
     return undefined as unknown as T;
   }
+  if (cleanEndpoint === '/api/users/me/change-password') {
+    // No real account or password exists in the demo; refuse honestly
+    // instead of pretending a password was changed.
+    throw new ApiError(
+      400,
+      'DEMO_MODE',
+      'Password change is unavailable in the demo sandbox — there is no real account password. Exit the demo and sign in to change your password.'
+    );
+  }
   if (cleanEndpoint === '/api/users/me') {
     if (method === 'PATCH') {
       return mockStore.updateProfile(body as { fullName?: string; avatarUrl?: string | null }) as unknown as T;
@@ -257,6 +266,15 @@ function handleDemoRequest<T>(endpoint: string, options: RequestInit = {}): T {
         return mockStore.updateWorkspace(wsId, body as { name?: string; description?: string }) as unknown as T;
       }
       return mockStore.getWorkspace(wsId) as unknown as T;
+    }
+    if (sub === 'transfer-ownership') {
+      // Demo members are sample data; a fake transfer would teach the
+      // wrong thing and vanish on reset. Refuse honestly.
+      throw new ApiError(
+        400,
+        'DEMO_MODE',
+        'Ownership transfer is unavailable in the demo sandbox. Exit the demo and sign in to transfer a real workspace.'
+      );
     }
     if (sub === 'members') {
       if (subId) {
@@ -496,7 +514,14 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       const message = body?.message || response.statusText || 'An unexpected error occurred';
       const fieldErrors = body?.fieldErrors;
 
-      if (status === 401 && typeof window !== 'undefined') {
+      // A 401 from change-password means the current password was
+      // wrong, not that the session expired: surface it in the form
+      // instead of clearing the session and bouncing to /login.
+      if (
+        status === 401 &&
+        endpoint !== '/api/users/me/change-password' &&
+        typeof window !== 'undefined'
+      ) {
         const path = window.location.pathname;
         const onProtected = ['/dashboard', '/workspaces', '/projects', '/issues', '/settings'].some(
           (p) => path === p || path.startsWith(`${p}/`)
@@ -570,6 +595,13 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
+    // Response body is not relied on; success is the resolved promise,
+    // failure is an ApiError carrying the server's message/fieldErrors.
+    changePassword: (data: { currentPassword: string; newPassword: string }) =>
+      request<unknown>('/api/users/me/change-password', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 
   workspaces: {
@@ -603,6 +635,13 @@ export const api = {
       }),
     removeMember: (id: string, userId: string) =>
       request<void>(`/api/workspaces/${id}/members/${userId}`, { method: 'DELETE' }),
+    // Response body is not relied on; the caller refetches the
+    // workspace and member list to show the resulting roles.
+    transferOwnership: (id: string, data: { userId: string }) =>
+      request<unknown>(`/api/workspaces/${id}/transfer-ownership`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 
   projects: {

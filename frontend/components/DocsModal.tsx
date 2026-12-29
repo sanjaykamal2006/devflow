@@ -354,6 +354,16 @@ export function DocsModal({ isOpen, onClose, onLaunchDemo }: DocsModalProps) {
                     <span className="text-zinc-300">/api/projects/{'{projectId}'}/issues</span>
                     <span className="text-zinc-500 font-sans text-[11px]">List a project&apos;s issues</span>
                   </div>
+                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                    <span className="text-zinc-200 font-semibold">POST</span>
+                    <span className="text-zinc-300">/api/users/me/change-password</span>
+                    <span className="text-zinc-500 font-sans text-[11px]">Change your password (current password required; no reset email yet)</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                    <span className="text-zinc-200 font-semibold">POST</span>
+                    <span className="text-zinc-300">/api/workspaces/{'{id}'}/transfer-ownership</span>
+                    <span className="text-zinc-500 font-sans text-[11px]">Owner hands the workspace to another member</span>
+                  </div>
                 </div>
               </div>
             )}

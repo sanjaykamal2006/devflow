@@ -296,7 +296,7 @@ export default function LandingPage() {
             <p className="mt-6 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-500">
               Honest limits: it runs on free hosting, so the backend can take a while to
               wake up after idle time; the sandbox is local to your browser; and there is
-              no password-reset flow yet.
+              no password-reset flow yet (signed-in users can change theirs in Settings).
             </p>
             <p className="mt-6 text-sm text-zinc-500">
               Built with Next.js, Spring Boot and PostgreSQL.{' '}

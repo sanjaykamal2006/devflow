@@ -6,7 +6,9 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.4</version>
+        <!-- Final 3.3.x patch (3.3 is EOL; a 3.5/4.x line move is a
+             separate, deliberate upgrade, not a patch bump). -->
+        <version>3.3.13</version>
         <relativePath/>
     </parent>
     <groupId>com.devflow</groupId>
@@ -53,10 +55,12 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Test-only: production runs PostgreSQL; H2 must not ship in the
+             prod jar (embedded DB + console surface nobody asked for). -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!-- JWT -->

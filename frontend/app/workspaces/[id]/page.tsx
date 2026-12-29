@@ -17,6 +17,7 @@ import {
   Trash2,
   UserPlus,
   GitBranch,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 export default function WorkspaceDetailPage({
@@ -26,7 +27,7 @@ export default function WorkspaceDetailPage({
 }) {
   const resolvedParams = use(params);
   const workspaceId = resolvedParams.id;
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const router = useRouter();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -38,6 +39,8 @@ export default function WorkspaceDetailPage({
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<WorkspaceRole>('MEMBER');
   const [inviting, setInviting] = useState(false);
+  const [transferTargetId, setTransferTargetId] = useState('');
+  const [transferring, setTransferring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -109,6 +112,53 @@ export default function WorkspaceDetailPage({
       setMembers((prev) => prev.filter((m) => m.user.id !== targetUserId));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to remove member');
+    }
+  };
+
+  // Ownership can only go to an existing member other than the owner.
+  const transferTargets = members.filter(
+    (m) => m.role !== 'OWNER' && m.user.id !== user?.id
+  );
+
+  const handleTransferOwnership = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = transferTargets.find((m) => m.user.id === transferTargetId);
+    if (!target) return;
+    if (
+      !confirm(
+        `Transfer ownership of "${workspace?.name}" to ${target.user.fullName} (${target.user.email})? ` +
+          'You will no longer be the owner and will lose owner-only actions such as deleting this workspace. ' +
+          'Only the new owner can transfer it back.'
+      )
+    ) {
+      return;
+    }
+
+    setTransferring(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.workspaces.transferOwnership(workspaceId, { userId: target.user.id });
+      setTransferTargetId('');
+      setSuccess(`Ownership transferred to ${target.user.fullName}.`);
+      // Show the resulting roles from the server, not a local guess at
+      // what role the previous owner ends up with.
+      try {
+        const [wsData, memData] = await Promise.all([
+          api.workspaces.get(workspaceId),
+          api.workspaces.getMembers(workspaceId),
+        ]);
+        setWorkspace(wsData);
+        setMembers(memData);
+      } catch {
+        setError(
+          'Ownership was transferred, but the workspace could not be refreshed. Reload the page to see the current roles.'
+        );
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to transfer ownership');
+    } finally {
+      setTransferring(false);
     }
   };
 
@@ -433,6 +483,60 @@ export default function WorkspaceDetailPage({
               </tbody>
             </table>
           </div>
+
+          {/* Transfer Ownership (owner only) */}
+          {isOwner && (
+            <div className="bg-[#101012] border border-white/[0.08] rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-white mb-1.5 flex items-center gap-2">
+                <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+                <span>Transfer ownership</span>
+              </h3>
+              {isDemo ? (
+                <p className="text-xs text-zinc-400">
+                  Unavailable in the demo sandbox — demo members are sample data. Exit the
+                  demo and sign in to transfer a real workspace.
+                </p>
+              ) : transferTargets.length === 0 ? (
+                <p className="text-xs text-zinc-400">
+                  Add another member first — ownership can only be transferred to an
+                  existing member of this workspace.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-zinc-400 mb-3">
+                    Hand this workspace to another member. You will no longer be the owner
+                    and will lose owner-only actions such as deleting the workspace; only
+                    the new owner can transfer it back.
+                  </p>
+                  <form onSubmit={handleTransferOwnership} className="flex flex-col sm:flex-row gap-2.5">
+                    <select
+                      aria-label="New owner"
+                      required
+                      value={transferTargetId}
+                      onChange={(e) => setTransferTargetId(e.target.value)}
+                      disabled={transferring}
+                      className="flex-1 h-9 bg-[#09090b] border border-white/[0.08] rounded-lg px-3 text-xs text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus:border-white/[0.25] transition-colors disabled:opacity-50"
+                    >
+                      <option value="">Choose a member…</option>
+                      {transferTargets.map((m) => (
+                        <option key={m.id} value={m.user.id}>
+                          {m.user.fullName} ({m.user.email}) — {m.role}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={transferring || !transferTargetId}
+                      className="h-9 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    >
+                      {transferring && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                      <span>{transferring ? 'Transferring…' : 'Transfer Ownership'}</span>
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Danger Zone */}
           {isOwner && (

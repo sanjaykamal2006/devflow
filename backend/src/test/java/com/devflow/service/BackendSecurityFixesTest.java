@@ -108,10 +108,20 @@ class BackendSecurityFixesTest {
     private int callFilter(RateLimitFilter filter, String path, String remoteAddr,
                            String forwardedFor, String body, AtomicReference<String> seenBody)
             throws Exception {
+        return callFilter(filter, path, remoteAddr, forwardedFor, null, body, seenBody);
+    }
+
+    private int callFilter(RateLimitFilter filter, String path, String remoteAddr,
+                           String forwardedFor, String cfConnectingIp, String body,
+                           AtomicReference<String> seenBody)
+            throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
         request.setRemoteAddr(remoteAddr);
         if (forwardedFor != null) {
             request.addHeader("X-Forwarded-For", forwardedFor);
+        }
+        if (cfConnectingIp != null) {
+            request.addHeader("CF-Connecting-IP", cfConnectingIp);
         }
         if (body != null) {
             request.setContent(body.getBytes(StandardCharsets.UTF_8));
@@ -129,21 +139,70 @@ class BackendSecurityFixesTest {
     }
 
     @Test
-    @DisplayName("X-Forwarded-For is ignored unless trust-proxy is enabled")
+    @DisplayName("Proxy headers ignored unless trusted; trusted keys on CF-Connecting-IP / rightmost XFF hop")
     void forwardedForOnlyWhenTrusted() throws Exception {
-        // login limit 2: same socket IP, rotating spoofed XFF must still trip.
+        // login limit 2: same socket IP, rotating spoofed XFF/CF must still trip.
         RateLimitFilter untrusted = new RateLimitFilter(2, 2, 100, 100, 100, false);
-        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "1.1.1.1", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "2.2.2.2", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "3.3.3.3", "{}", null)).isEqualTo(429);
+        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "1.1.1.1", "9.9.9.1", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "2.2.2.2", "9.9.9.2", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(untrusted, "/api/auth/login", "10.0.0.1", "3.3.3.3", "9.9.9.3", "{}", null)).isEqualTo(429);
 
-        // Trusted: first hop keys the bucket, so distinct clients are distinct.
+        // Trusted, no CF header: the RIGHTMOST XFF hop keys the bucket
+        // (proxies append; the leftmost value is client-written). Rotating
+        // the spoofed leftmost value must NOT rotate the bucket.
         RateLimitFilter trusted = new RateLimitFilter(2, 2, 100, 100, 100, true);
-        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "1.1.1.1, 10.0.0.1", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "2.2.2.2, 10.0.0.1", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "3.3.3.3, 10.0.0.1", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "1.1.1.1, 10.0.0.1", "{}", null)).isEqualTo(200);
-        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "1.1.1.1, 10.0.0.1", "{}", null)).isEqualTo(429);
+        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "1.1.1.1, 203.0.113.9", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "2.2.2.2, 203.0.113.9", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "3.3.3.3, 203.0.113.9", "{}", null)).isEqualTo(429);
+        // A genuinely different rightmost hop is a different client.
+        assertThat(callFilter(trusted, "/api/auth/login", "10.0.0.1", "1.1.1.1, 203.0.113.10", "{}", null)).isEqualTo(200);
+
+        // Trusted with CF-Connecting-IP: it wins over XFF entirely
+        // (Cloudflare overwrites it), so XFF rotation changes nothing.
+        RateLimitFilter cf = new RateLimitFilter(2, 2, 100, 100, 100, true);
+        assertThat(callFilter(cf, "/api/auth/login", "10.0.0.1", "1.1.1.1, 203.0.113.9", "198.51.100.7", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(cf, "/api/auth/login", "10.0.0.1", "2.2.2.2, 203.0.113.10", "198.51.100.7", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(cf, "/api/auth/login", "10.0.0.1", "3.3.3.3, 203.0.113.11", "198.51.100.7", "{}", null)).isEqualTo(429);
+        assertThat(callFilter(cf, "/api/auth/login", "10.0.0.1", "1.1.1.1, 203.0.113.9", "198.51.100.8", "{}", null)).isEqualTo(200);
+
+        // Garbage rightmost hop: fall back to socket address, never scan
+        // leftwards into spoofable values.
+        RateLimitFilter garbage = new RateLimitFilter(2, 2, 100, 100, 100, true);
+        assertThat(callFilter(garbage, "/api/auth/login", "10.0.0.5", "1.1.1.1, not-an-ip", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(garbage, "/api/auth/login", "10.0.0.5", "2.2.2.2, also-bad!", "{}", null)).isEqualTo(200);
+        assertThat(callFilter(garbage, "/api/auth/login", "10.0.0.5", "3.3.3.3, still-bad", "{}", null)).isEqualTo(429);
+    }
+
+    @Test
+    @DisplayName("Oversized auth body is 413 and never reaches the chain; global API cap; webhook exempt")
+    void bodyCapsEnforced() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(100, 100, 100, 100, 100, false);
+
+        String oversizedAuth = "{\"email\":\"a@b.co\",\"password\":\""
+                + "x".repeat(RateLimitFilter.MAX_AUTH_BODY_BYTES) + "\"}";
+        assertThat(callFilter(filter, "/api/auth/login", "10.0.0.1", null, oversizedAuth, null))
+                .isEqualTo(413);
+        assertThat(callFilter(filter, "/api/auth/register", "10.0.0.1", null, oversizedAuth, null))
+                .isEqualTo(413);
+
+        // Exactly at the cap still passes through (and is replayed intact).
+        String atCap = "x".repeat(RateLimitFilter.MAX_AUTH_BODY_BYTES);
+        AtomicReference<String> seen = new AtomicReference<>();
+        assertThat(callFilter(filter, "/api/auth/login", "10.0.0.1", null, atCap, seen)).isEqualTo(200);
+        assertThat(seen.get()).isEqualTo(atCap);
+
+        // Global cap on general API writes, body replayed byte for byte.
+        String oversizedApi = "x".repeat(RateLimitFilter.MAX_API_BODY_BYTES + 1);
+        assertThat(callFilter(filter, "/api/workspaces", "10.0.0.1", null, oversizedApi, null))
+                .isEqualTo(413);
+        String normalApi = "{\"name\":\"WS\"}";
+        assertThat(callFilter(filter, "/api/workspaces", "10.0.0.1", null, normalApi, seen)).isEqualTo(200);
+        assertThat(seen.get()).isEqualTo(normalApi);
+
+        // Webhook keeps its own larger (5 MB) cap in its controller: a body
+        // over the global cap but under the webhook cap passes this filter.
+        assertThat(callFilter(filter, "/api/webhooks/github", "10.0.0.1", null, oversizedApi, null))
+                .isEqualTo(200);
     }
 
     @Test
