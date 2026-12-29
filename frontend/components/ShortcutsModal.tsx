@@ -23,15 +23,15 @@ const SHORTCUTS: ShortcutItem[] = [
   // Actions
   { keys: ['C'], description: 'Create new issue (dashboard and board)', category: 'Actions' },
   { keys: ['X'], description: 'Toggle selection for bulk operations (list view)', category: 'Actions' },
-  { keys: ['Space'], description: 'Assign focused issue to you (list view)', category: 'Actions' },
-  { keys: ['1'], description: 'Set priority to Low (list view)', category: 'Actions' },
-  { keys: ['2'], description: 'Set priority to Medium (list view)', category: 'Actions' },
-  { keys: ['3'], description: 'Set priority to High (list view)', category: 'Actions' },
-  { keys: ['4'], description: 'Set priority to Critical (list view)', category: 'Actions' },
-  { keys: ['⌫', 'Del'], description: 'Delete focused issue, with confirm (list view)', category: 'Actions' },
+  { keys: ['Shift','Space'], description: 'Assign focused issue to you (list view)', category: 'Actions' },
+  { keys: ['Shift','1'], description: 'Set priority to Low (list view)', category: 'Actions' },
+  { keys: ['Shift','2'], description: 'Set priority to Medium (list view)', category: 'Actions' },
+  { keys: ['Shift','3'], description: 'Set priority to High (list view)', category: 'Actions' },
+  { keys: ['Shift','4'], description: 'Set priority to Critical (list view)', category: 'Actions' },
+  { keys: ['Shift','Del'], description: 'Delete focused issue, with confirm (list view)', category: 'Actions' },
 
   // General
-  { keys: ['?'], description: 'Toggle this shortcuts guide (board)', category: 'General' },
+  { keys: ['?'], description: 'Open this shortcuts guide (board)', category: 'General' },
   { keys: ['Esc'], description: 'Close dialogs', category: 'General' },
 ];
 

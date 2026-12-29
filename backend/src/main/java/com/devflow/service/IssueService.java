@@ -203,7 +203,9 @@ public class IssueService {
         if (request.getLabelIds() != null) {
             issue.setLabels(resolveProjectLabels(issue.getProject().getId(), request.getLabelIds()));
         }
-        if (request.getDueDate() != null) {
+        if (request.isClearDueDate()) {
+            issue.setDueDate(null);
+        } else if (request.getDueDate() != null) {
             issue.setDueDate(request.getDueDate());
         }
 

@@ -316,7 +316,7 @@ export default function LandingPage() {
             <BrandLogo size="sm" showText={false} />
             <span className="text-base font-semibold tracking-tight text-white">DevFlow</span>
           </span>
-          <nav className="ml-auto flex items-center gap-5 text-base text-zinc-400" aria-label="Footer">
+          <nav className="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-base text-zinc-400" aria-label="Footer">
             <button
               type="button"
               onClick={() => setShowDocsModal(true)}
@@ -332,6 +332,15 @@ export default function LandingPage() {
             >
               GitHub
             </a>
+            <Link href="/help" className={`rounded-lg transition-colors hover:text-white ${focusRing}`}>
+              Help
+            </Link>
+            <Link href="/privacy" className={`rounded-lg transition-colors hover:text-white ${focusRing}`}>
+              Privacy
+            </Link>
+            <Link href="/terms" className={`rounded-lg transition-colors hover:text-white ${focusRing}`}>
+              Terms
+            </Link>
             <Link href="/login" className={`rounded-lg transition-colors hover:text-white ${focusRing}`}>
               Sign in
             </Link>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use, useCallback } from 'react';
+import React, { useEffect, useState, use, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -38,6 +38,9 @@ import {
   History,
   CircleDot,
   CheckCircle2,
+  Download,
+  Plus,
+  Undo2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -53,6 +56,35 @@ interface TimelineEvent {
   isMarkdown?: boolean;
   url?: string;
   ref?: string;
+}
+
+const LABEL_COLORS = ['#6366F1', '#22C55E', '#F59E0B', '#EF4444', '#06B6D4', '#A855F7', '#EC4899', '#71717A'];
+const DELETE_UNDO_MS = 6000;
+
+function toDateInputValue(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function csvCell(value: unknown): string {
+  let text = value === null || value === undefined ? '' : String(value);
+  // Neutralise spreadsheet formula injection from user-written fields.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function downloadFile(filename: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export default function IssueDetailPage({
@@ -89,6 +121,34 @@ export default function IssueDetailPage({
   const [mainTab, setMainTab] = useState<'comments' | 'github' | 'timeline'>('comments');
   const [error, setError] = useState<string | null>(null);
 
+  // Label creation / field busy state
+  const [newLabelName, setNewLabelName] = useState('');
+  const [newLabelColor, setNewLabelColor] = useState(LABEL_COLORS[0]);
+  const [creatingLabel, setCreatingLabel] = useState(false);
+  const [labelBusyId, setLabelBusyId] = useState<string | null>(null);
+  const [savingDue, setSavingDue] = useState(false);
+  const [assignBusy, setAssignBusy] = useState(false);
+
+  // Custom delete dialog + soft-delete undo window. The API delete only
+  // fires after DELETE_UNDO_MS; Undo cancels the timer, nothing is sent.
+  const [deleteTarget, setDeleteTarget] = useState<
+    { kind: 'issue' } | { kind: 'comment'; comment: IssueComment } | null
+  >(null);
+  const [pendingIssueDelete, setPendingIssueDelete] = useState(false);
+  const [pendingCommentIds, setPendingCommentIds] = useState<string[]>([]);
+  const issueDeleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentDeleteTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  // Leaving the page abandons a pending soft-delete rather than firing
+  // it (and a redirect) after the user has moved on.
+  useEffect(() => {
+    const commentTimers = commentDeleteTimers.current;
+    return () => {
+      if (issueDeleteTimer.current) clearTimeout(issueDeleteTimer.current);
+      commentTimers.forEach((t) => clearTimeout(t));
+    };
+  }, []);
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -119,6 +179,13 @@ export default function IssueDetailPage({
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDeleteTarget(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deleteTarget]);
 
   const handleUpdateStatus = async (newStatus: IssueStatus) => {
     if (!issue) return;
@@ -179,7 +246,8 @@ export default function IssueDetailPage({
   };
 
   const handleAssign = async (assigneeId: string) => {
-    if (!issue) return;
+    if (!issue || assignBusy) return;
+    setAssignBusy(true);
     try {
       const updated = await api.issues.assign(issue.id, assigneeId || undefined);
       setIssue((prev) => (prev ? { ...prev, assignee: updated.assignee } : null));
@@ -188,6 +256,8 @@ export default function IssueDetailPage({
       const msg = err instanceof Error ? err.message : 'Failed to update assignee';
       setError(msg);
       toast.error(msg);
+    } finally {
+      setAssignBusy(false);
     }
   };
 
@@ -220,36 +290,157 @@ export default function IssueDetailPage({
   };
 
   const handleToggleLabel = async (labelId: string) => {
-    if (!issue) return;
+    if (!issue || labelBusyId) return;
     const exists = issue.labels?.some((l) => l.id === labelId);
+    setLabelBusyId(labelId);
     try {
-      let updated: Issue;
-      if (exists) {
-        updated = await api.issues.removeLabel(issue.id, labelId);
-      } else {
-        updated = await api.issues.attachLabel(issue.id, labelId);
-      }
+      const updated = exists
+        ? await api.issues.removeLabel(issue.id, labelId)
+        : await api.issues.attachLabel(issue.id, labelId);
       setIssue((prev) => (prev ? { ...prev, labels: updated.labels } : null));
-      toast.success('Labels updated');
+      toast.success(exists ? 'Label removed' : 'Label added');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to toggle label';
       setError(msg);
       toast.error(msg);
+    } finally {
+      setLabelBusyId(null);
     }
   };
 
-  const handleDeleteIssue = async () => {
-    if (!issue) return;
-    if (!confirm(`Are you sure you want to delete ${issue.issueKey}?`)) return;
+  const handleCreateLabel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!issue || creatingLabel) return;
+    const name = newLabelName.trim();
+    if (!name) return;
+    // Reuse an existing label with the same name instead of duplicating it.
+    const existing = availableLabels.find((l) => l.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      setNewLabelName('');
+      if (!issue.labels?.some((l) => l.id === existing.id)) await handleToggleLabel(existing.id);
+      else toast.info(`Label "${existing.name}" is already on this issue`);
+      return;
+    }
+    setCreatingLabel(true);
     try {
-      await api.issues.delete(issue.id);
-      toast.success(`Deleted issue ${issue.issueKey}`);
-      router.push(`/projects/${issue.projectId}/issues`);
+      const created = await api.labels.create(issue.projectId, { name, color: newLabelColor });
+      setAvailableLabels((prev) => [...prev, created]);
+      const updated = await api.issues.attachLabel(issue.id, created.id);
+      setIssue((prev) => (prev ? { ...prev, labels: updated.labels } : null));
+      setNewLabelName('');
+      toast.success(`Label "${created.name}" created and added`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete issue';
+      const msg = err instanceof Error ? err.message : 'Failed to create label';
       setError(msg);
       toast.error(msg);
+    } finally {
+      setCreatingLabel(false);
     }
+  };
+
+  const handleDueDate = async (value: string) => {
+    if (!issue || savingDue) return;
+    setSavingDue(true);
+    try {
+      const updated = value
+        ? await api.issues.update(issue.id, { dueDate: new Date(`${value}T12:00:00`).toISOString() })
+        : await api.issues.update(issue.id, { dueDate: null, clearDueDate: true });
+      if (!value && updated.dueDate) {
+        // Server kept the date (no clear support): say so, don't fake it.
+        toast.error('The server did not clear the due date. It is still set.');
+        setIssue((prev) => (prev ? { ...prev, dueDate: updated.dueDate } : null));
+        return;
+      }
+      setIssue((prev) => (prev ? { ...prev, dueDate: updated.dueDate ?? null } : null));
+      toast.success(value ? 'Due date updated' : 'Due date cleared');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update due date';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSavingDue(false);
+    }
+  };
+
+  const handleExport = (format: 'json' | 'csv') => {
+    if (!issue) return;
+    const visibleComments = comments.filter((c) => !pendingCommentIds.includes(c.id));
+    if (format === 'json') {
+      downloadFile(
+        `${issue.issueKey}.json`,
+        JSON.stringify(
+          { exportedAt: new Date().toISOString(), issue, comments: visibleComments, githubActivity: activities },
+          null,
+          2
+        ),
+        'application/json'
+      );
+    } else {
+      const rows: unknown[][] = [
+        ['field', 'value'],
+        ['issueKey', issue.issueKey],
+        ['title', issue.title],
+        ['description', issue.description || ''],
+        ['status', issue.status],
+        ['priority', issue.priority],
+        ['type', issue.issueType],
+        ['project', issue.projectName || issue.projectKey || ''],
+        ['reporter', issue.reporter.fullName],
+        ['reporterEmail', issue.reporter.email || ''],
+        ['assignee', issue.assignee?.fullName || ''],
+        ['labels', (issue.labels || []).map((l) => l.name).join('; ')],
+        ['dueDate', issue.dueDate || ''],
+        ['createdAt', issue.createdAt],
+        ['updatedAt', issue.updatedAt],
+        [],
+        ['commentAuthor', 'commentCreatedAt', 'comment'],
+        ...visibleComments.map((c) => [c.author.fullName, c.createdAt, c.content]),
+      ];
+      downloadFile(
+        `${issue.issueKey}.csv`,
+        rows.map((r) => r.map(csvCell).join(',')).join('\r\n'),
+        'text/csv;charset=utf-8'
+      );
+    }
+    toast.success(`Exported ${issue.issueKey} as ${format.toUpperCase()}`);
+  };
+
+  const cancelPendingIssueDelete = useCallback(() => {
+    if (issueDeleteTimer.current) clearTimeout(issueDeleteTimer.current);
+    issueDeleteTimer.current = null;
+    setPendingIssueDelete(false);
+    toast.dismiss('pending-issue-delete');
+  }, []);
+
+  const confirmDeleteIssue = () => {
+    if (!issue) return;
+    setDeleteTarget(null);
+    const target = issue;
+    setPendingIssueDelete(true);
+    toast(`Deleting ${target.issueKey} in ${DELETE_UNDO_MS / 1000}s`, {
+      id: 'pending-issue-delete',
+      duration: DELETE_UNDO_MS,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          cancelPendingIssueDelete();
+          toast.success('Delete cancelled');
+        },
+      },
+    });
+    issueDeleteTimer.current = setTimeout(async () => {
+      issueDeleteTimer.current = null;
+      setPendingIssueDelete(false);
+      try {
+        await api.issues.delete(target.id);
+        toast.success(`Deleted issue ${target.issueKey}`);
+        router.push(`/projects/${target.projectId}/issues`);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete issue';
+        setError(msg);
+        toast.error(msg);
+      }
+    }, DELETE_UNDO_MS);
   };
 
   const handleAddComment = async (e: React.FormEvent) => {
@@ -305,17 +496,43 @@ export default function IssueDetailPage({
     }
   };
 
-  const handleDeleteComment = async (commentId: string) => {
-    if (!confirm('Are you sure you want to delete this comment?')) return;
-    try {
-      await api.comments.delete(commentId);
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
-      toast.success('Comment deleted');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete comment';
-      setError(msg);
-      toast.error(msg);
-    }
+  const cancelPendingCommentDelete = useCallback((commentId: string) => {
+    const timer = commentDeleteTimers.current.get(commentId);
+    if (timer) clearTimeout(timer);
+    commentDeleteTimers.current.delete(commentId);
+    setPendingCommentIds((prev) => prev.filter((id) => id !== commentId));
+    toast.dismiss(`pending-comment-delete-${commentId}`);
+  }, []);
+
+  const confirmDeleteComment = (comment: IssueComment) => {
+    setDeleteTarget(null);
+    setPendingCommentIds((prev) => [...prev, comment.id]);
+    toast(`Deleting comment in ${DELETE_UNDO_MS / 1000}s`, {
+      id: `pending-comment-delete-${comment.id}`,
+      duration: DELETE_UNDO_MS,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          cancelPendingCommentDelete(comment.id);
+          toast.success('Delete cancelled');
+        },
+      },
+    });
+    const timer = setTimeout(async () => {
+      commentDeleteTimers.current.delete(comment.id);
+      try {
+        await api.comments.delete(comment.id);
+        setComments((prev) => prev.filter((c) => c.id !== comment.id));
+        toast.success('Comment deleted');
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete comment';
+        setError(msg);
+        toast.error(msg);
+      } finally {
+        setPendingCommentIds((prev) => prev.filter((id) => id !== comment.id));
+      }
+    }, DELETE_UNDO_MS);
+    commentDeleteTimers.current.set(comment.id, timer);
   };
 
   // Generate chronological audit timeline from issue events, comments, and git links
@@ -440,16 +657,33 @@ export default function IssueDetailPage({
           </span>
         </div>
 
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => handleExport('json')} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-zinc-300 border border-white/[0.08] hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            <Download className="w-4 h-4" aria-hidden="true" /> JSON
+          </button>
+          <button type="button" onClick={() => handleExport('csv')} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-zinc-300 border border-white/[0.08] hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            <Download className="w-4 h-4" aria-hidden="true" /> CSV
+          </button>
         <button
           type="button"
-          onClick={handleDeleteIssue}
+          onClick={() => setDeleteTarget({ kind: 'issue' })}
           aria-label="Delete issue"
           className="text-zinc-500 hover:text-zinc-100 p-2 rounded-xl hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           title="Delete issue"
         >
           <Trash2 className="w-5 h-5" aria-hidden="true" />
         </button>
+        </div>
       </div>
+
+      {pendingIssueDelete && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#101012] border border-rose-400/30 text-zinc-200 text-sm">
+          <span>{issue.issueKey} will be deleted in a few seconds. Nothing has been sent yet.</span>
+          <button type="button" onClick={() => { cancelPendingIssueDelete(); toast.success('Delete cancelled'); }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            <Undo2 className="w-4 h-4" aria-hidden="true" /> Undo delete
+          </button>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
@@ -510,6 +744,12 @@ export default function IssueDetailPage({
                 </button>
               </div>
             )}
+            <p className="mt-3 text-sm text-zinc-500">
+              Opened by <span className="text-zinc-200 font-medium">{issue.reporter.fullName}</span>
+              {issue.reporter.email ? <span className="text-zinc-500"> ({issue.reporter.email})</span> : null}
+              {' '}on {new Date(issue.createdAt).toLocaleDateString()}
+              {issue.assignee ? <> · Assigned to <span className="text-zinc-200 font-medium">{issue.assignee.fullName}</span></> : ' · Unassigned'}
+            </p>
           </div>
 
           {/* Description */}
@@ -582,7 +822,7 @@ export default function IssueDetailPage({
                 }`}
               >
                 <MessageSquare className="w-5 h-5" aria-hidden="true" />
-                <span>Comments (<span className="tabular-nums">{comments.length}</span>)</span>
+                <span>Comments (<span className="tabular-nums">{comments.filter((c) => !pendingCommentIds.includes(c.id)).length}</span>)</span>
               </button>
 
               <button
@@ -619,13 +859,13 @@ export default function IssueDetailPage({
             {/* Tab: Comments Thread */}
             {mainTab === 'comments' && (
               <div className="space-y-5 pt-1">
-                {comments.length === 0 ? (
+                {comments.filter((c) => !pendingCommentIds.includes(c.id)).length === 0 ? (
                   <div className="py-8 text-center text-base text-zinc-500 border border-dashed border-white/[0.08] rounded-xl">
                     No comments yet. Start the conversation below.
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {comments.map((comment) => (
+                    {comments.filter((c) => !pendingCommentIds.includes(c.id)).map((comment) => (
                       <div
                         key={comment.id}
                         className="rounded-xl border border-white/[0.08] bg-[#09090b] p-6 space-y-3 group"
@@ -658,7 +898,7 @@ export default function IssueDetailPage({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteComment(comment.id)}
+                                onClick={() => setDeleteTarget({ kind: 'comment', comment })}
                                 aria-label="Delete comment"
                                 className="p-1 text-zinc-500 hover:text-zinc-100 rounded hover:bg-white/[0.06] transition-colors"
                                 title="Delete comment"
@@ -924,53 +1164,131 @@ export default function IssueDetailPage({
 
             {/* Assignee Select */}
             <div>
-              <label htmlFor="issue-prop-assignee" className="block text-sm font-medium text-zinc-400 mb-1.5">
-                Assignee
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="issue-prop-assignee" className="block text-sm font-medium text-zinc-400">
+                  Assignee
+                </label>
+                {user && issue.assignee?.id !== user.id && (
+                  <button type="button" disabled={assignBusy} onClick={() => handleAssign(user.id)} className="text-xs text-zinc-400 hover:text-white underline underline-offset-2 disabled:opacity-50 cursor-pointer">
+                    Assign to me
+                  </button>
+                )}
+              </div>
               <select
                 id="issue-prop-assignee"
                 value={issue.assignee?.id || ''}
+                disabled={assignBusy}
                 onChange={(e) => handleAssign(e.target.value)}
-                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors disabled:opacity-50"
               >
                 <option value="">Unassigned</option>
+                {issue.assignee && !members.some((m) => m.user.id === issue.assignee!.id) && (
+                  <option value={issue.assignee.id}>{issue.assignee.fullName}</option>
+                )}
                 {members.map((m) => (
                   <option key={m.user.id} value={m.user.id}>
-                    {m.user.fullName}
+                    {m.user.fullName}{user?.id === m.user.id ? ' (you)' : ''}
                   </option>
                 ))}
               </select>
+              {members.length === 0 && (
+                <p className="mt-1.5 text-xs text-zinc-500">No workspace members loaded — only unassign is available.</p>
+              )}
+            </div>
+
+            {/* Due date */}
+            <div>
+              <label htmlFor="issue-prop-due" className="block text-sm font-medium text-zinc-400 mb-1.5">
+                Due date
+                {issue.dueDate && issue.status !== 'DONE' && new Date(issue.dueDate).getTime() < Date.now() && (
+                  <span className="ml-2 text-xs font-medium text-rose-300">Overdue</span>
+                )}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="issue-prop-due"
+                  type="date"
+                  value={toDateInputValue(issue.dueDate)}
+                  disabled={savingDue}
+                  onChange={(e) => handleDueDate(e.target.value)}
+                  className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors disabled:opacity-50 [color-scheme:dark]"
+                />
+                {issue.dueDate && (
+                  <button type="button" disabled={savingDue} onClick={() => handleDueDate('')} className="shrink-0 px-3 py-2.5 rounded-xl text-sm text-zinc-400 border border-white/[0.08] hover:text-white hover:bg-white/[0.06] disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Labels */}
-            {availableLabels.length > 0 && (
-              <div>
-                <span className="text-sm font-medium text-zinc-400 mb-2 flex items-center gap-3">
-                  <Tag className="w-3 h-3 text-zinc-500" aria-hidden="true" />
-                  <span>Labels</span>
-                </span>
-                <div className="flex flex-wrap gap-3" role="group" aria-label="Available labels">
+            <div>
+              <span className="text-sm font-medium text-zinc-400 mb-2 flex items-center gap-3">
+                <Tag className="w-3 h-3 text-zinc-500" aria-hidden="true" />
+                <span>Labels</span>
+              </span>
+              {(issue.labels?.length ?? 0) > 0 ? (
+                <div className="flex flex-wrap gap-2 mb-3" aria-label="Labels on this issue">
+                  {issue.labels.map((lbl) => (
+                    <span key={lbl.id} className="inline-flex items-center gap-1.5 text-xs font-mono pl-2 pr-1 py-0.5 rounded-lg border border-white/[0.16] bg-white/[0.06] text-zinc-100">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: lbl.color || '#71717A' }} aria-hidden="true" />
+                      {lbl.name}
+                      <button type="button" disabled={labelBusyId !== null} onClick={() => handleToggleLabel(lbl.id)} aria-label={`Remove label ${lbl.name}`} className="p-0.5 rounded text-zinc-400 hover:text-white disabled:opacity-50 cursor-pointer">
+                        <X className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500 mb-3">No labels yet.</p>
+              )}
+              {availableLabels.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Available labels">
                   {availableLabels.map((lbl) => {
                     const isAttached = issue.labels?.some((l) => l.id === lbl.id);
                     return (
                       <button
                         key={lbl.id}
                         type="button"
+                        disabled={labelBusyId !== null}
                         onClick={() => handleToggleLabel(lbl.id)}
                         aria-pressed={isAttached}
-                        className={`text-xs font-mono px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
                           isAttached
                             ? 'bg-white/[0.08] text-white border-white/[0.2]'
                             : 'bg-[#09090b] text-zinc-400 border-white/[0.08] hover:border-white/[0.16]'
                         }`}
                       >
-                        {lbl.name}
+                        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: lbl.color || '#71717A' }} aria-hidden="true" />
+                        {labelBusyId === lbl.id ? '…' : lbl.name}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
+              <form onSubmit={handleCreateLabel} className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newLabelName}
+                    onChange={(e) => setNewLabelName(e.target.value)}
+                    placeholder="New label name"
+                    aria-label="New label name"
+                    maxLength={50}
+                    className="w-full min-w-0 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-3 py-2 text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  />
+                  <button type="submit" disabled={creatingLabel || !newLabelName.trim()} className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white text-zinc-950 text-sm font-semibold disabled:bg-zinc-800 disabled:text-zinc-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+                    {creatingLabel ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
+                    Add
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5" role="group" aria-label="Label colour">
+                  {LABEL_COLORS.map((c) => (
+                    <button key={c} type="button" onClick={() => setNewLabelColor(c)} aria-label={`Colour ${c}`} aria-pressed={newLabelColor === c} className={`h-5 w-5 rounded-full cursor-pointer ${newLabelColor === c ? 'ring-2 ring-white ring-offset-2 ring-offset-[#101012]' : ''}`} style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+              </form>
+            </div>
 
             {/* Metadata Timestamps */}
             <div className="pt-3 border-t border-white/[0.08] text-[13px] text-zinc-500 space-y-3 font-mono">
@@ -979,7 +1297,7 @@ export default function IssueDetailPage({
                   <UserIcon className="w-3 h-3 text-zinc-500" />
                   <span>Reporter:</span>
                 </span>
-                <span className="text-zinc-300 font-sans">{issue.reporter.fullName}</span>
+                <span className="text-zinc-300 font-sans text-right">{issue.reporter.fullName}{issue.reporter.email ? <span className="block text-xs text-zinc-500">{issue.reporter.email}</span> : null}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-3">
@@ -992,16 +1310,39 @@ export default function IssueDetailPage({
                 <span>Updated:</span>
                 <span className="tabular-nums">{new Date(issue.updatedAt).toLocaleDateString()}</span>
               </div>
-              {issue.dueDate && (
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />Due date:</span>
-                  <span className="tabular-nums">{new Date(issue.dueDate).toLocaleDateString()}</span>
-                </div>
-              )}
             </div>
           </div>
         </div>
       </div>
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80" onClick={(e) => { if (e.target === e.currentTarget) setDeleteTarget(null); }}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc" className="bg-[#101012] border border-white/10 rounded-2xl max-w-md w-full p-7 text-zinc-100">
+            <h2 id="delete-dialog-title" className="text-base font-semibold text-white">
+              {deleteTarget.kind === 'issue' ? `Delete ${issue.issueKey}?` : 'Delete this comment?'}
+            </h2>
+            <p id="delete-dialog-desc" className="mt-2 text-sm text-zinc-400 leading-relaxed">
+              {deleteTarget.kind === 'issue'
+                ? 'The issue and its comments will be deleted. You will get a few seconds to undo before anything is sent.'
+                : 'You will get a few seconds to undo before anything is sent.'}
+            </p>
+            {deleteTarget.kind === 'comment' && (
+              <p className="mt-3 text-sm text-zinc-300 bg-[#09090b] border border-white/[0.08] rounded-xl p-3 line-clamp-3">{deleteTarget.comment.content}</p>
+            )}
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button type="button" autoFocus onClick={() => setDeleteTarget(null)} className="px-4 py-2.5 rounded-xl text-sm text-zinc-300 border border-white/[0.08] hover:bg-white/[0.06] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => (deleteTarget.kind === 'issue' ? confirmDeleteIssue() : confirmDeleteComment(deleteTarget.comment))}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

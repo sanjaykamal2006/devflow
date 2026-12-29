@@ -31,6 +31,8 @@ public class UpdateIssueRequest {
 
     private Instant dueDate;
 
+    private boolean clearDueDate;
+
     public UpdateIssueRequest() {
     }
 
@@ -104,5 +106,13 @@ public class UpdateIssueRequest {
 
     public void setDueDate(Instant dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public boolean isClearDueDate() {
+        return clearDueDate;
+    }
+
+    public void setClearDueDate(boolean clearDueDate) {
+        this.clearDueDate = clearDueDate;
     }
 }

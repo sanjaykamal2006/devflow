@@ -18,7 +18,28 @@ import {
   Trash2,
   FolderGit2,
   Webhook,
+  Pencil,
+  Archive,
+  ArchiveRestore,
+  Loader2,
 } from 'lucide-react';
+
+// Archiving is browser-local only: the Project type/API has no archived
+// field, so this hides the project in this browser and changes nothing
+// on the server or for teammates. Signing out clears the mark.
+const ARCHIVED_PROJECTS_KEY = 'devflow_archived_projects_v1';
+
+function readArchivedProjectIds(): string[] {
+  try {
+    const raw = localStorage.getItem(ARCHIVED_PROJECTS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function ProjectOverviewPage({
   params,
@@ -35,7 +56,14 @@ export default function ProjectOverviewPage({
   const [webhookModalOpen, setWebhookModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [githubLoadError, setGithubLoadError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [archived, setArchived] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -71,18 +99,89 @@ export default function ProjectOverviewPage({
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    setArchived(readArchivedProjectIds().includes(projectId));
+  }, [loadData, projectId]);
 
   const canManage = workspace?.currentUserRole === 'OWNER' || workspace?.currentUserRole === 'ADMIN';
 
+  const startEditing = () => {
+    if (!project) return;
+    setEditName(project.name);
+    setEditDescription(project.description || '');
+    setEditing(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) return;
+    setSavingEdit(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await api.projects.update(projectId, {
+        name: editName.trim(),
+        description: editDescription.trim(),
+      });
+      setProject(updated);
+      setEditing(false);
+      setSuccess('Project updated. The project key and issue keys do not change.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update project');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleToggleArchive = () => {
+    const next = !archived;
+    try {
+      const ids = readArchivedProjectIds();
+      const updated = next
+        ? Array.from(new Set([...ids, projectId]))
+        : ids.filter((id) => id !== projectId);
+      localStorage.setItem(ARCHIVED_PROJECTS_KEY, JSON.stringify(updated));
+    } catch {
+      setError('Could not save the archive mark — browser storage is unavailable.');
+      return;
+    }
+    setArchived(next);
+    setError(null);
+    setSuccess(
+      next
+        ? 'Archived in this browser. It is hidden from your workspace list here; nothing changed on the server and your team still sees it. Signing out clears the mark.'
+        : 'Unarchived. This project shows in your workspace list in this browser again.'
+    );
+  };
+
   const handleDeleteProject = async () => {
-    if (!confirm('Are you sure you want to delete this project and all its issues?')) return;
+    if (!project) return;
+    if (
+      !confirm(
+        `Permanently delete "${project.name}" (${project.key}) and all ${project.totalIssues} of its issues, comments, and labels? ` +
+          'This deletes it for every workspace member and cannot be undone. ' +
+          'To only hide it in this browser, cancel and use Archive instead.'
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    setError(null);
     try {
       await api.projects.delete(projectId);
+      // Drop any local archive mark for the deleted project.
+      try {
+        localStorage.setItem(
+          ARCHIVED_PROJECTS_KEY,
+          JSON.stringify(readArchivedProjectIds().filter((id) => id !== projectId))
+        );
+      } catch {
+        // Storage unavailable: the mark is harmless and clears on sign-out.
+      }
       if (workspace) router.push(`/workspaces/${workspace.id}`);
       else router.push('/dashboard');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to delete project');
+      setDeleting(false);
     }
   };
 
@@ -160,6 +259,12 @@ export default function ProjectOverviewPage({
                   <span>GitHub linked</span>
                 </span>
               )}
+              {archived && (
+                <span className="flex items-center gap-2 text-sm text-zinc-300 bg-white/[0.03] px-2 py-0.5 rounded-lg border border-white/[0.08]">
+                  <Archive className="w-4 h-4" aria-hidden="true" />
+                  <span>Archived in this browser</span>
+                </span>
+              )}
             </div>
             {project.description && (
               <p className="text-sm text-zinc-400 mt-1 max-w-2xl">{project.description}</p>
@@ -189,22 +294,107 @@ export default function ProjectOverviewPage({
             {canManage && (
               <button
                 type="button"
-                onClick={handleDeleteProject}
-                aria-label="Delete project"
-                className="h-12 w-9 flex items-center justify-center rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.16] text-zinc-400 hover:text-zinc-300 transition-colors cursor-pointer"
-                title="Delete project"
+                onClick={startEditing}
+                aria-expanded={editing}
+                className="h-12 px-4 bg-white/[0.03] hover:bg-white/[0.06] text-zinc-200 border border-white/[0.08] hover:border-white/[0.16] rounded-xl text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
-                <Trash2 className="w-5 h-5" aria-hidden="true" />
+                <Pencil className="w-5 h-5 text-zinc-400" aria-hidden="true" />
+                <span>Edit project</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleToggleArchive}
+              aria-pressed={archived}
+              title="Browser-local only: hides this project in this browser; your team still sees it"
+              className="h-12 px-4 bg-white/[0.03] hover:bg-white/[0.06] text-zinc-200 border border-white/[0.08] hover:border-white/[0.16] rounded-xl text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              {archived ? (
+                <ArchiveRestore className="w-5 h-5 text-zinc-400" aria-hidden="true" />
+              ) : (
+                <Archive className="w-5 h-5 text-zinc-400" aria-hidden="true" />
+              )}
+              <span>{archived ? 'Unarchive' : 'Archive'}</span>
+            </button>
           </div>
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-200 text-sm font-mono">
+        <div role="alert" className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-200 text-sm">
           {error}
         </div>
+      )}
+
+      {success && (
+        <div role="status" className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-300 text-base">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Edit project (owner/admin). Key is fixed: issue keys use it. */}
+      {canManage && editing && (
+        <form
+          onSubmit={handleSaveEdit}
+          className="bg-[#101012] border border-white/[0.08] rounded-2xl p-7 space-y-5"
+        >
+          <div>
+            <h2 className="text-base font-semibold text-white">Edit project</h2>
+            <p className="text-sm text-zinc-400 mt-1">
+              Name and description are shown to every workspace member. The project
+              key <span className="font-mono text-zinc-300">{project.key}</span> cannot
+              be changed, so existing issue keys stay valid.
+            </p>
+          </div>
+          <div className="max-w-lg space-y-5">
+            <div>
+              <label htmlFor="project-edit-name" className="block text-sm font-medium text-zinc-300 mb-1.5">
+                Project name
+              </label>
+              <input
+                id="project-edit-name"
+                type="text"
+                required
+                autoComplete="off"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full h-12 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl px-4 text-base text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+              />
+            </div>
+            <div>
+              <label htmlFor="project-edit-description" className="block text-sm font-medium text-zinc-300 mb-1.5">
+                Description <span className="font-normal text-zinc-500">(optional)</span>
+              </label>
+              <textarea
+                id="project-edit-description"
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="What is this project for?"
+                className="w-full bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] rounded-xl p-3 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 resize-none transition-colors"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={savingEdit || !editName.trim()}
+              className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-all flex items-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              {savingEdit && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
+              <span>{savingEdit ? 'Saving…' : 'Save project'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="h-12 px-5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       )}
 
       {/* Metrics Row */}
@@ -285,6 +475,52 @@ export default function ProjectOverviewPage({
           projectName={project.name}
           canManage={canManage}
         />
+      </div>
+
+      {/* Archive vs delete, stated plainly. Archive is local; delete is real. */}
+      <div className="border border-white/[0.08] bg-[#101012] rounded-2xl p-7 space-y-5">
+        <div>
+          <h2 className="text-base font-semibold text-white">Archive or delete</h2>
+          <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
+            <strong className="text-zinc-200">Archive</strong> only hides this
+            project in this browser — there is no archived state on the server, your
+            team still sees it, and signing out clears the mark.{' '}
+            <strong className="text-zinc-200">Delete</strong> permanently removes
+            the project and all its issues, comments, and labels for every member,
+            with no undo.
+            {!canManage && ' Only workspace owners/admins can delete a project.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleToggleArchive}
+            aria-pressed={archived}
+            className="h-12 px-5 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] rounded-xl text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            {archived ? (
+              <ArchiveRestore className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Archive className="w-5 h-5" aria-hidden="true" />
+            )}
+            <span>{archived ? 'Unarchive in this browser' : 'Archive in this browser'}</span>
+          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={handleDeleteProject}
+              disabled={deleting}
+              className="h-12 px-5 bg-transparent hover:bg-white/[0.04] text-rose-300 border border-rose-900/60 rounded-xl text-sm font-medium transition-colors flex items-center gap-3 disabled:text-zinc-500 disabled:border-white/[0.08] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              {deleting ? (
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="w-5 h-5" aria-hidden="true" />
+              )}
+              <span>{deleting ? 'Deleting…' : 'Delete project permanently'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Inbound GitHub Webhook Setup Modal */}

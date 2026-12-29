@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { ShortcutsModal } from '@/components/ShortcutsModal';
+import { SkeletonRows } from '@/components/ui-bits';
 
 export default function ProjectIssuesPage({
   params,
@@ -40,6 +41,9 @@ export default function ProjectIssuesPage({
   const [labels, setLabels] = useState<Label[]>([]);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [loading, setLoading] = useState(true);
+  // Filter/page fetches show a skeleton; the 15s poll and live refresh
+  // update in place without flashing it.
+  const [issuesLoading, setIssuesLoading] = useState(true);
 
   // View mode
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
@@ -71,7 +75,7 @@ export default function ProjectIssuesPage({
   useKeyboardShortcuts({
     onNewIssue: () => setCreateModalOpen(true),
     onToggleShortcuts: () => setShortcutsModalOpen((prev) => !prev),
-    enabled: !createModalOpen,
+    enabled: !createModalOpen && !shortcutsModalOpen && !webhookModalOpen,
   });
 
   const loadInitialData = useCallback(async () => {
@@ -95,7 +99,8 @@ export default function ProjectIssuesPage({
     }
   }, [projectId]);
 
-  const fetchIssues = useCallback(async () => {
+  const fetchIssues = useCallback(async (showSkeleton = false) => {
+    if (showSkeleton) setIssuesLoading(true);
     try {
       const multiPriority = prioritiesFilter.length > 0;
       const res = await api.issues.list(projectId, {
@@ -120,6 +125,8 @@ export default function ProjectIssuesPage({
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to fetch issues');
+    } finally {
+      if (showSkeleton) setIssuesLoading(false);
     }
   }, [projectId, statusFilter, priorityFilter, prioritiesFilter, typeFilter, assigneeFilter, labelFilter, search, page, viewMode]);
 
@@ -128,14 +135,14 @@ export default function ProjectIssuesPage({
   }, [loadInitialData]);
 
   useEffect(() => {
-    fetchIssues();
+    void fetchIssues(true);
   }, [fetchIssues]);
 
   // Periodic background revalidation (every 15s when tab is visible and not creating)
   useEffect(() => {
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible' && !createModalOpen) {
-        fetchIssues();
+        void fetchIssues();
       }
     }, 15000);
     return () => clearInterval(interval);
@@ -145,7 +152,7 @@ export default function ProjectIssuesPage({
   useEffect(() => {
     const unsubscribe = liveEvents.subscribe((event) => {
       if (!event.projectId || event.projectId === projectId) {
-        fetchIssues();
+        void fetchIssues();
       }
     });
     return () => unsubscribe();
@@ -210,22 +217,56 @@ export default function ProjectIssuesPage({
     setPage(0);
   };
 
+  // Every active filter as a removable chip — including the multi-priority
+  // preset filter, which the Priority select alone cannot show.
+  const activeFilterChips: { key: string; label: string; clear: () => void }[] = [];
+  if (search) activeFilterChips.push({ key: 'search', label: `Search: ${search}`, clear: () => setSearch('') });
+  if (statusFilter) activeFilterChips.push({ key: 'status', label: `Status: ${statusFilter.replace('_', ' ')}`, clear: () => setStatusFilter('') });
+  if (prioritiesFilter.length > 0) {
+    activeFilterChips.push({
+      key: 'priorities',
+      label: `Priority: ${prioritiesFilter.join(' + ')}`,
+      clear: () => { setPrioritiesFilter([]); setPriorityFilter(''); },
+    });
+  } else if (priorityFilter) {
+    activeFilterChips.push({ key: 'priority', label: `Priority: ${priorityFilter}`, clear: () => setPriorityFilter('') });
+  }
+  if (typeFilter) activeFilterChips.push({ key: 'type', label: `Type: ${typeFilter}`, clear: () => setTypeFilter('') });
+  if (assigneeFilter) {
+    const name = members.find((m) => m.user.id === assigneeFilter)?.user.fullName;
+    activeFilterChips.push({ key: 'assignee', label: `Assignee: ${name || 'Selected'}`, clear: () => setAssigneeFilter('') });
+  }
+  if (labelFilter) {
+    const name = labels.find((l) => l.id === labelFilter)?.name;
+    activeFilterChips.push({ key: 'label', label: `Label: ${name || 'Selected'}`, clear: () => setLabelFilter('') });
+  }
+
   if (loading && !project) {
     return (
-      <div className="w-full min-w-0 px-5 sm:px-6 lg:px-8 py-6 space-y-5 bg-[#09090b]">
-        <div className="flex justify-between items-center pb-4 border-b border-white/[0.08]">
-          <div className="space-y-3">
-            <div className="h-4 bg-[#101012] rounded w-32" />
-            <div className="h-7 bg-[#101012] rounded w-48" />
+      <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-5 bg-[#09090b]" aria-busy="true">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+          <div className="space-y-2 min-w-0">
+            <p role="status" className="text-sm text-zinc-400">
+              Loading project{workspace ? ` in ${workspace.name}` : ''}…
+            </p>
+            <div className="ui-skeleton h-7 w-48 max-w-full" aria-hidden="true" />
           </div>
-          <div className="h-12 bg-[#101012] rounded-xl w-28" />
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <div className="ui-skeleton h-11 w-40" />
+            <div className="ui-skeleton h-11 w-28" />
+          </div>
         </div>
-        <div className="h-12 bg-[#101012] border border-white/[0.08] rounded-2xl w-full" />
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-          <div className="h-80 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
-          <div className="h-80 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
-          <div className="h-80 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
-          <div className="h-80 bg-[#101012] border border-white/[0.08] rounded-2xl p-6" />
+        <div className="bg-[#101012] border border-white/[0.08] rounded-2xl p-3 space-y-4" aria-hidden="true">
+          <div className="ui-skeleton h-10 w-full" />
+          <div className="ui-skeleton h-11 w-full max-w-md" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          {['To Do', 'In Progress', 'In Review', 'Done'].map((col) => (
+            <div key={col} className="bg-[#101012] border border-white/[0.08] rounded-2xl p-4">
+              <p className="text-sm font-medium text-zinc-400">{col}</p>
+              <SkeletonRows rows={3} />
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -239,12 +280,12 @@ export default function ProjectIssuesPage({
           <button
             type="button"
             onClick={loadInitialData}
-            className="mt-4 mr-4 px-4 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
+            className="mt-4 mr-3 h-11 px-4 whitespace-nowrap rounded-xl bg-white text-zinc-950 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             Retry
           </button>
         )}
-        <Link href="/dashboard" className="mt-4 inline-block text-sm font-mono text-zinc-300 underline">
+        <Link href="/dashboard" className="mt-4 inline-flex h-11 items-center px-2 whitespace-nowrap text-sm text-zinc-300 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
           Back to Dashboard
         </Link>
       </div>
@@ -252,16 +293,16 @@ export default function ProjectIssuesPage({
   }
 
   return (
-    <div className="w-full min-w-0 px-5 sm:px-6 lg:px-8 py-6 space-y-5 bg-[#09090b]">
+    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-5 bg-[#09090b]">
       {/* Top Header: Breadcrumbs & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-4 border-b border-white/[0.08]">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3 text-sm font-mono text-zinc-500 mb-1">
             <Link href="/dashboard" className="hover:text-zinc-300 transition-colors">Dashboard</Link>
             <span>/</span>
             {workspace && (
               <>
-                <Link href={`/workspaces/${workspace.id}`} className="hover:text-zinc-300 transition-colors">
+                <Link href={`/workspaces/${workspace.id}`} className="hover:text-zinc-300 transition-colors truncate max-w-[180px]">
                   {workspace.name}
                 </Link>
                 <span>/</span>
@@ -275,18 +316,18 @@ export default function ProjectIssuesPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-white">{project.key} Issues</h1>
-            <span className="text-sm px-2 py-0.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-zinc-300 tabular-nums">
+            <h1 className="text-2xl font-semibold tracking-tight text-white break-words min-w-0">{project.key} Issues</h1>
+            <span className="text-sm px-2 py-0.5 whitespace-nowrap shrink-0 rounded-lg bg-white/[0.05] border border-white/[0.08] text-zinc-300 tabular-nums">
               {totalElements} total
             </span>
-            <span className="flex items-center gap-3 text-[13px] text-zinc-400 px-2 py-0.5 rounded-lg border border-white/[0.08]">
+            <span className="flex items-center gap-2 whitespace-nowrap shrink-0 text-[13px] text-zinc-400 px-2 py-0.5 rounded-lg border border-white/[0.08]">
               <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-zinc-500' : error ? 'bg-rose-400' : 'bg-emerald-400'}`} aria-hidden="true" />
               <span>{isDemo ? 'Demo · local' : error ? 'Connection error' : 'Auto-refresh · 15s'}</span>
             </span>
             <button
               type="button"
               onClick={() => setWebhookModalOpen(true)}
-              className="flex items-center gap-2 text-sm text-zinc-300 bg-white/[0.03] hover:bg-white/[0.06] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors cursor-pointer"
+              className="flex items-center gap-2 h-9 whitespace-nowrap shrink-0 text-sm text-zinc-300 bg-white/[0.03] hover:bg-white/[0.06] px-3 rounded-lg border border-white/[0.08] hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors cursor-pointer"
               title="GitHub Inbound Webhook Settings"
             >
               <Webhook className="w-3 h-3 text-zinc-400" aria-hidden="true" />
@@ -295,7 +336,7 @@ export default function ProjectIssuesPage({
             {project.githubConnected && (
               <Link
                 href={`/projects/${project.id}`}
-                className="flex items-center gap-2 text-sm text-zinc-300 bg-white/[0.03] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] transition-colors"
+                className="flex items-center gap-2 h-9 whitespace-nowrap shrink-0 text-sm text-zinc-300 bg-white/[0.03] px-3 rounded-lg border border-white/[0.08] hover:border-white/[0.16] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <GitBranch className="w-3 h-3" aria-hidden="true" />
                 <span>GitHub linked</span>
@@ -305,14 +346,14 @@ export default function ProjectIssuesPage({
         </div>
 
         {/* View Toggle & New Issue Button */}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <div className="flex items-center bg-white/[0.03] p-1 rounded-xl border border-white/[0.08]" role="group" aria-label="View layout switch">
             <button
               type="button"
               onClick={() => setViewMode('kanban')}
               aria-pressed={viewMode === 'kanban'}
               aria-label="Board view"
-              className={`flex h-10 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
+              className={`flex h-10 items-center gap-2 px-3 sm:px-4 whitespace-nowrap rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
                 viewMode === 'kanban'
                   ? 'bg-white/[0.08] text-white font-medium'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
@@ -326,7 +367,7 @@ export default function ProjectIssuesPage({
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               aria-label="List view"
-              className={`flex h-10 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
+              className={`flex h-10 items-center gap-2 px-3 sm:px-4 whitespace-nowrap rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-white/[0.08] text-white font-medium'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
@@ -340,7 +381,7 @@ export default function ProjectIssuesPage({
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="h-11 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-3 cursor-pointer"
+            className="h-11 px-4 whitespace-nowrap shrink-0 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <Plus className="w-5 h-5" aria-hidden="true" />
             <span>New Issue</span>
@@ -349,8 +390,15 @@ export default function ProjectIssuesPage({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-200 text-sm font-mono">
-          {error}
+        <div role="alert" className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.08] text-zinc-200 text-sm flex flex-wrap items-center gap-3">
+          <span className="min-w-0 flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => void fetchIssues(true)}
+            className="h-10 px-4 whitespace-nowrap shrink-0 rounded-lg bg-white text-zinc-950 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -374,7 +422,7 @@ export default function ProjectIssuesPage({
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pt-2 border-t border-white/[0.04]">
           {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 min-w-0 w-full md:max-w-md">
             <Search className="w-5 h-5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
@@ -386,7 +434,7 @@ export default function ProjectIssuesPage({
                 setActivePresetId('');
                 setPage(0);
               }}
-              className="w-full h-12 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder-zinc-500 transition-colors"
+              className="w-full h-11 bg-[#09090b] border border-white/[0.08] focus:border-white/[0.25] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder-zinc-500 transition-colors"
             />
           </div>
 
@@ -401,7 +449,7 @@ export default function ProjectIssuesPage({
                 setActivePresetId('');
                 setPage(0);
               }}
-              className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-3.5 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
+              className="h-11 min-w-0 max-w-full flex-1 sm:flex-none bg-[#09090b] border border-white/[0.08] rounded-xl px-3 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
             >
               <option value="">Status: All</option>
               <option value="TODO">To Do</option>
@@ -413,16 +461,20 @@ export default function ProjectIssuesPage({
             {/* Priority Filter */}
             <select
               aria-label="Filter by priority"
-              value={priorityFilter}
+              value={prioritiesFilter.length > 0 ? '__multi' : priorityFilter}
               onChange={(e) => {
+                if (e.target.value === '__multi') return;
                 setPriorityFilter(e.target.value as IssuePriority | '');
                 setPrioritiesFilter([]);
                 setActivePresetId('');
                 setPage(0);
               }}
-              className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-3.5 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
+              className="h-11 min-w-0 max-w-full flex-1 sm:flex-none bg-[#09090b] border border-white/[0.08] rounded-xl px-3 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
             >
               <option value="">Priority: All</option>
+              {prioritiesFilter.length > 0 && (
+                <option value="__multi">Priority: {prioritiesFilter.join(' + ')}</option>
+              )}
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
               <option value="HIGH">High</option>
@@ -438,7 +490,7 @@ export default function ProjectIssuesPage({
                 setActivePresetId('');
                 setPage(0);
               }}
-              className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-3.5 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
+              className="h-11 min-w-0 max-w-full flex-1 sm:flex-none bg-[#09090b] border border-white/[0.08] rounded-xl px-3 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
             >
               <option value="">Type: All</option>
               <option value="TASK">Task</option>
@@ -455,7 +507,7 @@ export default function ProjectIssuesPage({
                 setActivePresetId('');
                 setPage(0);
               }}
-              className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-3.5 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
+              className="h-11 min-w-0 max-w-full flex-1 sm:flex-none bg-[#09090b] border border-white/[0.08] rounded-xl px-3 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
             >
               <option value="">Assignee: All</option>
               {members.map((m) => (
@@ -475,7 +527,7 @@ export default function ProjectIssuesPage({
                   setActivePresetId('');
                   setPage(0);
                 }}
-                className="h-12 bg-[#09090b] border border-white/[0.08] rounded-xl px-3.5 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
+                className="h-11 min-w-0 max-w-full flex-1 sm:flex-none bg-[#09090b] border border-white/[0.08] rounded-xl px-3 text-sm text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus:border-white/[0.25] transition-colors"
               >
                 <option value="">Label: All</option>
                 {labels.map((l) => (
@@ -492,7 +544,7 @@ export default function ProjectIssuesPage({
                 type="button"
                 onClick={clearFilters}
                 aria-label="Reset all filters"
-                className="h-12 flex items-center gap-3 px-4 text-sm text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06] rounded-xl border border-white/[0.08] transition-colors cursor-pointer"
+                className="h-11 flex items-center gap-2 px-4 whitespace-nowrap shrink-0 text-sm text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06] rounded-xl border border-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
                 <span>Reset</span>
@@ -500,9 +552,34 @@ export default function ProjectIssuesPage({
             )}
           </div>
         </div>
+        {activeFilterChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active filters">
+            <span className="text-[13px] text-zinc-500 shrink-0">Active:</span>
+            {activeFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => { chip.clear(); setActivePresetId(''); setPage(0); }}
+                aria-label={`Remove filter ${chip.label}`}
+                title={`Remove filter ${chip.label}`}
+                className="flex items-center gap-1.5 h-8 px-2.5 max-w-full rounded-lg bg-white/[0.08] border border-white/[0.16] text-[13px] font-medium text-white cursor-pointer hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <span className="truncate">{chip.label}</span>
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-8 px-2.5 whitespace-nowrap rounded-lg text-[13px] text-zinc-400 hover:text-white underline underline-offset-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              Clear all
+            </button>
+          </div>
+        )}
       </div>
 
-      {viewMode === 'kanban' && totalElements > issues.length && (
+      {viewMode === 'kanban' && !issuesLoading && totalElements > issues.length && (
         <div role="status" className="p-3 rounded-xl bg-[#101012] border border-white/[0.08] text-sm text-zinc-300">
           Board shows the first {issues.length} of {totalElements} matching issues.
           Use filters or the List view to see the rest.
@@ -511,14 +588,28 @@ export default function ProjectIssuesPage({
 
       {/* Main View: Kanban or Table */}
       {viewMode === 'kanban' ? (
-        <KanbanBoard issues={issues} onStatusChange={handleStatusChange} />
+        issuesLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5" aria-busy="true">
+            <p role="status" className="sr-only">
+              Loading issues{workspace ? ` in ${workspace.name}` : ''}…
+            </p>
+            {['To Do', 'In Progress', 'In Review', 'Done'].map((col) => (
+              <div key={col} className="bg-[#101012] border border-white/[0.08] rounded-2xl p-4">
+                <p className="text-sm font-medium text-zinc-400">{col}</p>
+                <SkeletonRows rows={3} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <KanbanBoard issues={issues} onStatusChange={handleStatusChange} />
+        )
       ) : (
         <div className="space-y-5">
-          <IssueTable issues={issues} members={members} onRefresh={fetchIssues} />
+          <IssueTable issues={issues} members={members} loading={issuesLoading} onRefresh={() => void fetchIssues()} />
 
           {/* Table Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between py-3 text-sm text-zinc-400 font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-zinc-400">
               <div className="tabular-nums">
                 Page {page + 1} of {totalPages} ({totalElements} issues)
               </div>
@@ -528,7 +619,7 @@ export default function ProjectIssuesPage({
                   aria-label="Previous page"
                   disabled={page <= 0}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="p-1.5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] disabled:opacity-40 transition-colors cursor-pointer"
+                  className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -537,7 +628,7 @@ export default function ProjectIssuesPage({
                   aria-label="Next page"
                   disabled={page >= totalPages - 1}
                   onClick={() => setPage((p) => p + 1)}
-                  className="p-1.5 rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] disabled:opacity-40 transition-colors cursor-pointer"
+                  className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#101012] border border-white/[0.08] hover:border-white/[0.16] disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <ChevronRight className="w-5 h-5" aria-hidden="true" />
                 </button>
