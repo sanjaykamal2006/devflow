@@ -181,7 +181,7 @@ export function GitHubPanel({
             <button
               type="submit"
               disabled={connecting}
-              className="px-5 py-3 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors flex items-center gap-3 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-5 py-3 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors flex items-center gap-3 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:hover:bg-zinc-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {connecting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
               <span>Connect Repository</span>

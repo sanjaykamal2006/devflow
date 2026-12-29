@@ -116,7 +116,7 @@ export default function LandingPage() {
 
       <div className="mx-auto max-w-5xl px-6 sm:px-8">
         {/* Nav */}
-        <header className="flex h-20 items-center gap-8">
+        <header className="flex min-h-[72px] py-3 items-center gap-8">
           <Link
             href="/"
             className={`flex items-center gap-3.5 rounded-lg ${focusRing}`}
@@ -129,7 +129,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setShowDocsModal(true)}
-              className={`hidden rounded-lg px-4 py-3 text-base text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
+              className={`hidden rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
             >
               Docs
             </button>
@@ -137,20 +137,20 @@ export default function LandingPage() {
               href="https://github.com/sanjaykamal2006/devflow"
               target="_blank"
               rel="noopener noreferrer"
-              className={`hidden rounded-lg px-4 py-3 text-base text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
+              className={`hidden rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block ${focusRing}`}
             >
               GitHub
             </a>
             <Link
               href="/login"
-              className={`whitespace-nowrap rounded-lg px-4 py-3 text-base text-zinc-300 transition-colors hover:text-white ${focusRing}`}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm text-zinc-300 transition-colors hover:text-white ${focusRing}`}
             >
               Sign in
             </Link>
             <button
               type="button"
               onClick={handleLaunchSandbox}
-              className={`pressable whitespace-nowrap rounded-lg bg-white px-5 py-3 text-base font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
+              className={`pressable whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
             >
               Try the sandbox
             </button>
@@ -159,15 +159,15 @@ export default function LandingPage() {
 
         <main id="main">
           {/* Hero */}
-          <section className="ui-fade-up pb-16 pt-16 sm:pb-20 sm:pt-24">
+          <section className="ui-fade-up pb-12 pt-12 sm:pb-16 sm:pt-16">
             <p className="flex items-center gap-3 text-base text-zinc-500">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               Issue tracking for solo developers and small teams
             </p>
-            <h1 className="mt-6 max-w-2xl text-balance text-[52px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-7xl">
+            <h1 className="mt-6 max-w-2xl text-balance text-[42px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl">
               I kept losing track of my own bugs.
             </h1>
-            <p className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-zinc-400 sm:text-xl">
+            <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
               DevFlow is the small issue tracker I built while shipping Loop alone. Write the
               bug down, move it along, close it, forget it.
             </p>
@@ -186,13 +186,10 @@ export default function LandingPage() {
                 Create an account
               </Link>
             </div>
-            <p className="mt-4 text-base text-zinc-500">
-              No account needed for the sandbox. Its demo data stays in your browser.
-            </p>
           </section>
 
           {/* Product surface: the list itself */}
-          <section aria-labelledby="board-heading" className="ui-fade-up pb-20 sm:pb-24" style={{ '--ui-delay': '90ms' } as React.CSSProperties}>
+          <section aria-labelledby="board-heading" className="ui-fade-up pb-14 sm:pb-16" style={{ '--ui-delay': '90ms' } as React.CSSProperties}>
             <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
               <div className="flex items-center gap-4 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 sm:px-6">
                 <h2 id="board-heading" className="whitespace-nowrap text-base font-medium text-zinc-200">
@@ -267,13 +264,12 @@ export default function LandingPage() {
               </ul>
             </div>
             <p className="mt-4 text-base text-zinc-500">
-              This demo list lives on this page only — reload and it resets. In a real
-              workspace, moves are saved on the server and shared with your team.
+              In a real workspace, moves are saved on the server and shared with your team.
             </p>
           </section>
 
           {/* Features: text only */}
-          <section aria-label="Features" className="border-t border-white/[0.08] py-20 sm:py-24">
+          <section aria-label="Features" className="border-t border-white/[0.08] py-14 sm:py-16">
             <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
               {FEATURES.map(([title, body]) => (
                 <div key={title}>
@@ -285,8 +281,8 @@ export default function LandingPage() {
           </section>
 
           {/* Story */}
-          <section aria-label="Why DevFlow exists" className="border-t border-white/[0.08] py-20 sm:py-24">
-            <p className="max-w-2xl text-pretty text-xl leading-relaxed text-zinc-300">
+          <section aria-label="Why DevFlow exists" className="border-t border-white/[0.08] py-14 sm:py-16">
+            <p className="max-w-2xl text-pretty text-lg leading-relaxed text-zinc-300">
               Loop, a ride-sharing app for students, had real users and therefore real bugs —
               scattered across chats, screenshots and memory. DevFlow is the tool that problem
               produced: one place for every issue, small enough that keeping it updated is

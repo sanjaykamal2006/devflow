@@ -17,7 +17,7 @@
 }
 
 html {
-  font-size: 17px;
+  font-size: 16px;
   color-scheme: dark;
   scroll-behavior: smooth;
 }
@@ -76,18 +76,18 @@ input,select,textarea,button { font: inherit; }
   gap: 8px;
   border-radius: 12px;
   font-weight: 600;
-  min-height: 48px;
+  min-height: 44px;
   white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease;
   cursor: pointer;
 }
 .btn-orb.sm {
-  font-size: 15px;
-  padding: 10px 20px;
-  min-height: 44px;
+  font-size: 14px;
+  padding: 8px 16px;
+  min-height: 40px;
 }
 .btn-orb.lg {
-  font-size: 17px;
+  font-size: 16px;
   padding: 14px 28px;
   min-height: 54px;
 }
@@ -111,7 +111,7 @@ input,select,textarea,button { font: inherit; }
 .orb-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -16px rgba(0,0,0,.55);
 }
 
@@ -188,18 +188,19 @@ input.ui-switch:focus-visible { outline: 2px solid rgba(255,255,255,.65); outlin
 
 .ui-empty { border: 1px dashed rgba(255,255,255,.14); border-radius: 12px; }
 
-/* Rebuild design system: proper website scale, generous targets */
-button, [role="button"] { min-height: 40px; }
-input:not([type="checkbox"]):not([type="radio"]), select { min-height: 48px; }
+/* Usable scale: normal type, comfortable targets, breathing room */
+button, [role="button"] { min-height: 36px; }
+input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; }
+button:disabled { cursor: not-allowed; }
 textarea { min-height: 96px; }
-.card-depth { background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+.card-depth { background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
   box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -20px rgba(0,0,0,.6); }
-.btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px;
-  padding: 14px 28px; border-radius: 14px; background:#fafafa; color:#09090b; font-weight:600; font-size:16px; }
+.btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  padding: 10px 20px; border-radius: 10px; background:#fafafa; color:#09090b; font-weight:600; font-size:15px; }
 .btn-primary:hover { background:#e4e4e7; }
-.btn-ghost { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px;
-  padding: 14px 28px; border-radius: 14px; border:1px solid var(--line-2); color:var(--ink); font-weight:600; font-size:16px; }
+.btn-ghost { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  padding: 10px 20px; border-radius: 10px; border:1px solid var(--line-2); color:var(--ink); font-weight:600; font-size:15px; }
 .btn-ghost:hover { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.04); }
-input.ui-switch { width: 48px; height: 28px; min-height: 28px; }
-input.ui-switch::after { width: 20px; height: 20px; top: 3px; left: 3px; }
+input.ui-switch { width: 44px; height: 24px; min-height: 24px; }
+input.ui-switch::after { width: 18px; height: 18px; top: 2px; left: 2px; }
 input.ui-switch:checked::after { transform: translateX(20px); }

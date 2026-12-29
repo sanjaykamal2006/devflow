@@ -97,7 +97,7 @@ export function Navbar() {
         )}
 
         {/* Main bar */}
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 h-20 flex items-center justify-between gap-3 sm:gap-5 text-zinc-100">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 min-h-[72px] py-3 flex items-center justify-between gap-3 sm:gap-5 text-zinc-100">
           {/* Left: brand and workspace switcher */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <Link

@@ -52,7 +52,7 @@ export default function RootLayout({
           <CommandPalette />
           <Toaster
             theme="dark"
-            position="top-right"
+            position="bottom-right"
             toastOptions={{
               className: 'bg-[#101012] border border-white/[0.08] text-zinc-100 rounded-xl text-sm',
             }}

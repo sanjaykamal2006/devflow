@@ -273,7 +273,7 @@ export default function ProjectIssuesPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight text-white">{project.key} Issues</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">{project.key} Issues</h1>
             <span className="text-sm px-2 py-0.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-zinc-300 tabular-nums">
               {totalElements} total
             </span>
@@ -284,7 +284,7 @@ export default function ProjectIssuesPage({
             <button
               type="button"
               onClick={() => setWebhookModalOpen(true)}
-              className="flex items-center gap-3 text-sm text-zinc-300 bg-white/[0.03] hover:bg-white/[0.06] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors cursor-pointer"
+              className="flex items-center gap-2 text-sm text-zinc-300 bg-white/[0.03] hover:bg-white/[0.06] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors cursor-pointer"
               title="GitHub Inbound Webhook Settings"
             >
               <Webhook className="w-3 h-3 text-zinc-400" aria-hidden="true" />
@@ -293,7 +293,7 @@ export default function ProjectIssuesPage({
             {project.githubConnected && (
               <Link
                 href={`/projects/${project.id}`}
-                className="flex items-center gap-3 text-sm text-zinc-300 bg-white/[0.03] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] transition-colors"
+                className="flex items-center gap-2 text-sm text-zinc-300 bg-white/[0.03] px-3.5 py-2 rounded-lg border border-white/[0.08] hover:border-white/[0.16] transition-colors"
               >
                 <GitBranch className="w-3 h-3" aria-hidden="true" />
                 <span>GitHub linked</span>
@@ -310,13 +310,13 @@ export default function ProjectIssuesPage({
               onClick={() => setViewMode('kanban')}
               aria-pressed={viewMode === 'kanban'}
               aria-label="Board view"
-              className={`flex items-center gap-3 px-4.5 py-2.5 rounded-xl text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
+              className={`flex h-10 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
                 viewMode === 'kanban'
                   ? 'bg-white/[0.08] text-white font-medium'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
               }`}
             >
-              <Kanban className="w-5 h-5" aria-hidden="true" />
+              <Kanban className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Board</span>
             </button>
             <button
@@ -324,13 +324,13 @@ export default function ProjectIssuesPage({
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               aria-label="List view"
-              className={`flex items-center gap-3 px-4.5 py-2.5 rounded-xl text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
+              className={`flex h-10 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none duration-150 cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-white/[0.08] text-white font-medium'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
               }`}
             >
-              <TableIcon className="w-5 h-5" aria-hidden="true" />
+              <TableIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>List</span>
             </button>
           </div>
@@ -338,13 +338,10 @@ export default function ProjectIssuesPage({
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="h-12 px-5 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-3 cursor-pointer"
+            className="h-11 px-4 bg-white hover:bg-zinc-200 text-zinc-950 rounded-xl text-sm font-semibold transition-colors motion-reduce:transition-none duration-150 flex items-center gap-3 cursor-pointer"
           >
             <Plus className="w-5 h-5" aria-hidden="true" />
             <span>New Issue</span>
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-900 border border-zinc-300 font-mono text-xs font-semibold">
-              C
-            </kbd>
           </button>
         </div>
       </div>
