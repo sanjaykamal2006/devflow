@@ -1,3 +1,7 @@
+'use client';
+
+import React, { useRef } from 'react';
+
 /* Small pieces adapted from shadcn/ui + Uiverse (MIT), flattened. */
 export function DotsLoader({ label = 'Loading' }: { label?: string }) {
   return (
@@ -16,6 +20,32 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
           <div className="ui-skeleton ml-auto h-5 w-16 shrink-0" />
         </div>
       ))}
+    </div>
+  );
+}
+
+/* React Bits SpotlightCard idea, flattened to DevFlow's language:
+   one cursor-tracked wash of white at 4% on the landing demo board.
+   No colour, no glow, no tilt. Inert on touch (no hover) and under
+   prefers-reduced-motion (see globals.css). */
+export function Spotlight({
+  className = '',
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || e.pointerType !== 'mouse') return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
+    el.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
+  };
+  return (
+    <div ref={ref} onPointerMove={onMove} className={`ui-spotlight ${className}`}>
+      {children}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { warmBackend } from '@/lib/api';
 import { BrandLogo } from '@/components/BrandLogo';
 import { DocsModal } from '@/components/DocsModal';
 import { Check, RotateCcw } from 'lucide-react';
+import { Spotlight } from '@/components/ui-bits';
 import { toast } from 'sonner';
 
 /*
@@ -147,13 +148,6 @@ export default function LandingPage() {
             >
               Sign in
             </Link>
-            <button
-              type="button"
-              onClick={handleLaunchSandbox}
-              className={`pressable whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-zinc-200 ${focusRing}`}
-            >
-              Try the sandbox
-            </button>
           </nav>
         </header>
 
@@ -190,7 +184,7 @@ export default function LandingPage() {
 
           {/* Product surface: the list itself */}
           <section aria-labelledby="board-heading" className="ui-fade-up pb-14 sm:pb-16" style={{ '--ui-delay': '90ms' } as React.CSSProperties}>
-            <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
+            <Spotlight className="overflow-hidden rounded-2xl border border-white/[0.08]">
               <div className="flex items-center gap-4 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 sm:px-6">
                 <h2 id="board-heading" className="whitespace-nowrap text-base font-medium text-zinc-200">
                   Loop — bug list
@@ -262,7 +256,7 @@ export default function LandingPage() {
                   );
                 })}
               </ul>
-            </div>
+            </Spotlight>
             <p className="mt-4 text-base text-zinc-500">
               In a real workspace, moves are saved on the server and shared with your team.
             </p>
@@ -270,14 +264,14 @@ export default function LandingPage() {
 
           {/* Features: text only */}
           <section aria-label="Features" className="border-t border-white/[0.08] py-14 sm:py-16">
-            <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+            <dl className="divide-y divide-white/[0.06]">
               {FEATURES.map(([title, body]) => (
-                <div key={title}>
-                  <h2 className="text-[17px] font-semibold tracking-tight text-white">{title}</h2>
-                  <p className="mt-2 text-pretty text-base leading-relaxed text-zinc-400">{body}</p>
+                <div key={title} className="grid gap-1 py-5 first:pt-0 last:pb-0 sm:grid-cols-[220px_1fr] sm:gap-8">
+                  <dt className="text-[17px] font-semibold tracking-tight text-white">{title}</dt>
+                  <dd className="max-w-2xl text-pretty text-base leading-relaxed text-zinc-400">{body}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </section>
 
           {/* Story */}

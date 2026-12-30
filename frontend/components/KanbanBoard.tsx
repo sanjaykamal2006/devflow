@@ -6,7 +6,6 @@ import { Issue, IssueStatus } from '@/types';
 import { PriorityBadge } from './PriorityBadge';
 import { TypeBadge } from './TypeBadge';
 import { MessageSquare, GitCommit, ArrowRight, ArrowLeft, GripVertical } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import {
   DndContext,
   DragOverlay,
@@ -80,21 +79,6 @@ const COLUMN_NAMES: Record<IssueStatus, string> = {
   IN_REVIEW: 'In Review',
   DONE: 'Done',
 };
-
-function triggerCompletionCelebration() {
-  try {
-    confetti({
-      particleCount: 45,
-      spread: 60,
-      origin: { y: 0.75 },
-      colors: ['#34d399', '#38bdf8', '#fbbf24', '#f472b6'],
-      ticks: 180,
-      disableForReducedMotion: true,
-    });
-  } catch {
-    // Non-blocking fallback
-  }
-}
 
 // Single draggable issue card
 function SortableIssueCard({
@@ -229,7 +213,6 @@ function SortableIssueCard({
               type="button"
               onClick={() => {
                 onStatusChange(issue.id, nextStatus);
-                if (nextStatus === 'DONE') triggerCompletionCelebration();
               }}
               className="p-1 hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               title={`Advance to ${COLUMN_NAMES[nextStatus]}`}
@@ -394,7 +377,6 @@ export function KanbanBoard({ issues, onStatusChange }: KanbanBoardProps) {
       const oldStatus = draggedIssue.status;
 
       if (targetStatus === 'DONE') {
-        triggerCompletionCelebration();
       }
 
       try {
