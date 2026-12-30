@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   Webhook,
   MessageSquare,
-  Sparkles,
+  CircleDot,
   AlertCircle,
   MoreVertical,
 } from 'lucide-react';
@@ -98,7 +98,7 @@ export function NotificationCenter() {
       case 'comment_added':
         return <MessageSquare className="w-3 h-3 text-amber-400" />;
       case 'issue_created':
-        return <Sparkles className="w-3 h-3 text-zinc-400" />;
+        return <CircleDot className="w-3 h-3 text-zinc-400" />;
       default:
         return <AlertCircle className="w-3 h-3 text-zinc-400" />;
     }

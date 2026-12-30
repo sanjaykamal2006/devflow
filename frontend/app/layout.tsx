@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { Navbar } from '@/components/Navbar';
@@ -7,8 +7,10 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { RouteGuard } from '@/components/RouteGuard';
 import { Toaster } from 'sonner';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
+/* IBM Plex pair: technical, matches an issue tracker, and is not the
+   default Inter every AI-built site ships with. */
+const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400','500','600','700'], variable: '--font-sans' });
+const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400','500'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
   // Absolute base so OG/icon URLs resolve to the real deployment,
@@ -46,7 +48,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${inter.variable} ${jetbrains.variable} font-sans bg-[#09090b] text-zinc-100 antialiased min-h-screen flex flex-col selection:bg-white/20 selection:text-white`}>
+      <body className={`${plexSans.variable} ${plexMono.variable} font-sans bg-[#09090b] text-zinc-100 antialiased min-h-screen flex flex-col selection:bg-white/20 selection:text-white`}>
         <AuthProvider>
           <Navbar />
           <CommandPalette />

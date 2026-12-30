@@ -28,11 +28,10 @@ body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.011em;
+  letter-spacing: -0.006em;
   font-size: 1rem;
   line-height: 1.6;
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'cv11', 'ss01';
 }
 
 ::selection { background:#fafafa; color:#09090b; }
@@ -204,3 +203,15 @@ textarea { min-height: 96px; }
 input.ui-switch { width: 44px; height: 24px; min-height: 24px; }
 input.ui-switch::after { width: 18px; height: 18px; top: 2px; left: 2px; }
 input.ui-switch:checked::after { transform: translateX(20px); }
+
+/* Spotlight (React Bits, flattened): white wash follows cursor, board only */
+.ui-spotlight { position: relative; }
+.ui-spotlight::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; transition: opacity .25s ease;
+  background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(255,255,255,.04), transparent 65%); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-spotlight:hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-spotlight::before { display: none; }
+}
